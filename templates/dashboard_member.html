@@ -172,16 +172,16 @@
                                         </label>
                                     </div>
                                     <div id="ex-garde-selection-{{ membre['id'] }}" class="member-custody-settings ex-custody-selection" style="display: none;">
-                                        <strong>Ex-conjoint concerné par la garde partagée</strong>
-                                        <p class="member-custody-note">Sélectionnez le ou les ex-conjoints qui doivent retrouver les dates de garde de cet enfant dans leur agenda.</p>
+                                        <strong>Enfants concernés par la garde partagée</strong>
+                                        <p class="member-custody-note">Cochez uniquement les enfants dont les périodes de garde doivent apparaître dans l'agenda de cet ex-conjoint.</p>
                                         <div class="ex-custody-children">
-                                            {% for ex in ex_conjoints %}
+                                            {% for enfant in enfants %}
                                             <label class="members-checkbox">
-                                                <input type="checkbox" name="ex_conjoints_garde_partagee" value="{{ ex['id'] }}" {% if ex['id'] in attributions_enfant.get(membre['id'], []) %}checked{% endif %}>
-                                                {{ ex['prenom'] }} {{ ex['nom'] }}
+                                                <input type="checkbox" name="enfants_garde_partagee" value="{{ enfant['id'] }}" {% if enfant['id'] in enfants_par_ex_conjoint.get(membre['id'], []) %}checked{% endif %}>
+                                                {{ enfant['prenom'] }} {{ enfant['nom'] }}
                                             </label>
                                             {% else %}
-                                            <p>Aucun ex-conjoint n'est encore enregistré.</p>
+                                            <p>Aucun enfant n'est encore enregistré.</p>
                                             {% endfor %}
                                         </div>
                                     </div>
@@ -219,7 +219,7 @@
                                                     ? "block"
                                                     : "none";
                                                 gardePartagee.style.display = roleSelect.value === "enfant" ? "block" : "none";
-                                                selectionExConjoint.style.display = roleSelect.value === "enfant" ? "block" : "none";
+                                                selectionExConjoint.style.display = roleSelect.value === "ex-conjoint" ? "block" : "none";
                                             }
                                             roleSelect.addEventListener("change", actualiserOptionsMembre);
                                             actualiserOptionsMembre();
