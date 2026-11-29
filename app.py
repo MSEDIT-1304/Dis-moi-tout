@@ -522,20 +522,22 @@ def members():
 
     membres = cursor.fetchall()
     ex_conjoints = [m for m in membres if m["role"] == "ex-conjoint"]
-    attributions_enfant = {}
+    enfants = [m for m in membres if m["role"] == "enfant"]
+    enfants_par_ex_conjoint = {}
     rows = cursor.execute(
         "SELECT enfant_id, ex_conjoint_id FROM garde_partagee_attributions WHERE famille_id=?",
         (famille_id,)
     ).fetchall()
     for row in rows:
-        attributions_enfant.setdefault(row["enfant_id"], set()).add(row["ex_conjoint_id"])
+        enfants_par_ex_conjoint.setdefault(row["ex_conjoint_id"], set()).add(row["enfant_id"])
     conn.close()
 
     return render_template(
         "dashboard_member.html",
         membres=membres,
         ex_conjoints=ex_conjoints,
-        attributions_enfant=attributions_enfant
+        enfants=enfants,
+        enfants_par_ex_conjoint=enfants_par_ex_conjoint
     )
 
 
@@ -2575,7 +2577,7 @@ def edit_member_route(membre_id):
 
     conn = get_connection()
     cursor = conn.cursor()
-    ex_conjoints_selectionnes = request.form.getlist("ex_conjoints_garde_partagee") if role == "enfant" else []
+    enfants_garde_selectionnes = request.form.getlist("enfants_garde_partagee") if role == "ex-conjoint" else []
     if email:
         cursor.execute(
             "SELECT id FROM membres WHERE lower(email) = lower(?) AND id != ?",
@@ -2636,28 +2638,50 @@ def edit_member_route(membre_id):
     modifie = cursor.rowcount > 0
 
     if modifie:
-        # L'association est choisie depuis la fiche de chaque ENFANT :
-        # un enfant peut être lié à un ex-conjoint précis (ou plusieurs),
-        # indépendamment des autres enfants de la famille.
-        cursor.execute(
-            "DELETE FROM garde_partagee_attributions WHERE famille_id=? AND enfant_id=?",
-            (famille_id, membre_id)
-        )
-        if role == "enfant" and garde_partagee and ex_conjoints_selectionnes:
-            for ex_id in ex_conjoints_selectionnes:
+        # L'association est gérée depuis la fiche de CHAQUE EX-CONJOINT :
+        # on coche les enfants qui doivent apparaître dans son agenda.
+        if role == "ex-conjoint":
+            cursor.execute(
+                "DELETE FROM garde_partagee_attributions WHERE famille_id=? AND ex_conjoint_id=?",
+                (famille_id, membre_id)
+            )
+            enfants_valides_selectionnes = []
+            for enfant_id in enfants_garde_selectionnes:
                 try:
-                    ex_id_int = int(ex_id)
+                    enfant_id_int = int(enfant_id)
                 except (TypeError, ValueError):
                     continue
-                cursor.execute(
-                    "SELECT id FROM membres WHERE id=? AND famille_id=? AND role='ex-conjoint'",
-                    (ex_id_int, famille_id)
-                )
-                if cursor.fetchone():
+                enfant_valide = cursor.execute(
+                    "SELECT id FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+                    (enfant_id_int, famille_id)
+                ).fetchone()
+                if enfant_valide:
+                    enfants_valides_selectionnes.append(enfant_id_int)
                     cursor.execute(
                         "INSERT OR IGNORE INTO garde_partagee_attributions (famille_id, ex_conjoint_id, enfant_id) VALUES (?, ?, ?)",
-                        (famille_id, ex_id_int, membre_id)
+                        (famille_id, membre_id, enfant_id_int)
                     )
+            # Retire de cet agenda uniquement les copies futures des enfants décochés.
+            # Les événements passés restent conservés.
+            if enfants_valides_selectionnes:
+                placeholders = ",".join("?" for _ in enfants_valides_selectionnes)
+                cursor.execute(
+                    f"""DELETE FROM evenements WHERE famille_id=? AND membre_id=?
+                        AND type_evenement='garde_partagee'
+                        AND date >= date('now','localtime')
+                        AND description LIKE 'Garde partagée — copie enfant_id=%'
+                        AND CAST(substr(description, instr(description, '=') + 1) AS INTEGER)
+                            NOT IN ({placeholders})""",
+                    (famille_id, membre_id, *enfants_valides_selectionnes)
+                )
+            else:
+                cursor.execute(
+                    """DELETE FROM evenements WHERE famille_id=? AND membre_id=?
+                       AND type_evenement='garde_partagee'
+                       AND date >= date('now','localtime')
+                       AND description LIKE 'Garde partagée — copie enfant_id=%'""",
+                    (famille_id, membre_id)
+                )
 
     if modifie:
         # Conserver toutes les gardes passées. Seules les gardes futures
