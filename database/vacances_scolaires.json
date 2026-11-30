@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "updated_at": null,
+  "source": "Données initiales reprises à l’identique du calendrier actuel de Dis-moi tout.",
+  "calendriers": {
+    "france_a": {
+      "pays": "France",
+      "zone": "Zone A",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Vacances de la Toussaint",
+          "debut": "2026-10-17",
+          "fin": "2026-11-01"
+        },
+        {
+          "nom": "Vacances de Noël",
+          "debut": "2026-12-19",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Vacances d’hiver",
+          "debut": "2027-02-13",
+          "fin": "2027-02-28"
+        },
+        {
+          "nom": "Vacances de printemps",
+          "debut": "2027-04-10",
+          "fin": "2027-04-25"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-03",
+          "fin": "2027-08-31"
+        }
+      ]
+    },
+    "france_b": {
+      "pays": "France",
+      "zone": "Zone B",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Vacances de la Toussaint",
+          "debut": "2026-10-17",
+          "fin": "2026-11-01"
+        },
+        {
+          "nom": "Vacances de Noël",
+          "debut": "2026-12-19",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Vacances d’hiver",
+          "debut": "2027-02-20",
+          "fin": "2027-03-07"
+        },
+        {
+          "nom": "Vacances de printemps",
+          "debut": "2027-04-17",
+          "fin": "2027-05-02"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-03",
+          "fin": "2027-08-31"
+        }
+      ]
+    },
+    "france_c": {
+      "pays": "France",
+      "zone": "Zone C",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Vacances de la Toussaint",
+          "debut": "2026-10-17",
+          "fin": "2026-11-01"
+        },
+        {
+          "nom": "Vacances de Noël",
+          "debut": "2026-12-19",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Vacances d’hiver",
+          "debut": "2027-02-06",
+          "fin": "2027-02-21"
+        },
+        {
+          "nom": "Vacances de printemps",
+          "debut": "2027-04-03",
+          "fin": "2027-04-18"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-03",
+          "fin": "2027-08-31"
+        }
+      ]
+    },
+    "france_corse": {
+      "pays": "France",
+      "zone": "Corse",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Vacances de la Toussaint",
+          "debut": "2026-10-17",
+          "fin": "2026-11-01"
+        },
+        {
+          "nom": "Vacances de Noël",
+          "debut": "2026-12-19",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Vacances d’hiver",
+          "debut": "2027-02-13",
+          "fin": "2027-02-28"
+        },
+        {
+          "nom": "Vacances de printemps",
+          "debut": "2027-04-10",
+          "fin": "2027-04-25"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-03",
+          "fin": "2027-08-31"
+        }
+      ]
+    },
+    "belgique_fwb": {
+      "pays": "Belgique",
+      "zone": "Fédération Wallonie-Bruxelles (FWB)",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Vacances d’automne (Toussaint)",
+          "debut": "2026-10-19",
+          "fin": "2026-11-01"
+        },
+        {
+          "nom": "Vacances d’hiver (Noël)",
+          "debut": "2026-12-21",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Vacances de détente (Carnaval)",
+          "debut": "2027-02-22",
+          "fin": "2027-03-07"
+        },
+        {
+          "nom": "Vacances de printemps (Pâques)",
+          "debut": "2027-04-26",
+          "fin": "2027-05-09"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-03",
+          "fin": "2027-08-29"
+        }
+      ]
+    },
+    "belgique_flandre": {
+      "pays": "Belgique",
+      "zone": "Flandre",
+      "annee": "2026-2027",
+      "vacances": [
+        {
+          "nom": "Congé d’automne",
+          "debut": "2026-11-02",
+          "fin": "2026-11-08"
+        },
+        {
+          "nom": "Vacances de Noël",
+          "debut": "2026-12-21",
+          "fin": "2027-01-03"
+        },
+        {
+          "nom": "Congé de carnaval",
+          "debut": "2027-02-08",
+          "fin": "2027-02-14"
+        },
+        {
+          "nom": "Vacances de Pâques",
+          "debut": "2027-03-29",
+          "fin": "2027-04-11"
+        },
+        {
+          "nom": "Vacances d’été",
+          "debut": "2027-07-01",
+          "fin": "2027-08-31"
+        }
+      ]
+    }
+  }
+}
