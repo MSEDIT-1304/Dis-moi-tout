@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Ajouter un événement – Dis-moi tout{% endblock %}
 {% block content %}
-<div class="calendar-page event-entry-page">
+<div class="calendar-page">
     <header class="calendar-header">
         <div><h1>Ajouter un événement</h1><p>Ajoutez un rendez-vous dans votre agenda.</p></div>
         <a href="{{ url_for('calendar') }}" class="calendar-button">Retour au calendrier</a>
     </header>
-    <div class="event-entry-grid">
-      <section class="calendar-card event-entry-panel voice-entry-panel">
-        <h2>Événement par dictée vocale</h2>
+    <section class="calendar-card">
+        <h2>Ajouter un événement</h2>
         <div class="voice-command voice-assistant" id="voice-assistant">
             <h3>🎙️ Assistant vocal</h3>
             <p>Dictez votre événement. Je vous présenterai un récapitulatif avant de l'ajouter.</p>
@@ -18,7 +17,7 @@
             </div>
             <p id="voice-status" role="status" aria-live="polite"></p>
             <p id="voice-transcript" class="voice-transcript"></p>
-            <div id="voice-preview" class="voice-preview" hidden>
+            <div id="voice-preview" class="voice-preview">
               <h4>Vérifiez votre événement avant l'envoi</h4>
               <label for="voice-title">Titre</label><input id="voice-title" type="text">
               <label for="voice-date">Date</label><input id="voice-date" type="date">
@@ -39,10 +38,6 @@
               <input type="hidden" name="rappel" value="">
             </form>
           </div>
-      </section>
-
-      <section class="calendar-card event-entry-panel manual-entry-panel">
-        <h2>Événement avec le formulaire</h2>
         <form method="POST" action="{{ url_for('add_event') }}">
             <div class="calendar-form-grid">
                 <div>
@@ -141,8 +136,7 @@
             </div>
             <button type="submit" class="calendar-button">Ajouter l'événement</button>
         </form>
-      </section>
-    </div>
+    </section>
 </div>
 <style>
 .calendar-page { max-width:1000px; margin:0 auto; padding:25px 15px; }
@@ -369,78 +363,6 @@ html body .calendar-page:has(form[action*="add_event"]) form[action*="add_event"
     .calendar-page .calendar-form-grid { gap: 4px !important; }
 }
 
-
-/* PAGE AJOUT ÉVÉNEMENT : deux méthodes côte à côte sur ordinateur */
-.calendar-page {
-    max-width: 1280px;
-}
-.event-entry-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 16px;
-}
-.calendar-page .event-entry-grid > .event-entry-panel {
-    width: 100%;
-    max-width: none;
-    min-width: 0;
-    margin: 0 !important;
-    padding: 12px 14px !important;
-}
-.calendar-page .event-entry-panel > h2 {
-    margin: 0 0 8px !important;
-    font-size: 19px !important;
-}
-
-/* Cadre vocal plus compact : réduction des espaces entre les informations */
-.calendar-page .voice-entry-panel .voice-command {
-    margin: 0 !important;
-    padding: 7px 9px !important;
-}
-.calendar-page .voice-entry-panel .voice-command h3 {
-    margin: 0 0 3px !important;
-}
-.calendar-page .voice-entry-panel .voice-command p {
-    margin: 3px 0 !important;
-    line-height: 1.3;
-}
-.calendar-page .voice-entry-panel .voice-controls {
-    gap: 6px;
-    margin: 4px 0;
-}
-.calendar-page .voice-entry-panel .voice-preview {
-    margin-top: 6px;
-    padding: 8px;
-}
-.calendar-page .voice-entry-panel .voice-preview h4 {
-    margin: 0 0 6px;
-}
-.calendar-page .voice-entry-panel .voice-preview label {
-    margin: 5px 0 2px;
-}
-.calendar-page .voice-entry-panel .voice-preview input,
-.calendar-page .voice-entry-panel .voice-preview textarea {
-    padding: 6px 8px;
-    margin: 0 0 4px;
-    min-height: 32px;
-}
-.calendar-page .voice-entry-panel .voice-preview p {
-    margin: 4px 0;
-}
-.calendar-page .voice-entry-panel .voice-preview button {
-    margin: 5px 5px 0 0;
-}
-
-/* Sur écran étroit, les deux formulaires passent l'un sous l'autre */
-@media (max-width: 850px) {
-    .event-entry-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-    .calendar-page .event-entry-grid > .event-entry-panel {
-        padding: 10px 11px !important;
-    }
-}
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -462,6 +384,12 @@ document.addEventListener("DOMContentLoaded", function () {
   const button=$("voice-button"), stopButton=$("voice-stop-button"), status=$("voice-status"), transcript=$("voice-transcript"), preview=$("voice-preview");
   if (!button || !stopButton || !status || !preview) return;
   let recorder=null, stream=null, chunks=[], parsedRecipients=[];
+  // Le formulaire vocal est visible dès l'ouverture de la page.
+  const initialAgenda=document.getElementById("type_agenda");
+  $("voice-agenda-label").textContent=(initialAgenda?.value||"perso").toUpperCase();
+  $("voice-recipients").textContent=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>{const label=i.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean).join(", ");
+  initialAgenda?.addEventListener("change",()=>{$("voice-agenda-label").textContent=initialAgenda.value.toUpperCase();});
+  document.querySelectorAll('input[name="destinataire_ids"]').forEach(i=>i.addEventListener("change",()=>{$("voice-recipients").textContent=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(c=>{const label=c.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean).join(", ");}));
   function getRecipientChoices(){
     return [...document.querySelectorAll('input[name="destinataire_ids"]')].map(input=>{
       const label=input.closest("label");
@@ -493,21 +421,15 @@ document.addEventListener("DOMContentLoaded", function () {
     $("voice-agenda-label").textContent=data.agenda.toUpperCase();
     $("voice-submit-agenda").value=data.agenda;
     $("voice-recipients").textContent=parsedRecipients.map(c=>c.name).filter(Boolean).join(", ");
-    preview.hidden=false;
-    status.textContent="Récapitulatif prêt. Vérifiez ou corrigez les informations avant de confirmer.";
+    status.textContent="Transcription intégrée. Vérifiez ou corrigez les informations avant de confirmer.";
   }
   button.addEventListener("click",async()=>{if(recorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Le microphone nécessite un navigateur récent et une connexion HTTPS.";return;}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;status.textContent="Analyse du rendez-vous…";const parsed=await extract(phrase);showPreview(parsed);}catch(e){
-      status.textContent=e.message||"Erreur de transcription.";
-      if(transcript.textContent.startsWith("Vous avez dit :")){
-        status.textContent="Transcription réussie, mais l'analyse du rendez-vous a échoué. Votre texte dicté reste affiché : vous pouvez relancer l'analyse en recommençant la dictée.";
-      }
-    }finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;$("voice-comment").value=phrase;status.textContent="Transcription intégrée au formulaire vocal. Vérifiez les informations.";try{const parsed=await extract(phrase);showPreview(parsed);}catch(parseError){parsedRecipients=[];const selected=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>{const label=i.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean);$("voice-recipients").textContent=selected.join(", ");const agenda=document.getElementById("type_agenda");const currentAgenda=agenda?.value||"perso";$("voice-agenda-label").textContent=currentAgenda.toUpperCase();$("voice-submit-agenda").value=currentAgenda;status.textContent="Transcription intégrée. Complétez ou corrigez le titre, la date et l'heure avant l'ajout.";}}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
     }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;button.disabled=false;status.textContent=e.name==="NotAllowedError"?"Autorisez l'accès au microphone.":"Impossible d'activer le microphone.";}});
   stopButton.addEventListener("click",()=>{if(recorder?.state==="recording"){status.textContent="Arrêt de l'enregistrement…";recorder.stop();}});
-  $("voice-cancel").addEventListener("click",()=>{preview.hidden=true;transcript.textContent="";status.textContent="Dictée annulée. Le formulaire manuel reste indépendant.";});
+  $("voice-cancel").addEventListener("click",()=>{$("voice-title").value="";$("voice-date").value="";$("voice-time").value="";$("voice-comment").value="";transcript.textContent="";parsedRecipients=[];status.textContent="Les champs du formulaire vocal ont été vidés. Vous pouvez recommencer la dictée.";});
   $("voice-confirm").addEventListener("click",()=>{let title=$("voice-title").value.trim(),date=$("voice-date").value,recipients=parsedRecipients.map(c=>c.id);if(!title||!date){status.textContent="Complétez au minimum le titre et la date dans le récapitulatif.";return;}if(!recipients.length){recipients=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>i.value);}if(!recipients.length){status.textContent="Aucun destinataire sélectionné. Vérifiez le formulaire manuel.";return;}
-    $("voice-submit-title").value=title;$("voice-submit-date").value=date;$("voice-submit-time").value=$("voice-time").value;$("voice-submit-comment").value=$("voice-comment").value;let form=$("voice-submit-form");form.querySelectorAll('input[name="destinataire_ids"]').forEach(x=>x.remove());recipients.forEach(id=>{let i=document.createElement("input");i.type="hidden";i.name="destinataire_ids";i.value=id;form.appendChild(i);});form.submit();});
+    $("voice-submit-title").value=title;$("voice-submit-date").value=date;$("voice-submit-time").value=$("voice-time").value;$("voice-submit-comment").value=$("voice-comment").value;const selectedAgenda=document.getElementById("type_agenda");$("voice-submit-agenda").value=selectedAgenda?.value||"perso";let form=$("voice-submit-form");form.querySelectorAll('input[name="destinataire_ids"]').forEach(x=>x.remove());recipients.forEach(id=>{let i=document.createElement("input");i.type="hidden";i.name="destinataire_ids";i.value=id;form.appendChild(i);});form.submit();});
 });
 </script>
 {% endblock %}
