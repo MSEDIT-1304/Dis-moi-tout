@@ -5670,7 +5670,7 @@ def calendar():
         # à la synchronisation des copies. On prépare un libellé propre pour l'écran.
         description_interne = ev_dict.get("description") or ""
         if ev_dict.get("type_evenement") == "garde_partagee":
-            enfant_id_match = re.search(r"enfant_id=(\\d+)", description_interne)
+            enfant_id_match = re.search(r"enfant_id=(\d+)", description_interne)
             if enfant_id_match:
                 enfant_garde = cursor.execute(
                     "SELECT prenom FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
