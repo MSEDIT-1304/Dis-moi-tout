@@ -6,8 +6,9 @@
         <div><h1>Ajouter un événement</h1><p>Ajoutez un rendez-vous dans votre agenda.</p></div>
         <a href="{{ url_for('calendar') }}" class="calendar-button">Retour au calendrier</a>
     </header>
-    <section class="calendar-card">
-        <h2>Ajouter un événement</h2>
+    <div class="event-entry-grid">
+      <section class="calendar-card event-entry-panel voice-entry-panel">
+        <h2>Événement par dictée vocale</h2>
         <div class="voice-command voice-assistant" id="voice-assistant">
             <h3>🎙️ Assistant vocal</h3>
             <p>Dictez votre événement. Je vous présenterai un récapitulatif avant de l'ajouter.</p>
@@ -38,6 +39,10 @@
               <input type="hidden" name="rappel" value="">
             </form>
           </div>
+      </section>
+
+      <section class="calendar-card event-entry-panel manual-entry-panel">
+        <h2>Événement avec le formulaire</h2>
         <form method="POST" action="{{ url_for('add_event') }}">
             <div class="calendar-form-grid">
                 <div>
@@ -136,7 +141,8 @@
             </div>
             <button type="submit" class="calendar-button">Ajouter l'événement</button>
         </form>
-    </section>
+      </section>
+    </div>
 </div>
 <style>
 .calendar-page { max-width:1000px; margin:0 auto; padding:25px 15px; }
@@ -363,6 +369,78 @@ html body .calendar-page:has(form[action*="add_event"]) form[action*="add_event"
     .calendar-page .calendar-form-grid { gap: 4px !important; }
 }
 
+
+/* PAGE AJOUT ÉVÉNEMENT : deux méthodes côte à côte sur ordinateur */
+.calendar-page {
+    max-width: 1280px;
+}
+.event-entry-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+}
+.calendar-page .event-entry-grid > .event-entry-panel {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+}
+.calendar-page .event-entry-panel > h2 {
+    margin: 0 0 8px !important;
+    font-size: 19px !important;
+}
+
+/* Cadre vocal plus compact : réduction des espaces entre les informations */
+.calendar-page .voice-entry-panel .voice-command {
+    margin: 0 !important;
+    padding: 7px 9px !important;
+}
+.calendar-page .voice-entry-panel .voice-command h3 {
+    margin: 0 0 3px !important;
+}
+.calendar-page .voice-entry-panel .voice-command p {
+    margin: 3px 0 !important;
+    line-height: 1.3;
+}
+.calendar-page .voice-entry-panel .voice-controls {
+    gap: 6px;
+    margin: 4px 0;
+}
+.calendar-page .voice-entry-panel .voice-preview {
+    margin-top: 6px;
+    padding: 8px;
+}
+.calendar-page .voice-entry-panel .voice-preview h4 {
+    margin: 0 0 6px;
+}
+.calendar-page .voice-entry-panel .voice-preview label {
+    margin: 5px 0 2px;
+}
+.calendar-page .voice-entry-panel .voice-preview input,
+.calendar-page .voice-entry-panel .voice-preview textarea {
+    padding: 6px 8px;
+    margin: 0 0 4px;
+    min-height: 32px;
+}
+.calendar-page .voice-entry-panel .voice-preview p {
+    margin: 4px 0;
+}
+.calendar-page .voice-entry-panel .voice-preview button {
+    margin: 5px 5px 0 0;
+}
+
+/* Sur écran étroit, les deux formulaires passent l'un sous l'autre */
+@media (max-width: 850px) {
+    .event-entry-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    .calendar-page .event-entry-grid > .event-entry-panel {
+        padding: 10px 11px !important;
+    }
+}
 </style>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
