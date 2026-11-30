@@ -3,12 +3,13 @@
 
 {% block content %}
 <div class="school-holidays-page">
-    <section class="school-holidays-card">
+    <section class="school-holidays-card school-holidays-intro">
         <h1>Vacances scolaires</h1>
         <p>Consultez les périodes de vacances selon votre région ou votre communauté.</p>
     </section>
 
-    <section class="school-holidays-card">
+    <div class="school-holidays-panels">
+    <section class="school-holidays-card school-holidays-import-card">
         <h2>Importer calendrier vacances scolaires</h2>
         <form method="GET" action="{{ url_for('vacances_scolaires') }}" id="school-holidays-import-form">
             <label for="school-calendar-choice">Pays et région</label>
@@ -58,6 +59,7 @@
         </div>
     </section>
     {% endif %}
+    </div>
 </div>
 
 {% if calendrier_selectionne %}
@@ -169,4 +171,3 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>
 {% endif %}
 {% endblock %}
-
