@@ -4468,3 +4468,74 @@ html body .event-entry-page #voice-submit-form[hidden] {
         box-sizing: border-box !important;
     }
 }
+
+/* ======================================================
+   INSCRIPTION — FORMULAIRE PLUS COMPACT (PC UNIQUEMENT)
+   Ajustement des écritures et des espacements seulement
+   ====================================================== */
+@media (min-width: 769px) {
+    html body .register-card {
+        padding: 5px !important;
+    }
+
+    html body .register-card form {
+        padding: 8px 12px !important;
+    }
+
+    html body .register-card h2 {
+        font-size: 15px !important;
+        line-height: 1.2 !important;
+        margin: 0 0 4px !important;
+    }
+
+    html body .register-card label {
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        margin: 0 0 2px !important;
+    }
+
+    html body .register-grid {
+        gap: 4px 8px !important;
+    }
+
+    html body .register-grid > div,
+    html body .register-field {
+        margin-bottom: 3px !important;
+    }
+
+    html body .register-grid input,
+    html body .register-field input,
+    html body .register-field select {
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        padding: 5px 8px !important;
+        min-height: 28px !important;
+        margin: 2px 0 4px !important;
+    }
+
+    html body .register-card .password-wrapper {
+        gap: 5px !important;
+    }
+
+    html body .register-card .password-wrapper button {
+        min-height: 27px !important;
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+    }
+
+    html body .register-card hr {
+        margin: 5px 0 !important;
+    }
+
+    html body .register-button {
+        font-size: 12px !important;
+        padding: 7px 9px !important;
+        margin-top: 5px !important;
+    }
+
+    html body .register-terms {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        margin: 3px 0 0 !important;
+    }
+}
