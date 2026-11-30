@@ -2870,3 +2870,80 @@ html body .messaging-wrap .nickname-panel .nickname-form button[type="submit"] {
         grid-template-columns: minmax(0, 1fr) minmax(65px, 1fr) 72px !important;
     }
 }
+
+
+
+/* =========================================================
+   MESSAGERIE — CADRES IDENTIQUES À « TÂCHES & MISSIONS »
+   Grands cadres fuchsia pleins, formulaires intérieurs blancs
+   ========================================================= */
+
+/* Les deux grands panneaux extérieurs */
+html body .messaging-wrap > .messaging-panel {
+    background: #A52D68 !important;
+    border: none !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    padding: 15px !important;
+    color: #FFFFFF !important;
+}
+
+/* Titres et textes directement dans les cadres fuchsia */
+html body .messaging-wrap > .messaging-panel > h1,
+html body .messaging-wrap > .messaging-panel > h2,
+html body .messaging-wrap > .messaging-panel > h3,
+html body .messaging-wrap > .messaging-panel > p,
+html body .messaging-wrap > .messaging-panel > label,
+html body .messaging-wrap > .messaging-panel .panel-title {
+    color: #FFFFFF !important;
+}
+
+/* Cadres intérieurs blancs, comme le formulaire de Tâches & Missions */
+html body .messaging-wrap .conversation-list,
+html body .messaging-wrap .nickname-panel,
+html body .messaging-wrap .conversation-box {
+    background: #FFFFFF !important;
+    border: none !important;
+    border-radius: 11px !important;
+    color: #45647F !important;
+    box-shadow: none !important;
+}
+
+/* Chaque conversation : carte blanche avec contour discret */
+html body .messaging-wrap .conversation-link {
+    background: #FFFFFF !important;
+    border: 1px solid #E8C6D7 !important;
+    border-radius: 8px !important;
+    color: #45647F !important;
+}
+
+/* Les textes des éléments blancs restent bleu-gris */
+html body .messaging-wrap .conversation-list,
+html body .messaging-wrap .conversation-list *,
+html body .messaging-wrap .nickname-panel,
+html body .messaging-wrap .nickname-panel *,
+html body .messaging-wrap .conversation-box,
+html body .messaging-wrap .conversation-box * {
+    color: #45647F;
+}
+
+/* Le bouton Enregistrer garde le format compact */
+html body .messaging-wrap .nickname-panel .nickname-form button,
+html body .messaging-wrap .nickname-panel .nickname-form button[type="submit"] {
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 5px 6px !important;
+    font-size: 11px !important;
+    box-sizing: border-box !important;
+}
+
+/* Sur mobile, mêmes couleurs et mêmes cadres arrondis */
+@media (max-width: 700px) {
+    html body .messaging-wrap > .messaging-panel {
+        border-radius: 14px !important;
+        padding: 12px !important;
+    }
+}
