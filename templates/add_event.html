@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Ajouter un événement – Dis-moi tout{% endblock %}
 {% block content %}
-<div class="calendar-page">
+<div class="calendar-page event-entry-page">
     <header class="calendar-header">
         <div><h1>Ajouter un événement</h1><p>Ajoutez un rendez-vous dans votre agenda.</p></div>
         <a href="{{ url_for('calendar') }}" class="calendar-button">Retour au calendrier</a>
@@ -43,9 +43,9 @@
                   {% endif %}
                   {% for membre in membres %}
                     {% if est_admin or membre['id'] != membre_connecte_id %}
-                    <label class="destinataire-option" data-destinataire-nom="{{ (membre['pseudo'] or membre['prenom'])|lower }}">
+                    <label class="destinataire-option" data-destinataire-nom="{{ (membre['prenom'] or membre['pseudo'] or 'Membre')|lower }}">
                       <input type="checkbox" name="voice_destinataire_ids" value="{{ membre['id'] }}" {% if not est_admin and membre['id'] == membre_connecte_id %}checked{% endif %}>
-                      {{ membre['pseudo'] or membre['prenom'] }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
+                      {{ membre['prenom'] or membre['pseudo'] or 'Membre' }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
                     </label>
                     {% endif %}
                   {% endfor %}
@@ -95,9 +95,9 @@
                         {% endif %}
                         {% for membre in membres %}
                             {% if est_admin or membre['id'] != membre_connecte_id %}
-                            <label class="destinataire-option" data-destinataire-nom="{{ (membre['pseudo'] or membre['prenom'])|lower }}">
+                            <label class="destinataire-option" data-destinataire-nom="{{ (membre['prenom'] or membre['pseudo'] or 'Membre')|lower }}">
                                 <input type="checkbox" name="destinataire_ids" value="{{ membre['id'] }}" {% if not est_admin and membre['id'] == membre_connecte_id %}checked{% endif %}>
-                                {{ membre['pseudo'] or membre['prenom'] }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
+                                {{ membre['prenom'] or membre['pseudo'] or 'Membre' }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
                             </label>
                             {% endif %}
                         {% endfor %}
