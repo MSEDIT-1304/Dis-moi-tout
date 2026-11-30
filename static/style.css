@@ -3445,3 +3445,153 @@ html body .members-dashboard .members-list .member-edit-form select {
         font-size: 10px !important;
     }
 }
+
+/* =========================================================
+   CORRECTION FINALE — MODIFIER UN MEMBRE / GARDE PARTAGÉE
+   CSS uniquement : aucune modification HTML ou Python.
+   ========================================================= */
+
+/* Fenêtre Modifier : compacte, sans grands espaces entre les champs. */
+html body .members-dashboard .members-list .member-edit-form {
+    width: min(520px, 72vw) !important;
+    max-width: 520px !important;
+    max-height: 72vh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 11px 13px !important;
+    gap: 6px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form > * {
+    margin-top: 5px !important;
+    margin-bottom: 5px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .members-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px 10px !important;
+    margin: 4px 0 7px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form label {
+    line-height: 1.2 !important;
+    margin: 0 0 3px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form input:not([type="checkbox"]),
+html body .members-dashboard .members-list .member-edit-form select {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 5px 8px !important;
+    margin: 2px 0 4px !important;
+}
+
+/* Toutes les cases des formulaires de membres restent petites et visibles. */
+html body .members-dashboard .members-list .member-edit-form input[type="checkbox"],
+html body .members-dashboard form[action*="add_member"] input[type="checkbox"] {
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    display: inline-block !important;
+    flex: 0 0 14px !important;
+    width: 14px !important;
+    min-width: 14px !important;
+    max-width: 14px !important;
+    height: 14px !important;
+    min-height: 14px !important;
+    margin: 0 6px 0 0 !important;
+    padding: 0 !important;
+    vertical-align: middle !important;
+    opacity: 1 !important;
+    position: static !important;
+    transform: none !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .members-checkbox {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-height: 22px !important;
+    margin: 4px 0 !important;
+    padding: 3px 0 !important;
+    line-height: 1.25 !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .members-checkbox input[type="checkbox"] {
+    margin-right: 5px !important;
+}
+
+/* Les paramètres de garde ne s'affichent que si la case est cochée.
+   La case « Activer la garde partagée » reste toujours accessible. */
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection):has(input[name="garde_partagee"]:not(:checked)) .members-form-grid,
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection):has(input[name="garde_partagee"]:not(:checked)) .member-custody-note {
+    display: none !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection):has(input[name="garde_partagee"]:checked) .members-form-grid,
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection):has(input[name="garde_partagee"]:checked) .member-custody-note {
+    display: grid !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings {
+    box-sizing: border-box !important;
+    padding: 8px 9px !important;
+    margin: 6px 0 !important;
+    gap: 5px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings .members-form-grid {
+    gap: 5px 9px !important;
+    margin: 5px 0 2px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings .members-form-grid > div {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings .member-custody-note {
+    margin: 4px 0 !important;
+    line-height: 1.25 !important;
+    font-size: 11px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form button {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 30px !important;
+    height: auto !important;
+    padding: 6px 10px !important;
+    margin: 5px 0 0 !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+}
+
+@media (max-width: 768px) {
+    html body .members-dashboard .members-list .member-edit-form {
+        top: 5vh !important;
+        left: 4vw !important;
+        right: 4vw !important;
+        width: 92vw !important;
+        max-width: 92vw !important;
+        max-height: 88vh !important;
+        padding: 10px !important;
+    }
+
+    html body .members-dashboard .members-list .member-edit-form .members-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 5px 8px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    html body .members-dashboard .members-list .member-edit-form .members-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
