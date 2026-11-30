@@ -531,6 +531,21 @@ def members():
     ).fetchall()
     for row in rows:
         enfants_par_ex_conjoint.setdefault(row["ex_conjoint_id"], set()).add(row["enfant_id"])
+    # Le planning habituel est enregistré sur chaque fiche enfant.
+    # Pour la modification d'un ex-conjoint, on reprend le planning du premier
+    # enfant qui lui est attribué (les réglages appliqués à l'ajout sont communs).
+    garde_par_ex_conjoint = {}
+    for ex_id, enfants_ids in enfants_par_ex_conjoint.items():
+        if enfants_ids:
+            enfant_planning = cursor.execute(
+                """SELECT garde_partagee, frequence_garde, prochaine_date_garde,
+                          jour_debut_garde, heure_debut_garde,
+                          jour_fin_garde, heure_fin_garde
+                   FROM membres WHERE id=? AND famille_id=? AND role='enfant'""",
+                (sorted(enfants_ids)[0], famille_id)
+            ).fetchone()
+            if enfant_planning:
+                garde_par_ex_conjoint[ex_id] = dict(enfant_planning)
     vacances_par_ex_conjoint = {}
     vacances_rows = cursor.execute(
         """SELECT ex_conjoint_id, date_debut, date_fin
@@ -552,6 +567,7 @@ def members():
         ex_conjoints=ex_conjoints,
         enfants=enfants,
         enfants_par_ex_conjoint=enfants_par_ex_conjoint,
+        garde_par_ex_conjoint=garde_par_ex_conjoint,
         vacances_par_ex_conjoint=vacances_par_ex_conjoint
     )
 
@@ -2827,6 +2843,16 @@ def edit_member_route(membre_id):
     conn = get_connection()
     cursor = conn.cursor()
     enfants_garde_selectionnes = request.form.getlist("enfants_garde_partagee") if role == "ex-conjoint" else []
+    garde_reguliere_ex = role == "ex-conjoint" and bool(
+        request.form.get("frequence_garde", "").strip()
+        or request.form.get("prochaine_date_garde", "").strip()
+    )
+    frequence_garde_ex = request.form.get("frequence_garde", "").strip() if garde_reguliere_ex else ""
+    prochaine_date_garde_ex = request.form.get("prochaine_date_garde", "").strip() if garde_reguliere_ex else ""
+    jour_debut_garde_ex = request.form.get("jour_debut_garde", "vendredi").strip().lower() if garde_reguliere_ex else ""
+    heure_debut_garde_ex = request.form.get("heure_debut_garde", "18:00").strip() if garde_reguliere_ex else ""
+    jour_fin_garde_ex = request.form.get("jour_fin_garde", "dimanche").strip().lower() if garde_reguliere_ex else ""
+    heure_fin_garde_ex = request.form.get("heure_fin_garde", "19:00").strip() if garde_reguliere_ex else ""
     vacances_scolaires_ex = role == "ex-conjoint" and request.form.get("vacances_scolaires_ex") == "oui"
     date_debut_vacances = request.form.get("date_debut_vacances_ex", "").strip() if vacances_scolaires_ex else ""
     date_fin_vacances = request.form.get("date_fin_vacances_ex", "").strip() if vacances_scolaires_ex else ""
@@ -2844,6 +2870,33 @@ def edit_member_route(membre_id):
         if email_existant or email_admin:
             conn.close()
             flash("Cette adresse e-mail est déjà utilisée.")
+            return redirect(url_for("members"))
+
+    if garde_reguliere_ex:
+        frequences_autorisees_ex = ("1 semaine sur deux", "Tous les quinze jours", "Tous les mois", "Week-end sur deux")
+        if not enfants_garde_selectionnes:
+            conn.close()
+            flash("Cochez au moins un enfant pour attribuer la garde habituelle.")
+            return redirect(url_for("members"))
+        if frequence_garde_ex not in frequences_autorisees_ex or not prochaine_date_garde_ex:
+            conn.close()
+            flash("Veuillez choisir une fréquence et une première date valides pour la garde habituelle.")
+            return redirect(url_for("members"))
+        try:
+            datetime.strptime(prochaine_date_garde_ex, "%Y-%m-%d")
+        except ValueError:
+            conn.close()
+            flash("La date de la première garde habituelle est invalide.")
+            return redirect(url_for("members"))
+        jours_autorises_ex = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"}
+        if jour_debut_garde_ex not in jours_autorises_ex or jour_fin_garde_ex not in jours_autorises_ex:
+            conn.close()
+            flash("Veuillez choisir des jours valides pour la garde habituelle.")
+            return redirect(url_for("members"))
+        import re as _re
+        if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde_ex or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde_ex or ""):
+            conn.close()
+            flash("Veuillez saisir des heures valides pour la garde habituelle.")
             return redirect(url_for("members"))
 
     if vacances_scolaires_ex:
@@ -2981,6 +3034,36 @@ def edit_member_route(membre_id):
                 ).fetchone():
                     enfants_vacances_valides.append(enfant_id_int)
 
+            for enfant_id in enfants_vacances_valides:
+                if garde_reguliere_ex:
+                    cursor.execute(
+                        """UPDATE membres
+                           SET garde_partagee=1, frequence_garde=?, prochaine_date_garde=?,
+                               jour_debut_garde=?, heure_debut_garde=?,
+                               jour_fin_garde=?, heure_fin_garde=?
+                           WHERE id=? AND famille_id=? AND role='enfant'""",
+                        (frequence_garde_ex, prochaine_date_garde_ex,
+                         jour_debut_garde_ex, heure_debut_garde_ex,
+                         jour_fin_garde_ex, heure_fin_garde_ex, enfant_id, famille_id)
+                    )
+                else:
+                    cursor.execute(
+                        """UPDATE membres
+                           SET garde_partagee=0, frequence_garde='', prochaine_date_garde='',
+                               jour_debut_garde='', heure_debut_garde='',
+                               jour_fin_garde='', heure_fin_garde=''
+                           WHERE id=? AND famille_id=? AND role='enfant'""",
+                        (enfant_id, famille_id)
+                    )
+                # Remplacer uniquement les occurrences futures de cet enfant.
+                cursor.execute(
+                    """DELETE FROM evenements
+                       WHERE famille_id=? AND type_evenement='garde_partagee'
+                         AND date >= date('now','localtime')
+                         AND (membre_id=? OR description LIKE ?)""",
+                    (famille_id, enfant_id, f"Garde partagée — copie enfant_id={enfant_id}")
+                )
+
             cursor.execute(
                 "DELETE FROM garde_partagee_vacances WHERE famille_id=? AND ex_conjoint_id=?",
                 (famille_id, membre_id)
@@ -3021,6 +3104,15 @@ def edit_member_route(membre_id):
         create_shared_custody_events(
             famille_id, prochaine_date_garde, frequence_garde, membre_id=membre_id
         )
+    if modifie and role == "ex-conjoint" and garde_reguliere_ex:
+        for enfant_id in enfants_garde_selectionnes:
+            try:
+                enfant_id = int(enfant_id)
+            except (TypeError, ValueError):
+                continue
+            create_shared_custody_events(
+                famille_id, prochaine_date_garde_ex, frequence_garde_ex, membre_id=enfant_id
+            )
 
     flash("Les informations du membre ont été mises à jour." if modifie else "Aucune modification effectuée.")
     return redirect(url_for("members"))
