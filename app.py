@@ -6028,7 +6028,22 @@ def vacances_scolaires():
         }
     }
 
-    choix = request.values.get("calendrier", "").strip()
+    # Mémorise le calendrier choisi dans la session : le lien de navigation
+    # vers cette page ne transmet pas de paramètre URL, mais le calendrier
+    # reste ainsi affiché lorsque l'utilisateur revient sur cet onglet.
+    if "calendrier" in request.values:
+        choix_demande = request.values.get("calendrier", "").strip()
+        if choix_demande in calendriers:
+            session["vacances_scolaires_calendrier"] = choix_demande
+            choix = choix_demande
+        elif not choix_demande:
+            session.pop("vacances_scolaires_calendrier", None)
+            choix = ""
+        else:
+            choix = session.get("vacances_scolaires_calendrier", "")
+    else:
+        choix = session.get("vacances_scolaires_calendrier", "")
+
     calendrier_selectionne = calendriers.get(choix) if choix else None
 
     return render_template(
