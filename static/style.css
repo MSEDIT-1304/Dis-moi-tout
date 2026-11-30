@@ -2947,3 +2947,114 @@ html body .messaging-wrap .nickname-panel .nickname-form button[type="submit"] {
         padding: 12px !important;
     }
 }
+
+
+/* =========================================================
+   MESSAGERIE MEMBRES — ALIGNEMENT IDENTIQUE À L'ADMIN
+   Le panneau droit ne doit plus s'étirer sur la hauteur
+   du panneau gauche lorsque la liste est vide.
+   ========================================================= */
+
+html body .messaging-wrap {
+    align-items: start !important;
+}
+
+html body .messaging-wrap > .messaging-panel.message-area {
+    align-self: start !important;
+    height: fit-content !important;
+    min-height: 0 !important;
+}
+
+/* La liste blanche reste compacte lorsqu'il n'y a aucune conversation. */
+html body .messaging-wrap .conversation-list {
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin-bottom: 0 !important;
+}
+
+html body .messaging-wrap .conversation-list > p {
+    margin: 8px 0 !important;
+}
+
+/* Une conversation ouverte garde sa zone de lecture et de rédaction. */
+html body .messaging-wrap .conversation-box {
+    height: min(72vh, 720px) !important;
+    min-height: 380px !important;
+}
+
+/* Sur mobile, le panneau droit ne reprend pas une hauteur artificielle. */
+@media (max-width: 700px) {
+    html body .messaging-wrap > .messaging-panel.message-area {
+        align-self: start !important;
+        min-height: 0 !important;
+        height: fit-content !important;
+    }
+}
+
+
+
+/* =========================================================
+   GESTION DES MEMBRES — DEUX CADRES CÔTE À CÔTE SUR PC
+   Ajouter un membre à gauche / Liste de la famille à droite.
+   Sur tablette et mobile, les cadres restent empilés.
+   ========================================================= */
+
+@media (min-width: 769px) {
+    html body .members-dashboard {
+        display: grid !important;
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) !important;
+        align-items: start !important;
+        column-gap: 20px !important;
+        row-gap: 16px !important;
+        width: calc(100% - 40px) !important;
+        max-width: 1320px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    html body .members-dashboard > .members-header {
+        grid-column: 1 / -1 !important;
+        margin-bottom: 0 !important;
+    }
+
+    html body .members-dashboard > .members-card {
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        align-self: start !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Les formulaires et les éléments de la liste ne débordent pas. */
+    html body .members-dashboard > .members-card form,
+    html body .members-dashboard .member-item,
+    html body .members-dashboard .member-info,
+    html body .members-dashboard .member-actions {
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    html body .members-dashboard .member-item {
+        align-items: center !important;
+        flex-wrap: wrap !important;
+    }
+
+    html body .members-dashboard .member-actions {
+        flex-wrap: wrap !important;
+    }
+}
+
+@media (max-width: 768px) {
+    html body .members-dashboard {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    html body .members-dashboard > .members-header,
+    html body .members-dashboard > .members-card {
+        width: 100% !important;
+    }
+}
