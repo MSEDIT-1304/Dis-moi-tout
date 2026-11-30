@@ -3969,3 +3969,70 @@ html body .school-holidays-page .school-week-view .school-calendar-day {
     html body .school-holidays-page .school-holiday-label { font-size: 8px; }
     html body .school-holidays-page .school-calendar-weekday { font-size: 10px; padding: 4px 0; }
 }
+
+
+/* ==========================================================
+   VACANCES SCOLAIRES — MISE EN PAGE PC UNIQUEMENT
+   Ne modifie volontairement aucune règle ni dimension mobile.
+   ========================================================== */
+@media (min-width: 769px) {
+    html body .school-holidays-page .school-holidays-intro {
+        text-align: center !important;
+        padding: 14px 20px !important;
+        margin-bottom: 14px !important;
+    }
+
+    html body .school-holidays-page .school-holidays-intro h1 {
+        text-align: center !important;
+        margin: 0 0 5px !important;
+    }
+
+    html body .school-holidays-page .school-holidays-intro p {
+        text-align: center !important;
+        font-size: 12px !important;
+        line-height: 1.3 !important;
+        margin: 0 !important;
+    }
+
+    html body .school-holidays-page .school-holidays-panels {
+        display: grid !important;
+        grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.7fr) !important;
+        align-items: start !important;
+        gap: 14px !important;
+        width: 100% !important;
+    }
+
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card {
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 16px !important;
+    }
+
+    html body .school-holidays-page .school-holidays-import-card h2 {
+        font-size: 17px !important;
+        line-height: 1.25 !important;
+        margin: 0 0 10px !important;
+    }
+
+    html body .school-holidays-page .school-holidays-import-card form {
+        margin: 0 !important;
+        padding: 12px !important;
+    }
+
+    html body .school-holidays-page .school-calendar-shell {
+        padding: 10px !important;
+    }
+
+    html body .school-holidays-page .school-calendar-day {
+        min-height: 66px !important;
+    }
+
+    html body .school-holidays-page .school-calendar-toolbar {
+        gap: 6px !important;
+        margin-bottom: 8px !important;
+    }
+
+    html body .school-holidays-page .school-calendar-toolbar h2 {
+        font-size: 17px !important;
+    }
+}
