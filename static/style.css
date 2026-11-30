@@ -4539,3 +4539,45 @@ html body .event-entry-page #voice-submit-form[hidden] {
         margin: 3px 0 0 !important;
     }
 }
+
+/* ======================================================
+   INSCRIPTION — CADRE BORDEAUX PLUS LARGE / FORMULAIRE BLANC RÉDUIT
+   PC UNIQUEMENT — aucun changement sur mobile ni ailleurs
+   ====================================================== */
+@media (min-width: 769px) {
+    /* Libérer la largeur du conteneur de page uniquement pour l'inscription */
+    html body .page-content:has(.register-page) {
+        max-width: 1500px !important;
+        width: 100% !important;
+    }
+
+    html body .page-content .register-page {
+        width: 100% !important;
+        max-width: 1400px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    html body .page-content .register-page .register-card {
+        display: block !important;
+        width: 100% !important;
+        max-width: 1360px !important;
+        box-sizing: border-box !important;
+        padding: 10px 18px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    /* Le formulaire blanc reste centré et nettement moins large que le cadre bordeaux */
+    html body .page-content .register-page .register-card form {
+        display: block !important;
+        width: 72% !important;
+        max-width: 900px !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+        padding: 8px 12px !important;
+        margin: 0 auto !important;
+    }
+}
