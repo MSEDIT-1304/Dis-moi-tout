@@ -3853,3 +3853,119 @@ html body .members-dashboard > .members-header p {
 .calendar-page .agenda-event-row.vacances-scolaires {
     border-color: #e2a43b !important;
 }
+
+
+/* ==========================================================
+   DIS-MOI TOUT — PAGE VACANCES SCOLAIRES (ISOLÉE)
+   Cadres bordeaux ; aucun impact sur les agendas PERSO / PRO.
+   ========================================================== */
+html body .school-holidays-page .school-holidays-card {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+    border-radius: 16px !important;
+    padding: 20px !important;
+    margin: 0 0 18px !important;
+    box-shadow: 0 4px 14px rgba(69, 100, 127, 0.12);
+}
+html body .school-holidays-page .school-holidays-card h1,
+html body .school-holidays-page .school-holidays-card h2,
+html body .school-holidays-page .school-holidays-card h3,
+html body .school-holidays-page .school-holidays-card p,
+html body .school-holidays-page .school-holidays-card label {
+    color: #FFFFFF !important;
+}
+html body .school-holidays-page .school-holidays-card select {
+    background: #FFFFFF !important;
+    color: #244967 !important;
+    border: 1px solid #A9CBEA !important;
+    border-radius: 8px !important;
+    padding: 9px 11px !important;
+}
+html body .school-holidays-page .school-holidays-card button {
+    background: #A9CBEA !important;
+    color: #244967 !important;
+    border-radius: 9px !important;
+}
+html body .school-holidays-page .school-calendar-shell {
+    background: #FFFFFF;
+    color: #244967;
+    border-radius: 12px;
+    padding: 14px;
+}
+html body .school-holidays-page .school-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+}
+html body .school-holidays-page .school-calendar-weekday {
+    text-align: center;
+    font-weight: 700;
+    padding: 7px 2px;
+    color: #45647F;
+}
+html body .school-holidays-page .school-calendar-day {
+    min-height: 76px;
+    border: 1px solid #e3e8ee;
+    border-radius: 7px;
+    padding: 5px;
+    background: #FFFFFF;
+    color: #244967;
+    overflow: hidden;
+}
+html body .school-holidays-page .school-calendar-day.is-holiday {
+    background: #f8e3ed;
+    border-color: #A52D68;
+}
+html body .school-holidays-page .school-calendar-day.is-outside {
+    opacity: .35;
+}
+html body .school-holidays-page .school-day-number {
+    font-weight: 700;
+    font-size: 13px;
+}
+html body .school-holidays-page .school-holiday-label {
+    display: block;
+    margin-top: 4px;
+    color: #8B2457;
+    font-size: 10px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+html body .school-holidays-page .school-calendar-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+html body .school-holidays-page .school-calendar-toolbar h2 {
+    margin: 0;
+    color: #244967 !important;
+}
+html body .school-holidays-page .school-calendar-views {
+    display: flex;
+    gap: 6px;
+}
+html body .school-holidays-page .school-calendar-views button.active {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+}
+html body .school-holidays-page .school-week-view {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+}
+html body .school-holidays-page .school-week-view .school-calendar-day {
+    min-height: 120px;
+}
+@media (max-width: 650px) {
+    html body .school-holidays-page .school-holidays-card { padding: 14px !important; }
+    html body .school-holidays-page .school-calendar-shell { padding: 7px; }
+    html body .school-holidays-page .school-calendar-grid,
+    html body .school-holidays-page .school-week-view { gap: 2px; }
+    html body .school-holidays-page .school-calendar-day { min-height: 55px; padding: 3px; }
+    html body .school-holidays-page .school-day-number { font-size: 11px; }
+    html body .school-holidays-page .school-holiday-label { font-size: 8px; }
+    html body .school-holidays-page .school-calendar-weekday { font-size: 10px; padding: 4px 0; }
+}
