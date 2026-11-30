@@ -2503,6 +2503,17 @@ def add_member():
 
     peut_modifier = request.form.get("peut_modifier") == "oui"
 
+    # La garde partagée d'un ex-conjoint est configurée directement
+    # pendant son ajout. Le même planning est appliqué aux enfants cochés.
+    activer_garde_ex = role == "ex-conjoint" and request.form.get("activer_garde_partagee_ex") == "oui"
+    enfants_garde_selectionnes = request.form.getlist("enfants_garde_partagee") if activer_garde_ex else []
+    frequence_garde = request.form.get("frequence_garde", "").strip() if activer_garde_ex else ""
+    prochaine_date_garde = request.form.get("prochaine_date_garde", "").strip() if activer_garde_ex else ""
+    jour_debut_garde = request.form.get("jour_debut_garde", "vendredi").strip().lower() if activer_garde_ex else ""
+    heure_debut_garde = request.form.get("heure_debut_garde", "18:00").strip() if activer_garde_ex else ""
+    jour_fin_garde = request.form.get("jour_fin_garde", "dimanche").strip().lower() if activer_garde_ex else ""
+    heure_fin_garde = request.form.get("heure_fin_garde", "19:00").strip() if activer_garde_ex else ""
+
     roles_autorises = ["enfant", "conjoint", "ex-conjoint", "grands-parents-autre"]
 
     if role not in roles_autorises:
@@ -2516,6 +2527,46 @@ def add_member():
     if email and member_email_exists(email):
         flash("Cette adresse e-mail est déjà utilisée.")
         return redirect(url_for("members"))
+
+    if activer_garde_ex:
+        frequences_autorisees = ("1 semaine sur deux", "Tous les quinze jours", "Tous les mois", "Week-end sur deux")
+        if not enfants_garde_selectionnes:
+            flash("Cochez au moins un enfant pour activer la garde partagée.")
+            return redirect(url_for("members"))
+        if frequence_garde not in frequences_autorisees:
+            flash("Veuillez sélectionner la fréquence de la garde partagée.")
+            return redirect(url_for("members"))
+        try:
+            datetime.strptime(prochaine_date_garde, "%Y-%m-%d")
+        except (TypeError, ValueError):
+            flash("Veuillez indiquer une date valide pour la première garde.")
+            return redirect(url_for("members"))
+        jours_autorises = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"}
+        if jour_debut_garde not in jours_autorises or jour_fin_garde not in jours_autorises:
+            flash("Veuillez choisir un jour de début et un jour de fin valides.")
+            return redirect(url_for("members"))
+        import re as _re
+        if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde or ""):
+            flash("Veuillez saisir des heures valides.")
+            return redirect(url_for("members"))
+        conn_validation = get_connection()
+        enfants_valides = []
+        for enfant_id in enfants_garde_selectionnes:
+            try:
+                enfant_id_int = int(enfant_id)
+            except (TypeError, ValueError):
+                continue
+            enfant_valide = conn_validation.execute(
+                "SELECT id FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+                (enfant_id_int, famille_id)
+            ).fetchone()
+            if enfant_valide:
+                enfants_valides.append(enfant_id_int)
+        conn_validation.close()
+        if not enfants_valides:
+            flash("Aucun enfant valide n'a été sélectionné.")
+            return redirect(url_for("members"))
+        enfants_garde_selectionnes = list(dict.fromkeys(enfants_valides))
 
     try:
         photo_data, photo_mime = read_member_photo_upload(request.files.get("photo"))
@@ -2552,12 +2603,35 @@ def add_member():
         (famille_id, prenom, nom)
     ).fetchone()
     if nouveau_membre:
+        nouveau_membre_id = nouveau_membre["id"]
         conn_pseudo.execute(
             "UPDATE membres SET pseudo=?, photo_data=?, photo_mime=?, avatar=NULL WHERE id=? AND famille_id=?",
-            (pseudo or None, photo_data, photo_mime, nouveau_membre["id"], famille_id)
+            (pseudo or None, photo_data, photo_mime, nouveau_membre_id, famille_id)
         )
+        if activer_garde_ex:
+            for enfant_id in enfants_garde_selectionnes:
+                conn_pseudo.execute(
+                    """UPDATE membres SET garde_partagee=1, frequence_garde=?, prochaine_date_garde=?,
+                       jour_debut_garde=?, heure_debut_garde=?, jour_fin_garde=?, heure_fin_garde=?
+                       WHERE id=? AND famille_id=? AND role='enfant'""",
+                    (frequence_garde, prochaine_date_garde, jour_debut_garde, heure_debut_garde,
+                     jour_fin_garde, heure_fin_garde, enfant_id, famille_id)
+                )
+                conn_pseudo.execute(
+                    """INSERT OR IGNORE INTO garde_partagee_attributions
+                       (famille_id, ex_conjoint_id, enfant_id) VALUES (?, ?, ?)""",
+                    (famille_id, nouveau_membre_id, enfant_id)
+                )
         conn_pseudo.commit()
+    else:
+        nouveau_membre_id = None
     conn_pseudo.close()
+
+    if activer_garde_ex and nouveau_membre_id:
+        for enfant_id in enfants_garde_selectionnes:
+            create_shared_custody_events(
+                famille_id, prochaine_date_garde, frequence_garde, membre_id=enfant_id
+            )
 
     flash(
         "Membre ajouté avec succès. "
@@ -5657,11 +5731,18 @@ def calendar():
     )
     tous_evenements = cursor.fetchall()
     enfants_garde_ex = set()
+    utiliser_date_serveur_garde = False
     if not est_admin and membre and membre["role"] == "ex-conjoint":
         enfants_garde_ex = {r["enfant_id"] for r in cursor.execute(
             "SELECT enfant_id FROM garde_partagee_attributions WHERE famille_id=? AND ex_conjoint_id=?",
             (famille_id, membre_id)
         ).fetchall()}
+        if enfants_garde_ex:
+            placeholders_garde = ",".join("?" for _ in enfants_garde_ex)
+            utiliser_date_serveur_garde = cursor.execute(
+                f"SELECT 1 FROM membres WHERE famille_id=? AND role='enfant' AND garde_partagee=1 AND id IN ({placeholders_garde}) LIMIT 1",
+                (famille_id, *sorted(enfants_garde_ex))
+            ).fetchone() is not None
     evenements = []
 
     for ev in tous_evenements:
@@ -5921,7 +6002,9 @@ def calendar():
         google_connections=google_connections,
         google_connection_id=google_connection_id,
         active_agenda=("pro" if afficher_pro and request.args.get("agenda", "perso").lower() == "pro" else "perso"),
-        calendar_view=(request.args.get("view", "month").lower() if request.args.get("view", "month").lower() in {"day", "week", "month"} else "month")
+        calendar_view=(request.args.get("view", "month").lower() if request.args.get("view", "month").lower() in {"day", "week", "month"} else "month"),
+        utiliser_date_serveur_garde=utiliser_date_serveur_garde,
+        calendar_initial_date=datetime.now(ZoneInfo("Europe/Paris")).date().isoformat()
     )
 
 
