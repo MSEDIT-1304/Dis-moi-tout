@@ -307,6 +307,50 @@
                                             <p>Aucun enfant n'est encore enregistré.</p>
                                             {% endfor %}
                                         </div>
+                                        <div class="ex-regular-custody">
+                                            <strong>Garde habituelle</strong>
+                                            <div class="members-form-grid">
+                                                <div>
+                                                    <label for="frequence-garde-ex-{{ membre['id'] }}">Fréquence de la garde</label>
+                                                    <select id="frequence-garde-ex-{{ membre['id'] }}" name="frequence_garde">
+                                                        <option value="">Aucune garde habituelle</option>
+                                                        <option value="1 semaine sur deux" {% if garde_par_ex_conjoint.get(membre['id'], {}).get('frequence_garde') == '1 semaine sur deux' %}selected{% endif %}>Une semaine sur deux (tous les 14 jours)</option>
+                                                        <option value="Tous les quinze jours" {% if garde_par_ex_conjoint.get(membre['id'], {}).get('frequence_garde') == 'Tous les quinze jours' %}selected{% endif %}>Tous les 15 jours</option>
+                                                        <option value="Tous les mois" {% if garde_par_ex_conjoint.get(membre['id'], {}).get('frequence_garde') == 'Tous les mois' %}selected{% endif %}>Tous les mois</option>
+                                                        <option value="Week-end sur deux" {% if garde_par_ex_conjoint.get(membre['id'], {}).get('frequence_garde') == 'Week-end sur deux' %}selected{% endif %}>Week-end sur deux (tous les 14 jours)</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="date-garde-ex-{{ membre['id'] }}">Date de la première garde</label>
+                                                    <input type="date" id="date-garde-ex-{{ membre['id'] }}" name="prochaine_date_garde" value="{{ garde_par_ex_conjoint.get(membre['id'], {}).get('prochaine_date_garde', '') }}">
+                                                </div>
+                                                <div>
+                                                    <label for="jour-debut-garde-ex-{{ membre['id'] }}">Jour de début</label>
+                                                    <select id="jour-debut-garde-ex-{{ membre['id'] }}" name="jour_debut_garde">
+                                                        {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}
+                                                        <option value="{{ j }}" {% if (garde_par_ex_conjoint.get(membre['id'], {}).get('jour_debut_garde') or 'vendredi') == j %}selected{% endif %}>{{ j|capitalize }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="heure-debut-garde-ex-{{ membre['id'] }}">Heure de début</label>
+                                                    <input type="time" id="heure-debut-garde-ex-{{ membre['id'] }}" name="heure_debut_garde" value="{{ garde_par_ex_conjoint.get(membre['id'], {}).get('heure_debut_garde') or '18:00' }}">
+                                                </div>
+                                                <div>
+                                                    <label for="jour-fin-garde-ex-{{ membre['id'] }}">Jour de fin</label>
+                                                    <select id="jour-fin-garde-ex-{{ membre['id'] }}" name="jour_fin_garde">
+                                                        {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}
+                                                        <option value="{{ j }}" {% if (garde_par_ex_conjoint.get(membre['id'], {}).get('jour_fin_garde') or 'dimanche') == j %}selected{% endif %}>{{ j|capitalize }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label for="heure-fin-garde-ex-{{ membre['id'] }}">Heure de fin</label>
+                                                    <input type="time" id="heure-fin-garde-ex-{{ membre['id'] }}" name="heure_fin_garde" value="{{ garde_par_ex_conjoint.get(membre['id'], {}).get('heure_fin_garde') or '19:00' }}">
+                                                </div>
+                                            </div>
+                                            <p class="member-custody-note">Ce planning habituel est indépendant des vacances scolaires. Les deux options peuvent être utilisées ensemble.</p>
+                                        </div>
                                         <div class="ex-holiday-option">
                                             <label class="members-checkbox">
                                                 <input type="checkbox" id="vacances-scolaires-{{ membre['id'] }}" name="vacances_scolaires_ex" value="oui" {% if vacances_par_ex_conjoint.get(membre['id']) %}checked{% endif %}>
