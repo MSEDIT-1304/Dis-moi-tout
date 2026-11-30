@@ -1,1 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Vacances scolaires — Dis-moi tout{% endblock %}
+
+{% block content %}
+<div class="school-holidays-page">
+    <section class="school-holidays-card">
+        <h1>Vacances scolaires</h1>
+        <p>Consultez les périodes de vacances selon votre région ou votre communauté.</p>
+    </section>
+
+    <section class="school-holidays-card">
+        <h2>Importer calendrier vacances scolaires</h2>
+        <form method="GET" action="{{ url_for('vacances_scolaires') }}" id="school-holidays-import-form">
+            <label for="school-calendar-choice">Pays et région</label>
+            <select id="school-calendar-choice" name="calendrier" required>
+                <option value="">Choisir un calendrier</option>
+                <optgroup label="France">
+                    <option value="france_a" {% if choix == 'france_a' %}selected{% endif %}>Zone A</option>
+                    <option value="france_b" {% if choix == 'france_b' %}selected{% endif %}>Zone B</option>
+                    <option value="france_c" {% if choix == 'france_c' %}selected{% endif %}>Zone C</option>
+                    <option value="france_corse" {% if choix == 'france_corse' %}selected{% endif %}>Corse</option>
+                </optgroup>
+                <optgroup label="Belgique">
+                    <option value="belgique_fwb" {% if choix == 'belgique_fwb' %}selected{% endif %}>Fédération Wallonie-Bruxelles (FWB)</option>
+                    <option value="belgique_flandre" {% if choix == 'belgique_flandre' %}selected{% endif %}>Flandre</option>
+                </optgroup>
+            </select>
+            <button type="submit">Importer le calendrier</button>
+        </form>
+    </section>
+
+    {% if calendrier_selectionne %}
+    <section class="school-holidays-card">
+        <h2>{{ calendrier_selectionne.pays }} — {{ calendrier_selectionne.zone }}</h2>
+        <p>Année scolaire {{ calendrier_selectionne.annee }}</p>
+        <div class="school-calendar-shell"
+             id="school-calendar"
+             data-holidays='{{ calendrier_selectionne.vacances|tojson|forceescape }}'>
+            <div class="school-calendar-toolbar">
+                <button type="button" id="school-calendar-prev" aria-label="Période précédente">‹</button>
+                <h2 id="school-calendar-title"></h2>
+                <button type="button" id="school-calendar-next" aria-label="Période suivante">›</button>
+                <div class="school-calendar-views">
+                    <button type="button" id="school-view-month" class="active">Mois</button>
+                    <button type="button" id="school-view-week">Semaine</button>
+                </div>
+            </div>
+            <div id="school-calendar-weekdays" class="school-calendar-grid">
+                <span class="school-calendar-weekday">Lun</span>
+                <span class="school-calendar-weekday">Mar</span>
+                <span class="school-calendar-weekday">Mer</span>
+                <span class="school-calendar-weekday">Jeu</span>
+                <span class="school-calendar-weekday">Ven</span>
+                <span class="school-calendar-weekday">Sam</span>
+                <span class="school-calendar-weekday">Dim</span>
+            </div>
+            <div id="school-calendar-days" class="school-calendar-grid" aria-live="polite"></div>
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+{% if calendrier_selectionne %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const root = document.getElementById("school-calendar");
+    if (!root) return;
+
+    const holidays = JSON.parse(root.dataset.holidays || "[]");
+    const daysContainer = document.getElementById("school-calendar-days");
+    const title = document.getElementById("school-calendar-title");
+    const weekdays = document.getElementById("school-calendar-weekdays");
+    const monthButton = document.getElementById("school-view-month");
+    const weekButton = document.getElementById("school-view-week");
+    let view = "month";
+    let current = new Date(2026, 10, 1);
+
+    function dateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+    }
+
+    function holidayFor(date) {
+        const key = dateKey(date);
+        return holidays.find(item => key >= item.debut && key <= item.fin);
+    }
+
+    function makeDay(date, outside) {
+        const cell = document.createElement("div");
+        cell.className = "school-calendar-day" + (outside ? " is-outside" : "");
+        const holiday = holidayFor(date);
+        if (holiday) cell.classList.add("is-holiday");
+
+        const number = document.createElement("span");
+        number.className = "school-day-number";
+        number.textContent = date.getDate();
+        cell.appendChild(number);
+
+        if (holiday) {
+            const label = document.createElement("span");
+            label.className = "school-holiday-label";
+            label.textContent = holiday.nom;
+            cell.appendChild(label);
+            cell.title = `${holiday.nom} : ${holiday.debut} au ${holiday.fin}`;
+        }
+        return cell;
+    }
+
+    function render() {
+        daysContainer.innerHTML = "";
+        const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+
+        if (view === "month") {
+            title.textContent = `${monthNames[current.getMonth()]} ${current.getFullYear()}`;
+            weekdays.style.display = "grid";
+            daysContainer.className = "school-calendar-grid";
+            const first = new Date(current.getFullYear(), current.getMonth(), 1);
+            const offset = (first.getDay() + 6) % 7;
+            const start = new Date(first);
+            start.setDate(first.getDate() - offset);
+            for (let i = 0; i < 42; i++) {
+                const day = new Date(start);
+                day.setDate(start.getDate() + i);
+                daysContainer.appendChild(makeDay(day, day.getMonth() !== current.getMonth()));
+            }
+        } else {
+            const mondayOffset = (current.getDay() + 6) % 7;
+            const monday = new Date(current);
+            monday.setDate(current.getDate() - mondayOffset);
+            const sunday = new Date(monday);
+            sunday.setDate(monday.getDate() + 6);
+            title.textContent = `${monday.getDate()} ${monthNames[monday.getMonth()]} – ${sunday.getDate()} ${monthNames[sunday.getMonth()]} ${sunday.getFullYear()}`;
+            weekdays.style.display = "grid";
+            daysContainer.className = "school-week-view";
+            for (let i = 0; i < 7; i++) {
+                const day = new Date(monday);
+                day.setDate(monday.getDate() + i);
+                daysContainer.appendChild(makeDay(day, false));
+            }
+        }
+    }
+
+    document.getElementById("school-calendar-prev").addEventListener("click", function () {
+        if (view === "month") current.setMonth(current.getMonth() - 1);
+        else current.setDate(current.getDate() - 7);
+        render();
+    });
+    document.getElementById("school-calendar-next").addEventListener("click", function () {
+        if (view === "month") current.setMonth(current.getMonth() + 1);
+        else current.setDate(current.getDate() + 7);
+        render();
+    });
+    monthButton.addEventListener("click", function () {
+        view = "month";
+        monthButton.classList.add("active");
+        weekButton.classList.remove("active");
+        render();
+    });
+    weekButton.addEventListener("click", function () {
+        view = "week";
+        weekButton.classList.add("active");
+        monthButton.classList.remove("active");
+        render();
+    });
+    render();
+});
+</script>
+{% endif %}
+{% endblock %}
 
