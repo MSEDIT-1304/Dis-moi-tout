@@ -4045,3 +4045,68 @@ html body .school-holidays-page .school-week-view .school-calendar-day {
         margin: 0 0 5px !important;
     }
 }
+
+
+
+/* ==========================================================
+   PAGE AJOUT ÉVÉNEMENT — CORRECTION CIBLÉE
+   Les deux panneaux (vocal et formulaire manuel) restent visibles.
+   Texte blanc dans le cadre vocal fuchsia.
+   ========================================================== */
+html body .event-entry-page .event-entry-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: start !important;
+    gap: 16px !important;
+    width: 100% !important;
+}
+html body .event-entry-page .event-entry-panel {
+    display: block !important;
+    visibility: visible !important;
+    min-width: 0 !important;
+}
+html body .event-entry-page .manual-entry-panel > form {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    color: #45647F !important;
+}
+html body .event-entry-page .manual-entry-panel > form label {
+    color: #45647F !important;
+}
+html body .event-entry-page .voice-entry-panel .voice-command {
+    display: block !important;
+    visibility: visible !important;
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+}
+html body .event-entry-page .voice-entry-panel .voice-command h3,
+html body .event-entry-page .voice-entry-panel .voice-command h4,
+html body .event-entry-page .voice-entry-panel .voice-command p,
+html body .event-entry-page .voice-entry-panel .voice-command label,
+html body .event-entry-page .voice-entry-panel .voice-command strong,
+html body .event-entry-page .voice-entry-panel #voice-status,
+html body .event-entry-page .voice-entry-panel #voice-transcript {
+    color: #FFFFFF !important;
+}
+html body .event-entry-page .voice-entry-panel .voice-preview {
+    background: #FFFFFF !important;
+    color: #45647F !important;
+}
+html body .event-entry-page .voice-entry-panel .voice-preview h4,
+html body .event-entry-page .voice-entry-panel .voice-preview p,
+html body .event-entry-page .voice-entry-panel .voice-preview label {
+    color: #45647F !important;
+}
+html body .event-entry-page .voice-entry-panel .voice-preview input,
+html body .event-entry-page .voice-entry-panel .voice-preview textarea {
+    background: #FFFFFF !important;
+    color: #45647F !important;
+}
+@media (max-width: 850px) {
+    html body .event-entry-page .event-entry-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+}
