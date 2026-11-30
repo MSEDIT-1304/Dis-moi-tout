@@ -1368,7 +1368,8 @@ def init_database():
     "recurrence_end": "TEXT",
     "recurrence_series_id": "TEXT",
     "recurrence_index": "INTEGER DEFAULT 0",
-    "recurrence_skips": "TEXT DEFAULT '[]'"
+    "recurrence_skips": "TEXT DEFAULT '[]'",
+    "heure_fin": "TEXT"
     }
     for colonne, definition in colonnes_evenements_a_ajouter.items():
 
@@ -1436,7 +1437,11 @@ def init_database():
         "acces_agenda_admin_perso": "INTEGER DEFAULT 0",
         "garde_partagee": "INTEGER DEFAULT 0",
         "frequence_garde": "TEXT",
-        "prochaine_date_garde": "TEXT"
+        "prochaine_date_garde": "TEXT",
+        "jour_debut_garde": "TEXT",
+        "heure_debut_garde": "TEXT",
+        "jour_fin_garde": "TEXT",
+        "heure_fin_garde": "TEXT"
     }
 
     for colonne, definition in colonnes_partage.items():
@@ -2077,115 +2082,145 @@ def register():
 # ==========================================================
 
 def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_id=None):
-    """Crée les dates de garde dans l'agenda de l'enfant ET en copie dans
-    l'agenda personnel de chaque ex-conjoint qui lui est attribué.
-    Les copies ex-conjoint sont consultables uniquement et indépendantes.
+    """Génère les périodes de garde sur 12 mois dans l'agenda de l'enfant
+    et dans l'agenda PERSO des ex-conjoints qui lui sont attribués.
+
+    Une période est matérialisée par une ligne par journée afin que le calendrier
+    mensuel, hebdomadaire et quotidien affiche toute sa durée sans modifier
+    le fonctionnement des événements ordinaires.
     """
     if not prochaine_date or not membre_id:
         return
     try:
-        date_garde = datetime.strptime(prochaine_date, "%Y-%m-%d").date()
+        date_reference = datetime.strptime(prochaine_date, "%Y-%m-%d").date()
     except (TypeError, ValueError):
         return
 
-    if frequence == "1 semaine sur deux":
-        intervalle = 14
-    elif frequence == "Tous les quinze jours":
-        intervalle = 15
-    elif frequence == "Tous les mois":
-        intervalle = None
-    else:
+    intervalles = {
+        "1 semaine sur deux": 14,
+        "Tous les quinze jours": 15,
+        "Week-end sur deux": 14,
+    }
+    intervalle = intervalles.get(frequence)
+    mensuel = frequence == "Tous les mois"
+    if intervalle is None and not mensuel:
         return
 
     conn = get_connection()
     cursor = conn.cursor()
     enfant = cursor.execute(
-        "SELECT prenom FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+        """SELECT prenom, jour_debut_garde, heure_debut_garde,
+                  jour_fin_garde, heure_fin_garde
+           FROM membres WHERE id=? AND famille_id=? AND role='enfant'""",
         (membre_id, famille_id)
     ).fetchone()
     if not enfant:
         conn.close()
         return
 
+    jours = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3,
+             "vendredi": 4, "samedi": 5, "dimanche": 6}
+    jour_debut = (enfant["jour_debut_garde"] or "").strip().lower()
+    jour_fin = (enfant["jour_fin_garde"] or "").strip().lower()
+    # Compatibilité des anciens plannings : la date enregistrée reste le jour de début.
+    if jour_debut not in jours:
+        jour_debut = list(jours)[date_reference.weekday()]
+    if jour_fin not in jours:
+        jour_fin = jour_debut
+    if frequence == "Week-end sur deux":
+        jour_debut = "vendredi" if not enfant["jour_debut_garde"] else jour_debut
+        jour_fin = "dimanche" if not enfant["jour_fin_garde"] else jour_fin
+
+    # La date saisie est le premier jour possible : on l'aligne sur le jour choisi.
+    premier_debut = date_reference + timedelta(days=(jours[jour_debut] - date_reference.weekday()) % 7)
+    duree_jours = (jours[jour_fin] - jours[jour_debut]) % 7
+    # Même jour de début et de fin = période complète d'une semaine.
+    if duree_jours == 0:
+        duree_jours = 7
+    heure_debut = (enfant["heure_debut_garde"] or "").strip()
+    heure_fin = (enfant["heure_fin_garde"] or "").strip()
     nom_enfant = (enfant["prenom"] or "Enfant").strip()
+    titre = f"Garde de {nom_enfant}"
+    description_source = f"Garde partagée — enfant_id={membre_id}"
+    description_copie = f"Garde partagée — copie enfant_id={membre_id}"
     admin_id = get_family_admin(famille_id)
     ex_rows = cursor.execute(
-        """SELECT ex_conjoint_id FROM garde_partagee_attributions
-           WHERE famille_id=? AND enfant_id=?""",
+        """SELECT a.ex_conjoint_id FROM garde_partagee_attributions a
+           JOIN membres m ON m.id=a.ex_conjoint_id
+           WHERE a.famille_id=? AND a.enfant_id=? AND m.role='ex-conjoint'""",
         (famille_id, membre_id)
     ).fetchall()
     ex_ids = [r["ex_conjoint_id"] for r in ex_rows]
 
-    for _ in range(24):
-        date_str = date_garde.strftime("%Y-%m-%d")
-        titre = f"Garde de {nom_enfant}"
-        description_source = f"Garde partagée — enfant_id={membre_id}"
-
-        # Événement source dans l'agenda de l'enfant (visible à l'administratrice).
-        source = cursor.execute(
-            """SELECT id FROM evenements WHERE famille_id=? AND date=?
-               AND type_evenement='garde_partagee' AND membre_id=?
-               AND (description IS NULL OR description NOT LIKE 'Garde partagée — copie%')""",
-            (famille_id, date_str, membre_id)
-        ).fetchone()
-        if source:
-            cursor.execute(
-                """UPDATE evenements SET titre=?, description=?, concerne_admin=1,
-                   statut_validation='accepte', type_agenda='admin_perso'
-                   WHERE id=?""",
-                (titre, description_source, source["id"])
-            )
-        else:
-            cursor.execute(
-                """INSERT INTO evenements
-                   (famille_id,membre_id,titre,description,date,heure,calendrier,rappel,
-                    type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
-                    concerne_admin,type_agenda)
-                   VALUES (?,?,?,?,?,'','Agenda personnel',0,'garde_partagee',?,
-                           'accepte',?,1,'admin_perso')""",
-                (famille_id,membre_id,titre,description_source,date_str,admin_id,admin_id)
-            )
-
-        # Copie distincte dans l'agenda PERSO de chaque ex-conjoint désigné.
-        for ex_id in ex_ids:
-            ex_valide = cursor.execute(
-                "SELECT id FROM membres WHERE id=? AND famille_id=? AND role='ex-conjoint'",
-                (ex_id, famille_id)
-            ).fetchone()
-            if not ex_valide:
-                continue
-            description_copie = f"Garde partagée — copie enfant_id={membre_id}"
-            copie = cursor.execute(
-                """SELECT id FROM evenements WHERE famille_id=? AND membre_id=?
-                   AND date=? AND type_evenement='garde_partagee'
+    limite = premier_debut + timedelta(days=365)
+    debut_occurrence = premier_debut
+    occurrence_index = 0
+    while debut_occurrence <= limite:
+        fin_occurrence = debut_occurrence + timedelta(days=duree_jours)
+        jour = debut_occurrence
+        while jour <= fin_occurrence:
+            date_str = jour.isoformat()
+            heure_jour = heure_debut if jour == debut_occurrence else ""
+            heure_fin_jour = heure_fin if jour == fin_occurrence else ""
+            if jour == debut_occurrence == fin_occurrence and heure_debut and heure_fin:
+                heure_jour = heure_debut
+            # Source : agenda de l'enfant, visible par l'administratrice.
+            source = cursor.execute(
+                """SELECT id FROM evenements WHERE famille_id=? AND date=?
+                   AND type_evenement='garde_partagee' AND membre_id=?
                    AND description=?""",
-                (famille_id, ex_id, date_str, description_copie)
+                (famille_id, date_str, membre_id, description_source)
             ).fetchone()
-            if copie:
+            valeurs = (titre, heure_jour, heure_fin_jour)
+            if source:
                 cursor.execute(
-                    "UPDATE evenements SET titre=?, heure='', calendrier='Agenda personnel', rappel=0, statut_validation='accepte', concerne_admin=0, type_agenda='membre_perso' WHERE id=?",
-                    (titre, copie["id"])
+                    """UPDATE evenements SET titre=?, heure=?, heure_fin=?, calendrier='Agenda personnel',
+                       rappel=0, concerne_admin=1, statut_validation='accepte', type_agenda='admin_perso'
+                       WHERE id=?""", (*valeurs, source["id"])
                 )
             else:
                 cursor.execute(
                     """INSERT INTO evenements
-                       (famille_id,membre_id,titre,description,date,heure,calendrier,rappel,
+                       (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
                         type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
                         concerne_admin,type_agenda)
-                       VALUES (?,?,?,?,?,'','Agenda personnel',0,'garde_partagee',?,
-                               'accepte',?,0,'membre_perso')""",
-                    (famille_id,ex_id,titre,description_copie,date_str,admin_id,admin_id)
+                       VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,1,'admin_perso')""",
+                    (famille_id,membre_id,titre,description_source,date_str,heure_jour,heure_fin_jour,admin_id,admin_id)
                 )
 
-        if intervalle is not None:
-            from datetime import timedelta
-            date_garde += timedelta(days=intervalle)
-        else:
+            # Copie indépendante dans l'agenda PERSO de chaque ex-conjoint attribué.
+            for ex_id in ex_ids:
+                copie = cursor.execute(
+                    """SELECT id FROM evenements WHERE famille_id=? AND membre_id=? AND date=?
+                       AND type_evenement='garde_partagee' AND description=?""",
+                    (famille_id, ex_id, date_str, description_copie)
+                ).fetchone()
+                if copie:
+                    cursor.execute(
+                        """UPDATE evenements SET titre=?, heure=?, heure_fin=?, calendrier='Agenda personnel',
+                           rappel=0, statut_validation='accepte', concerne_admin=0, type_agenda='membre_perso'
+                           WHERE id=?""", (*valeurs, copie["id"])
+                    )
+                else:
+                    cursor.execute(
+                        """INSERT INTO evenements
+                           (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
+                            type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
+                            concerne_admin,type_agenda)
+                           VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,0,'membre_perso')""",
+                        (famille_id,ex_id,titre,description_copie,date_str,heure_jour,heure_fin_jour,admin_id,admin_id)
+                    )
+            jour += timedelta(days=1)
+
+        occurrence_index += 1
+        if mensuel:
             import calendar as _calendar
-            mois_suivant = date_garde.month % 12 + 1
-            annee_suivante = date_garde.year + (1 if date_garde.month == 12 else 0)
-            jour = min(date_garde.day, _calendar.monthrange(annee_suivante, mois_suivant)[1])
-            date_garde = date_garde.replace(year=annee_suivante, month=mois_suivant, day=jour)
+            mois_suivant = debut_occurrence.month % 12 + 1
+            annee_suivante = debut_occurrence.year + (1 if debut_occurrence.month == 12 else 0)
+            jour_mois = min(debut_occurrence.day, _calendar.monthrange(annee_suivante, mois_suivant)[1])
+            debut_occurrence = debut_occurrence.replace(year=annee_suivante, month=mois_suivant, day=jour_mois)
+        else:
+            debut_occurrence += timedelta(days=intervalle)
 
     conn.commit()
     conn.close()
@@ -2597,8 +2632,12 @@ def edit_member_route(membre_id):
     garde_partagee = request.form.get("garde_partagee") == "oui" and role == "enfant"
     frequence_garde = request.form.get("frequence_garde", "").strip() if garde_partagee else ""
     prochaine_date_garde = request.form.get("prochaine_date_garde", "").strip() if garde_partagee else ""
+    jour_debut_garde = request.form.get("jour_debut_garde", "vendredi").strip().lower() if garde_partagee else ""
+    heure_debut_garde = request.form.get("heure_debut_garde", "18:00").strip() if garde_partagee else ""
+    jour_fin_garde = request.form.get("jour_fin_garde", "dimanche").strip().lower() if garde_partagee else ""
+    heure_fin_garde = request.form.get("heure_fin_garde", "19:00").strip() if garde_partagee else ""
 
-    frequences_autorisees = ("1 semaine sur deux", "Tous les quinze jours", "Tous les mois")
+    frequences_autorisees = ("1 semaine sur deux", "Tous les quinze jours", "Tous les mois", "Week-end sur deux")
     if garde_partagee and frequence_garde not in frequences_autorisees:
         conn.close()
         flash("Veuillez sélectionner la fréquence de la garde partagée.")
@@ -2614,6 +2653,18 @@ def edit_member_route(membre_id):
             conn.close()
             flash("La date de la prochaine garde est invalide.")
             return redirect(url_for("members"))
+        jours_autorises = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"}
+        if jour_debut_garde not in jours_autorises or jour_fin_garde not in jours_autorises:
+            conn.close()
+            flash("Veuillez choisir un jour de début et un jour de fin valides.")
+            return redirect(url_for("members"))
+        import re as _re
+        if (heure_debut_garde and not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde)) or (heure_fin_garde and not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde)):
+            conn.close()
+            flash("Veuillez saisir des heures valides.")
+            return redirect(url_for("members"))
+    else:
+        jour_debut_garde = heure_debut_garde = jour_fin_garde = heure_fin_garde = ""
 
     cursor.execute(
         """
@@ -2621,6 +2672,7 @@ def edit_member_route(membre_id):
         SET prenom = ?, nom = ?, pseudo = ?, email = ?, role = ?, peut_modifier = ?,
             acces_agenda_admin_pro = ?, acces_agenda_admin_perso = ?,
             garde_partagee = ?, frequence_garde = ?, prochaine_date_garde = ?,
+            jour_debut_garde = ?, heure_debut_garde = ?, jour_fin_garde = ?, heure_fin_garde = ?,
             photo_data = CASE WHEN ? THEN NULL WHEN ? IS NOT NULL THEN ? ELSE photo_data END,
             photo_mime = CASE WHEN ? THEN NULL WHEN ? IS NOT NULL THEN ? ELSE photo_mime END,
             avatar = NULL
@@ -2630,6 +2682,7 @@ def edit_member_route(membre_id):
             prenom, nom, pseudo or None, email, role, peut_modifier,
             acces_agenda_admin_pro, acces_agenda_admin_perso,
             1 if garde_partagee else 0, frequence_garde, prochaine_date_garde,
+            jour_debut_garde, heure_debut_garde, jour_fin_garde, heure_fin_garde,
             1 if supprimer_photo else 0, photo_data, photo_data,
             1 if supprimer_photo else 0, photo_mime, photo_mime,
             membre_id, famille_id
