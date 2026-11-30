@@ -980,7 +980,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const tabs = document.querySelectorAll(".agenda-tab");
     const viewCard = document.getElementById("calendar-view-card");
     let activeAgenda = {{ active_agenda|tojson }};
-    let current = new Date();
+    // Pour un ex-conjoint avec garde partagée active, la date de référence
+    // vient du fuseau Europe/Paris du serveur. Les autres agendas conservent
+    // strictement leur initialisation navigateur actuelle.
+    let current = {{ utiliser_date_serveur_garde|tojson }}
+        ? new Date({{ (calendar_initial_date ~ 'T12:00:00')|tojson }})
+        : new Date();
     current.setHours(12,0,0,0);
 
     function ymd(d) {
