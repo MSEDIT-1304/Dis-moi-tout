@@ -3724,3 +3724,26 @@ html body .members-dashboard .members-list .member-edit-form button {
         grid-template-columns: minmax(0, 1fr) !important;
     }
 }
+
+/* CORRECTION CIBLÉE — intitulé de la case « Activer la garde partagée »
+   Le libellé était rendu blanc sur le formulaire blanc par une règle
+   précédente. On conserve les cadres, leurs dimensions et leur disposition. */
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection) > label {
+    display: inline-block !important;
+    width: auto !important;
+    color: #45647F !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    vertical-align: middle !important;
+    margin: 0 0 0 5px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection) > input[name="garde_partagee"] {
+    display: inline-block !important;
+    vertical-align: middle !important;
+    margin: 0 2px 0 0 !important;
+}
