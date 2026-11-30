@@ -5955,6 +5955,47 @@ def taches_non_lues():
 
 
 
+SCHOOL_HOLIDAYS_INITIAL_DATA = {'france_a': {'pays': 'France', 'zone': 'Zone A', 'annee': '2026-2027', 'vacances': [{'nom': 'Vacances de la Toussaint', 'debut': '2026-10-17', 'fin': '2026-11-01'}, {'nom': 'Vacances de Noël', 'debut': '2026-12-19', 'fin': '2027-01-03'}, {'nom': 'Vacances d’hiver', 'debut': '2027-02-13', 'fin': '2027-02-28'}, {'nom': 'Vacances de printemps', 'debut': '2027-04-10', 'fin': '2027-04-25'}, {'nom': 'Vacances d’été', 'debut': '2027-07-03', 'fin': '2027-08-31'}]}, 'france_b': {'pays': 'France', 'zone': 'Zone B', 'annee': '2026-2027', 'vacances': [{'nom': 'Vacances de la Toussaint', 'debut': '2026-10-17', 'fin': '2026-11-01'}, {'nom': 'Vacances de Noël', 'debut': '2026-12-19', 'fin': '2027-01-03'}, {'nom': 'Vacances d’hiver', 'debut': '2027-02-20', 'fin': '2027-03-07'}, {'nom': 'Vacances de printemps', 'debut': '2027-04-17', 'fin': '2027-05-02'}, {'nom': 'Vacances d’été', 'debut': '2027-07-03', 'fin': '2027-08-31'}]}, 'france_c': {'pays': 'France', 'zone': 'Zone C', 'annee': '2026-2027', 'vacances': [{'nom': 'Vacances de la Toussaint', 'debut': '2026-10-17', 'fin': '2026-11-01'}, {'nom': 'Vacances de Noël', 'debut': '2026-12-19', 'fin': '2027-01-03'}, {'nom': 'Vacances d’hiver', 'debut': '2027-02-06', 'fin': '2027-02-21'}, {'nom': 'Vacances de printemps', 'debut': '2027-04-03', 'fin': '2027-04-18'}, {'nom': 'Vacances d’été', 'debut': '2027-07-03', 'fin': '2027-08-31'}]}, 'france_corse': {'pays': 'France', 'zone': 'Corse', 'annee': '2026-2027', 'vacances': [{'nom': 'Vacances de la Toussaint', 'debut': '2026-10-17', 'fin': '2026-11-01'}, {'nom': 'Vacances de Noël', 'debut': '2026-12-19', 'fin': '2027-01-03'}, {'nom': 'Vacances d’hiver', 'debut': '2027-02-13', 'fin': '2027-02-28'}, {'nom': 'Vacances de printemps', 'debut': '2027-04-10', 'fin': '2027-04-25'}, {'nom': 'Vacances d’été', 'debut': '2027-07-03', 'fin': '2027-08-31'}]}, 'belgique_fwb': {'pays': 'Belgique', 'zone': 'Fédération Wallonie-Bruxelles (FWB)', 'annee': '2026-2027', 'vacances': [{'nom': 'Vacances d’automne (Toussaint)', 'debut': '2026-10-19', 'fin': '2026-11-01'}, {'nom': 'Vacances d’hiver (Noël)', 'debut': '2026-12-21', 'fin': '2027-01-03'}, {'nom': 'Vacances de détente (Carnaval)', 'debut': '2027-02-22', 'fin': '2027-03-07'}, {'nom': 'Vacances de printemps (Pâques)', 'debut': '2027-04-26', 'fin': '2027-05-09'}, {'nom': 'Vacances d’été', 'debut': '2027-07-03', 'fin': '2027-08-29'}]}, 'belgique_flandre': {'pays': 'Belgique', 'zone': 'Flandre', 'annee': '2026-2027', 'vacances': [{'nom': 'Congé d’automne', 'debut': '2026-11-02', 'fin': '2026-11-08'}, {'nom': 'Vacances de Noël', 'debut': '2026-12-21', 'fin': '2027-01-03'}, {'nom': 'Congé de carnaval', 'debut': '2027-02-08', 'fin': '2027-02-14'}, {'nom': 'Vacances de Pâques', 'debut': '2027-03-29', 'fin': '2027-04-11'}, {'nom': 'Vacances d’été', 'debut': '2027-07-01', 'fin': '2027-08-31'}]}}
+
+# ==========================================================
+# STOCKAGE DES VACANCES SCOLAIRES — FICHIER JSON INDÉPENDANT
+# Le fichier suit le chemin de la base configurée par DATABASE_PATH.
+# Aucune donnée d’agenda n’est lue ou modifiée ici.
+# ==========================================================
+
+SCHOOL_HOLIDAYS_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(DATABASE)),
+    "vacances_scolaires.json"
+)
+
+
+def load_school_holidays():
+    """Charge les calendriers ; initialise le JSON avec les données historiques si absent."""
+    try:
+        with open(SCHOOL_HOLIDAYS_FILE, "r", encoding="utf-8") as data_file:
+            data = json.load(data_file)
+        calendars = data.get("calendriers", {})
+        if isinstance(calendars, dict) and len(calendars) == 6:
+            return calendars
+        raise ValueError("Structure du fichier vacances_scolaires.json invalide")
+    except FileNotFoundError:
+        # Migration initiale : reprend les dates présentes dans l'ancienne route.
+        # Le fichier est créé une seule fois ; les déploiements suivants le conservent
+        # dès lors que DATABASE_PATH pointe vers le disque persistant Render.
+        initial = SCHOOL_HOLIDAYS_INITIAL_DATA
+        os.makedirs(os.path.dirname(SCHOOL_HOLIDAYS_FILE), exist_ok=True)
+        temporary_file = SCHOOL_HOLIDAYS_FILE + ".tmp"
+        with open(temporary_file, "w", encoding="utf-8") as data_file:
+            json.dump({
+                "version": 1,
+                "updated_at": None,
+                "source": "Données initiales reprises à l’identique du calendrier actuel de Dis-moi tout.",
+                "calendriers": initial
+            }, data_file, ensure_ascii=False, indent=2)
+        os.replace(temporary_file, SCHOOL_HOLIDAYS_FILE)
+        return initial
+
+
 # ==========================================================
 # CALENDRIER DES VACANCES SCOLAIRES — INDÉPENDANT DES AGENDAS
 # Données de consultation uniquement : aucune écriture SQLite.
@@ -5965,68 +6006,8 @@ def vacances_scolaires():
     if not session.get("logged"):
         return redirect(url_for("home"))
 
-    calendriers = {
-        "france_a": {
-            "pays": "France", "zone": "Zone A", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Vacances de la Toussaint", "debut": "2026-10-17", "fin": "2026-11-01"},
-                {"nom": "Vacances de Noël", "debut": "2026-12-19", "fin": "2027-01-03"},
-                {"nom": "Vacances d’hiver", "debut": "2027-02-13", "fin": "2027-02-28"},
-                {"nom": "Vacances de printemps", "debut": "2027-04-10", "fin": "2027-04-25"},
-                {"nom": "Vacances d’été", "debut": "2027-07-03", "fin": "2027-08-31"}
-            ]
-        },
-        "france_b": {
-            "pays": "France", "zone": "Zone B", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Vacances de la Toussaint", "debut": "2026-10-17", "fin": "2026-11-01"},
-                {"nom": "Vacances de Noël", "debut": "2026-12-19", "fin": "2027-01-03"},
-                {"nom": "Vacances d’hiver", "debut": "2027-02-20", "fin": "2027-03-07"},
-                {"nom": "Vacances de printemps", "debut": "2027-04-17", "fin": "2027-05-02"},
-                {"nom": "Vacances d’été", "debut": "2027-07-03", "fin": "2027-08-31"}
-            ]
-        },
-        "france_c": {
-            "pays": "France", "zone": "Zone C", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Vacances de la Toussaint", "debut": "2026-10-17", "fin": "2026-11-01"},
-                {"nom": "Vacances de Noël", "debut": "2026-12-19", "fin": "2027-01-03"},
-                {"nom": "Vacances d’hiver", "debut": "2027-02-06", "fin": "2027-02-21"},
-                {"nom": "Vacances de printemps", "debut": "2027-04-03", "fin": "2027-04-18"},
-                {"nom": "Vacances d’été", "debut": "2027-07-03", "fin": "2027-08-31"}
-            ]
-        },
-        "france_corse": {
-            "pays": "France", "zone": "Corse", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Vacances de la Toussaint", "debut": "2026-10-17", "fin": "2026-11-01"},
-                {"nom": "Vacances de Noël", "debut": "2026-12-19", "fin": "2027-01-03"},
-                {"nom": "Vacances d’hiver", "debut": "2027-02-13", "fin": "2027-02-28"},
-                {"nom": "Vacances de printemps", "debut": "2027-04-10", "fin": "2027-04-25"},
-                {"nom": "Vacances d’été", "debut": "2027-07-03", "fin": "2027-08-31"}
-            ]
-        },
-        "belgique_fwb": {
-            "pays": "Belgique", "zone": "Fédération Wallonie-Bruxelles (FWB)", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Vacances d’automne (Toussaint)", "debut": "2026-10-19", "fin": "2026-11-01"},
-                {"nom": "Vacances d’hiver (Noël)", "debut": "2026-12-21", "fin": "2027-01-03"},
-                {"nom": "Vacances de détente (Carnaval)", "debut": "2027-02-22", "fin": "2027-03-07"},
-                {"nom": "Vacances de printemps (Pâques)", "debut": "2027-04-26", "fin": "2027-05-09"},
-                {"nom": "Vacances d’été", "debut": "2027-07-03", "fin": "2027-08-29"}
-            ]
-        },
-        "belgique_flandre": {
-            "pays": "Belgique", "zone": "Flandre", "annee": "2026-2027",
-            "vacances": [
-                {"nom": "Congé d’automne", "debut": "2026-11-02", "fin": "2026-11-08"},
-                {"nom": "Vacances de Noël", "debut": "2026-12-21", "fin": "2027-01-03"},
-                {"nom": "Congé de carnaval", "debut": "2027-02-08", "fin": "2027-02-14"},
-                {"nom": "Vacances de Pâques", "debut": "2027-03-29", "fin": "2027-04-11"},
-                {"nom": "Vacances d’été", "debut": "2027-07-01", "fin": "2027-08-31"}
-            ]
-        }
-    }
+    # Les dates sont stockées séparément de SQLite, dans le même dossier persistant.
+    calendriers = load_school_holidays()
 
     # Mémorise le calendrier choisi dans la session : le lien de navigation
     # vers cette page ne transmet pas de paramètre URL, mais le calendrier
