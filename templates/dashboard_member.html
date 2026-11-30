@@ -128,44 +128,55 @@
             </div>
 
             <script>
-                const roleSelect = document.getElementById("role");
-                const partageAgendas = document.getElementById("partage-agendas");
+                (function () {
+                    function initialiserAjoutExConjoint() {
+                        const roleSelect = document.getElementById("role");
+                        const partageAgendas = document.getElementById("partage-agendas");
+                        const nouveauExGarde = document.getElementById("nouvel-ex-garde");
+                        const activerGardeEx = document.getElementById("activer-garde-ex");
+                        const detailsGardeEx = document.getElementById("nouvel-ex-garde-details");
+                        const planningGardeEx = document.getElementById("nouvel-ex-garde-planning");
+                        if (!roleSelect || !partageAgendas || !nouveauExGarde || !activerGardeEx || !detailsGardeEx || !planningGardeEx) return;
 
-                function afficherPartageAgendas() {
-                    partageAgendas.style.display =
-                        ["conjoint", "ex-conjoint"].includes(roleSelect.value)
-                        ? "block"
-                        : "none";
-                }
+                        const enfantsGardeEx = Array.from(
+                            nouveauExGarde.querySelectorAll('input[name="enfants_garde_partagee"]')
+                        );
+                        const frequence = document.getElementById("nouvelle-frequence-garde");
+                        const jourDebut = document.getElementById("nouveau-jour-debut-garde");
+                        const jourFin = document.getElementById("nouveau-jour-fin-garde");
 
-                roleSelect.addEventListener("change", afficherPartageAgendas);
-                afficherPartageAgendas();
+                        function actualiserAffichage() {
+                            const estExConjoint = roleSelect.value === "ex-conjoint";
+                            const gardeActive = estExConjoint && activerGardeEx.checked;
+                            partageAgendas.style.display =
+                                ["conjoint", "ex-conjoint"].includes(roleSelect.value) ? "block" : "none";
+                            nouveauExGarde.style.display = estExConjoint ? "block" : "none";
+                            detailsGardeEx.hidden = !gardeActive;
+                            const enfantSelectionne = enfantsGardeEx.some(champ => champ.checked);
+                            planningGardeEx.hidden = !(gardeActive && enfantSelectionne);
+                        }
 
-                const nouveauExGarde = document.getElementById("nouvel-ex-garde");
-                const activerGardeEx = document.getElementById("activer-garde-ex");
-                const detailsGardeEx = document.getElementById("nouvel-ex-garde-details");
-                const planningGardeEx = document.getElementById("nouvel-ex-garde-planning");
-                const enfantsGardeEx = document.querySelectorAll('#nouvel-ex-garde input[name="enfants_garde_partagee"]');
-                const frequenceNouvelleGarde = document.getElementById("nouvelle-frequence-garde");
-                const jourDebutNouvelleGarde = document.getElementById("nouveau-jour-debut-garde");
-                const jourFinNouvelleGarde = document.getElementById("nouveau-jour-fin-garde");
+                        roleSelect.addEventListener("change", actualiserAffichage);
+                        activerGardeEx.addEventListener("change", actualiserAffichage);
+                        enfantsGardeEx.forEach(champ => champ.addEventListener("change", actualiserAffichage));
 
-                function afficherGardeEx() {
-                    const gardeActive = roleSelect.value === "ex-conjoint" && activerGardeEx.checked;
-                    nouveauExGarde.style.display = roleSelect.value === "ex-conjoint" ? "block" : "none";
-                    detailsGardeEx.hidden = !gardeActive;
-                    planningGardeEx.hidden = !gardeActive || !Array.from(enfantsGardeEx).some(champ => champ.checked);
-                }
-                roleSelect.addEventListener("change", afficherGardeEx);
-                activerGardeEx.addEventListener("change", afficherGardeEx);
-                enfantsGardeEx.forEach(champ => champ.addEventListener("change", afficherGardeEx));
-                frequenceNouvelleGarde.addEventListener("change", function () {
-                    if (this.value === "Week-end sur deux") {
-                        jourDebutNouvelleGarde.value = "vendredi";
-                        jourFinNouvelleGarde.value = "dimanche";
+                        if (frequence && jourDebut && jourFin) {
+                            frequence.addEventListener("change", function () {
+                                if (this.value === "Week-end sur deux") {
+                                    jourDebut.value = "vendredi";
+                                    jourFin.value = "dimanche";
+                                }
+                            });
+                        }
+                        actualiserAffichage();
                     }
-                });
-                afficherGardeEx();
+
+                    if (document.readyState === "loading") {
+                        document.addEventListener("DOMContentLoaded", initialiserAjoutExConjoint);
+                    } else {
+                        initialiserAjoutExConjoint();
+                    }
+                })();
             </script>
 
 
@@ -380,6 +391,39 @@
 </div>
 
 <style>
+/* Formulaire de garde dans AJOUTER UN MEMBRE : espacement resserré */
+#nouvel-ex-garde.member-custody-settings {
+    margin: 5px 0 10px;
+    padding: 8px 12px;
+}
+#nouvel-ex-garde > .members-checkbox {
+    margin: 3px 0 5px;
+}
+#nouvel-ex-garde-details {
+    margin-top: 4px;
+}
+#nouvel-ex-garde-details > strong {
+    display: block;
+    margin: 2px 0 4px;
+    color: #17324d;
+}
+#nouvel-ex-garde .member-custody-note {
+    margin: 3px 0 5px;
+}
+#nouvel-ex-garde .ex-custody-children {
+    margin-top: 3px;
+    gap: 2px 12px;
+}
+#nouvel-ex-garde .ex-custody-children .members-checkbox {
+    margin: 3px 0;
+}
+#nouvel-ex-garde-planning[hidden],
+#nouvel-ex-garde-details[hidden] {
+    display: none !important;
+}
+#nouvel-ex-garde-planning .members-form-grid {
+    margin: 8px 0;
+}
 .member-custody-settings .members-form-grid{margin:14px 0}.member-custody-settings input[type="date"],.member-custody-settings input[type="time"],.member-custody-settings select{min-height:42px}.member-photo-preview{width:42px;height:42px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:#fce8f1;border:1px solid #e6a4c2;font-size:22px;vertical-align:middle;margin-right:10px}
 .member-photo-preview img{width:100%;height:100%;object-fit:cover}
 .ex-custody-selection{margin:12px 0;padding:12px;border:1px solid #ead5e0;border-radius:10px;background:#fff9fc;color:#17324d}.ex-custody-children{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.ex-custody-selection .member-custody-note{color:#17324d!important}.member-photo-edit{display:grid;gap:7px;margin:12px 0;padding:12px;border:1px solid #ead5e0;border-radius:10px;background:#fff9fc}
