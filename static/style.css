@@ -2825,3 +2825,48 @@ html body .messaging-wrap .conversation-box {
         min-height: 350px !important;
     }
 }
+
+
+
+/* MESSAGERIE — BOUTON ENREGISTRER COMPACT, SANS DÉBORDEMENT */
+html body .messaging-wrap .nickname-panel .nickname-form {
+    grid-template-columns: minmax(0, 1fr) minmax(70px, 1.15fr) 72px !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+}
+
+html body .messaging-wrap .nickname-panel .nickname-form label {
+    min-width: 0 !important;
+    overflow-wrap: break-word !important;
+    word-break: normal !important;
+}
+
+html body .messaging-wrap .nickname-panel .nickname-form input[type="text"] {
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+html body .messaging-wrap .nickname-panel .nickname-form button,
+html body .messaging-wrap .nickname-panel .nickname-form button[type="submit"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 5px 6px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 700px) {
+    html body .messaging-wrap .nickname-panel .nickname-form {
+        grid-template-columns: minmax(0, 1fr) minmax(65px, 1fr) 72px !important;
+    }
+}
