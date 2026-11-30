@@ -3747,3 +3747,74 @@ html body .members-dashboard .members-list .member-edit-form
     vertical-align: middle !important;
     margin: 0 2px 0 0 !important;
 }
+
+/* =========================================================
+   CORRECTION DEFINITIVE — LIBELLES DES CASES GARDE PARTAGEE
+   Ciblage des labels qui CONTIENNENT la case (structure HTML réelle).
+   Ne modifie pas les cadres fuchsia ni leur géométrie.
+   ========================================================= */
+
+/* Tous les libellés de cases dans la fenêtre Modifier restent visibles. */
+html body .members-dashboard .members-list .member-edit-form label:has(> input[type="checkbox"]),
+html body .members-dashboard .members-list .member-edit-form label.members-checkbox {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 7px !important;
+    width: 100% !important;
+    color: #45647F !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    font-size: 13px !important;
+    line-height: 1.3 !important;
+    white-space: normal !important;
+    margin: 4px 0 !important;
+    padding: 2px 0 !important;
+}
+
+/* La case ne prend jamais la largeur du formulaire. */
+html body .members-dashboard .members-list .member-edit-form label:has(> input[type="checkbox"]) > input[type="checkbox"],
+html body .members-dashboard .members-list .member-edit-form label.members-checkbox > input[type="checkbox"] {
+    display: inline-block !important;
+    flex: 0 0 14px !important;
+    width: 14px !important;
+    min-width: 14px !important;
+    max-width: 14px !important;
+    height: 14px !important;
+    min-height: 14px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 1 !important;
+    position: static !important;
+    transform: none !important;
+}
+
+/* Le texte d'explication et le titre du bloc ex-conjoint étaient trop clairs. */
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings > strong,
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings > .member-custody-note,
+html body .members-dashboard .members-list .member-edit-form .ex-custody-children,
+html body .members-dashboard .members-list .member-edit-form .ex-custody-children label {
+    color: #45647F !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .member-custody-settings > .member-custody-note {
+    display: block !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 3px 0 6px !important;
+}
+
+/* Case « Activer la garde partagée » : case + intitulé sur une seule ligne. */
+html body .members-dashboard .members-list .member-edit-form
+.member-custody-settings:not(.ex-custody-selection) > label.members-checkbox {
+    display: flex !important;
+    align-items: center !important;
+    flex-direction: row !important;
+    width: 100% !important;
+    color: #45647F !important;
+    margin: 0 0 5px !important;
+}
+
