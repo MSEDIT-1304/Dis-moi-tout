@@ -3222,46 +3222,43 @@ html body .members-dashboard .member-item form {
 
 
 /* =========================================================
-   GESTION DES MEMBRES — DISPOSITION EXACTE DU CROQUIS
-   Photo à gauche ; prénom en haut ; rôle et e-mail côte à côte ;
-   permission et deux boutons sur la dernière ligne.
+   GESTION DES MEMBRES — DISPOSITION DU CROQUIS
+   Ne modifie que la liste des membres, pas le formulaire d'ajout.
    ========================================================= */
 
-html body .members-dashboard .member-item {
+html body .members-dashboard .members-list .member-item {
     display: grid !important;
-    grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1.25fr) !important;
+    grid-template-columns: 50px minmax(0, 1fr) minmax(0, 1fr) auto auto !important;
     grid-template-rows: auto auto auto !important;
     align-items: center !important;
-    column-gap: 10px !important;
+    column-gap: 12px !important;
     row-gap: 3px !important;
-    padding: 8px 0 !important;
-    min-height: 0 !important;
+    padding: 10px 0 !important;
+    min-width: 0 !important;
 }
 
-/* On fait participer les éléments internes de member-info à la grille
-   de la fiche afin de reproduire précisément le croquis. */
-html body .members-dashboard .member-info {
+html body .members-dashboard .members-list .member-item > .member-info {
     display: contents !important;
 }
 
-html body .members-dashboard .member-photo-preview {
+html body .members-dashboard .members-list .member-photo-preview {
     grid-column: 1 !important;
     grid-row: 1 / 4 !important;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
     margin: 0 !important;
     align-self: center !important;
 }
 
-html body .members-dashboard .member-photo-preview img {
+html body .members-dashboard .members-list .member-photo-preview img {
     width: 100% !important;
     height: 100% !important;
     object-fit: cover !important;
 }
 
-html body .members-dashboard .member-item > .member-info h3 {
-    grid-column: 2 / 4 !important;
+html body .members-dashboard .members-list .member-item > .member-info h3 {
+    grid-column: 2 / 6 !important;
     grid-row: 1 !important;
     margin: 0 !important;
     font-size: 15px !important;
@@ -3269,7 +3266,7 @@ html body .members-dashboard .member-item > .member-info h3 {
     min-width: 0 !important;
 }
 
-html body .members-dashboard .member-item > .member-info p.member-category {
+html body .members-dashboard .members-list .member-item > .member-info p.member-category {
     grid-column: 2 !important;
     grid-row: 2 !important;
     margin: 0 !important;
@@ -3277,8 +3274,8 @@ html body .members-dashboard .member-item > .member-info p.member-category {
     line-height: 1.2 !important;
 }
 
-html body .members-dashboard .member-item > .member-info p:not(.member-category) {
-    grid-column: 3 !important;
+html body .members-dashboard .members-list .member-item > .member-info p:not(.member-category) {
+    grid-column: 3 / 6 !important;
     grid-row: 2 !important;
     margin: 0 !important;
     font-size: 12px !important;
@@ -3287,8 +3284,8 @@ html body .members-dashboard .member-item > .member-info p:not(.member-category)
     min-width: 0 !important;
 }
 
-html body .members-dashboard .member-item > .member-info .member-permission {
-    grid-column: 2 !important;
+html body .members-dashboard .members-list .member-item > .member-info .member-permission {
+    grid-column: 2 / 4 !important;
     grid-row: 3 !important;
     display: block !important;
     margin: 0 !important;
@@ -3297,45 +3294,23 @@ html body .members-dashboard .member-item > .member-info .member-permission {
     min-width: 0 !important;
 }
 
-html body .members-dashboard .member-actions {
-    display: flex !important;
-    grid-column: 3 !important;
+html body .members-dashboard .members-list .member-actions {
+    display: contents !important;
+}
+
+html body .members-dashboard .members-list .member-edit {
+    grid-column: 4 !important;
     grid-row: 3 !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    flex-wrap: nowrap !important;
-    gap: 5px !important;
-    width: auto !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-}
-
-html body .members-dashboard .member-edit {
+    position: relative !important;
     min-width: 0 !important;
     width: auto !important;
-    flex: 0 0 auto !important;
+    flex: none !important;
 }
 
-html body .members-dashboard .members-edit-toggle,
-html body .members-dashboard .members-delete,
-html body .members-dashboard .member-actions form button {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-width: 0 !important;
-    min-height: 26px !important;
-    height: 26px !important;
-    padding: 4px 7px !important;
-    margin: 0 !important;
-    font-size: 10px !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    border-radius: 6px !important;
-}
-
-html body .members-dashboard .member-actions form {
-    display: inline-flex !important;
+html body .members-dashboard .members-list .member-actions > form {
+    grid-column: 5 !important;
+    grid-row: 3 !important;
+    display: block !important;
     width: auto !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -3344,64 +3319,129 @@ html body .members-dashboard .member-actions form {
     box-shadow: none !important;
 }
 
-html body .members-dashboard .member-edit-form {
-    display: block !important;
-    grid-column: auto !important;
-    grid-row: auto !important;
+html body .members-dashboard .members-list .members-edit-toggle,
+html body .members-dashboard .members-list .members-delete {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    height: 27px !important;
+    min-height: 27px !important;
+    padding: 4px 8px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    border-radius: 6px !important;
 }
 
-/* Mobile : même organisation, avec une largeur suffisante pour les boutons. */
+html body .members-dashboard .members-list .member-edit[open] {
+    z-index: 20 !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form {
+    position: absolute !important;
+    top: calc(100% + 7px) !important;
+    right: 0 !important;
+    z-index: 50 !important;
+    width: min(560px, 75vw) !important;
+    max-height: 70vh !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #A9CBEA !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 24px rgba(0,0,0,.22) !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form .members-form-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px 12px !important;
+}
+
+html body .members-dashboard .members-list .member-edit-form input,
+html body .members-dashboard .members-list .member-edit-form select {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
 @media (max-width: 768px) {
-    html body .members-dashboard .member-item {
-        grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.1fr) !important;
+    html body .members-dashboard .members-list .member-item {
+        grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr) !important;
         column-gap: 7px !important;
         row-gap: 4px !important;
-        padding: 8px 0 !important;
     }
 
-    html body .members-dashboard .member-photo-preview {
+    html body .members-dashboard .members-list .member-photo-preview {
         width: 40px !important;
         height: 40px !important;
         min-width: 40px !important;
     }
 
-    html body .members-dashboard .member-item > .member-info h3 {
+    html body .members-dashboard .members-list .member-item > .member-info h3 {
+        grid-column: 2 / 4 !important;
         font-size: 14px !important;
     }
 
-    html body .members-dashboard .member-item > .member-info p,
-    html body .members-dashboard .member-item > .member-info .member-permission {
+    html body .members-dashboard .members-list .member-item > .member-info p.member-category {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        font-size: 11px !important;
+    }
+
+    html body .members-dashboard .members-list .member-item > .member-info p:not(.member-category) {
+        grid-column: 3 !important;
+        grid-row: 2 !important;
         font-size: 10px !important;
     }
 
-    html body .members-dashboard .members-edit-toggle,
-    html body .members-dashboard .members-delete,
-    html body .members-dashboard .member-actions form button {
-        min-height: 25px !important;
-        height: 25px !important;
-        padding: 4px 6px !important;
-        font-size: 9px !important;
+    html body .members-dashboard .members-list .member-item > .member-info .member-permission {
+        grid-column: 2 / 4 !important;
+        grid-row: 3 !important;
+        font-size: 10px !important;
+    }
+
+    html body .members-dashboard .members-list .member-edit {
+        grid-column: 2 !important;
+        grid-row: 4 !important;
+        justify-self: start !important;
+    }
+
+    html body .members-dashboard .members-list .member-actions > form {
+        grid-column: 3 !important;
+        grid-row: 4 !important;
+        justify-self: end !important;
+    }
+
+    html body .members-dashboard .members-list .member-edit-form {
+        position: fixed !important;
+        top: 10vh !important;
+        left: 5vw !important;
+        right: 5vw !important;
+        width: 90vw !important;
+        max-height: 80vh !important;
     }
 }
 
-/* Très petits écrans : les boutons restent alignés sur la dernière ligne. */
 @media (max-width: 380px) {
-    html body .members-dashboard .member-item {
-        grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) !important;
+    html body .members-dashboard .members-list .member-item {
+        grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) !important;
         column-gap: 5px !important;
     }
 
-    html body .members-dashboard .member-photo-preview {
-        width: 36px !important;
-        height: 36px !important;
-        min-width: 36px !important;
+    html body .members-dashboard .members-list .member-photo-preview {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
     }
 
-    html body .members-dashboard .members-edit-toggle,
-    html body .members-dashboard .members-delete,
-    html body .members-dashboard .member-actions form button {
-        padding-left: 4px !important;
-        padding-right: 4px !important;
-        font-size: 8px !important;
+    html body .members-dashboard .members-list .members-edit-toggle,
+    html body .members-dashboard .members-list .members-delete {
+        padding: 4px 6px !important;
+        font-size: 10px !important;
     }
 }
