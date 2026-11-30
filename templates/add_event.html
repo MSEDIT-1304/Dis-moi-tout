@@ -384,27 +384,42 @@ document.addEventListener("DOMContentLoaded", function () {
   const button=$("voice-button"), stopButton=$("voice-stop-button"), status=$("voice-status"), transcript=$("voice-transcript"), preview=$("voice-preview");
   if (!button || !stopButton || !status || !preview) return;
   let recorder=null, stream=null, chunks=[], parsedRecipients=[];
-  const normalize=s=>(s||"").toLocaleLowerCase("fr-FR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[’']/g," ").replace(/[^a-z0-9\s:/.\-]/g," ").replace(/\s+/g," ").trim();
-  const months={janvier:1,fevrier:2,mars:3,avril:4,mai:5,juin:6,juillet:7,aout:8,septembre:9,octobre:10,novembre:11,decembre:12};
-  function parseDate(t){let date="";let m=t.match(/\b(apres demain|demain|aujourd hui)\b/);if(m){let d=new Date();d.setDate(d.getDate()+(m[1]==="demain"?1:m[1]==="apres demain"?2:0));date=fmt(d);t=t.replace(m[0]," ");}
-    if(!date){m=t.match(/\b(\d{1,2})[/.\-](\d{1,2})(?:[/.\-](\d{2,4}))?\b/);if(m){let y=m[3]?(m[3].length===2?"20"+m[3]:m[3]):new Date().getFullYear();date=`${y}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;t=t.replace(m[0]," ");}}
-    if(!date){m=t.match(/\b(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)(?:\s+(\d{4}))?\b/);if(m){let y=Number(m[3]||new Date().getFullYear()),mo=months[m[2]],day=Number(m[1]);date=`${y}-${String(mo).padStart(2,"0")}-${String(day).padStart(2,"0")}`;t=t.replace(m[0]," ");}}
-    return {text:t,date};}
-  function fmt(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
-  function parseTime(t){let m=t.match(/\b(\d{1,2})(?:\s*h\s*(\d{1,2})?|\s+heures?(?:\s*(\d{1,2}))?)\b/);if(!m)m=t.match(/\b(\d{1,2}):(\d{2})\b/);if(!m)return {text:t,time:""};let h=Number(m[1]),min=Number(m[2]||m[3]||0);return {text:t.replace(m[0]," "),time:h<24&&min<60?`${String(h).padStart(2,"0")}:${String(min).padStart(2,"0")}`:""};}
-  function extract(text){let t=normalize(text),comment="";let cm=t.match(/(?:commentaire|commentaires|note|ne pas oublier|penser a|pense a)\s*(?:[:,-])?\s*(.+)$/);if(cm){comment=cm[1].trim();t=t.replace(cm[0]," ");}
-    const candidates=[...document.querySelectorAll('input[name="destinataire_ids"]')].map(i=>({id:i.value,name:normalize(i.closest("label")?.dataset.destinataireNom||i.closest("label")?.innerText||"").replace(/\(moi\)/g,"")}));
-    parsedRecipients=candidates.filter(c=>c.name && t.includes(c.name));if(parsedRecipients.length){parsedRecipients.forEach(c=>{t=t.replace(c.name," ");});}else{parsedRecipients=candidates.filter(c=>document.querySelector(`input[name="destinataire_ids"][value="${CSS.escape(c.id)}"]`)?.checked);}
-    let agenda="perso";if(/agenda pro|en pro/.test(t))agenda="pro";t=t.replace(/agenda pro|agenda perso|en pro|en perso/g," ");
-    let d=parseDate(t);t=d.text;let tm=parseTime(t);t=tm.text;
-    t=t.replace(/\b(mets?|mettre|ajoute|ajouter|planifie|planifier|cree|creer|inscris|inscrire|dans|agenda|agendas|pour|moi|mon|ma|mes|le|la|les|un|une|a|au|aux|rendez vous|rdv|chez|demain|apres demain|aujourd hui)\b/g," ").replace(/\s+/g," ").trim();
-    t=t.replace(/^(de|du|des)\s+/,"");
-    return {title:t? t.charAt(0).toLocaleUpperCase("fr-FR")+t.slice(1):"",date:d.date,time:tm.time,comment,agenda};}
-  function showPreview(data){$("voice-title").value=data.title;$("voice-date").value=data.date;$("voice-time").value=data.time;$("voice-comment").value=data.comment;$("voice-agenda-label").textContent=data.agenda.toUpperCase();$("voice-submit-agenda").value=data.agenda;
-    const names=parsedRecipients.map(c=>c.name).filter(Boolean);$("voice-recipients").textContent=names.length?names.join(", "):"sélection par défaut";
-    preview.hidden=false;status.textContent="Récapitulatif prêt. Vérifiez ou corrigez les informations avant de confirmer.";}
+  function getRecipientChoices(){
+    return [...document.querySelectorAll('input[name="destinataire_ids"]')].map(input=>{
+      const label=input.closest("label");
+      const name=(label?.dataset.destinataireNom || label?.innerText || "").replace(/\(moi\)/gi,"").trim();
+      return {id:input.value,name};
+    }).filter(x=>x.id && x.name);
+  }
+  async function extract(phrase){
+    const agendaSelect=document.getElementById("type_agenda");
+    const agendas=agendaSelect?[...agendaSelect.options].map(x=>x.value):["perso"];
+    const response=await fetch("{{ url_for('parse_voice_event') }}",{
+      method:"POST",credentials:"same-origin",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({transcript:phrase,recipients:getRecipientChoices(),agendas})
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Impossible de comprendre la dictée.");
+    const allowed=getRecipientChoices();
+    const allowedIds=new Set(allowed.map(x=>x.id));
+    parsedRecipients=allowed.filter(x=>data.recipient_ids?.includes(x.id) && allowedIds.has(x.id));
+    if(!parsedRecipients.length) throw new Error("Je n'ai pas reconnu les destinataires. Vérifiez les noms dictés ; aucun destinataire ne sera choisi automatiquement.");
+    return {title:data.title||"",date:data.date||"",time:data.time||"",comment:data.comment||"",agenda:data.agenda==="pro"?"pro":"perso"};
+  }
+  function showPreview(data){
+    $("voice-title").value=data.title;
+    $("voice-date").value=data.date;
+    $("voice-time").value=data.time;
+    $("voice-comment").value=data.comment;
+    $("voice-agenda-label").textContent=data.agenda.toUpperCase();
+    $("voice-submit-agenda").value=data.agenda;
+    $("voice-recipients").textContent=parsedRecipients.map(c=>c.name).filter(Boolean).join(", ");
+    preview.hidden=false;
+    status.textContent="Récapitulatif prêt. Vérifiez ou corrigez les informations avant de confirmer.";
+  }
   button.addEventListener("click",async()=>{if(recorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Le microphone nécessite un navigateur récent et une connexion HTTPS.";return;}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;showPreview(extract(phrase));}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;status.textContent="Analyse du rendez-vous…";const parsed=await extract(phrase);showPreview(parsed);}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
     }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;button.disabled=false;status.textContent=e.name==="NotAllowedError"?"Autorisez l'accès au microphone.":"Impossible d'activer le microphone.";}});
   stopButton.addEventListener("click",()=>{if(recorder?.state==="recording"){status.textContent="Arrêt de l'enregistrement…";recorder.stop();}});
   $("voice-cancel").addEventListener("click",()=>{preview.hidden=true;transcript.textContent="";status.textContent="Dictée annulée. Le formulaire manuel reste indépendant.";});
