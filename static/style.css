@@ -3818,3 +3818,33 @@ html body .members-dashboard .members-list .member-edit-form
     margin: 0 0 5px !important;
 }
 
+
+
+/* =========================================================
+   PAGE GESTION DES MEMBRES — UNIQUEMENT LES AJUSTEMENTS DEMANDÉS
+   ========================================================= */
+
+/* Réduire l'espace sous les onglets et remonter le contenu. */
+html body:has(.members-dashboard) main.page-content {
+    margin-top: 6px !important;
+    padding-top: 0 !important;
+}
+
+/* Titre et sous-titre centrés ; les deux cadres remontent avec eux. */
+html body .members-dashboard > .members-header {
+    text-align: center !important;
+    margin-top: 0 !important;
+    margin-bottom: 12px !important;
+}
+
+html body .members-dashboard > .members-header h1 {
+    text-align: center !important;
+    margin-top: 0 !important;
+    margin-bottom: 5px !important;
+}
+
+html body .members-dashboard > .members-header p {
+    text-align: center !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+}
