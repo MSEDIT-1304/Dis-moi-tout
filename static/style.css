@@ -4242,3 +4242,75 @@ html body .calendar-page #voice-submit-form[hidden],
 html body .calendar-page .voice-preview[hidden] {
     display: none !important;
 }
+
+
+/* ==========================================================
+   FORMULAIRE VOCAL — MÊME TYPOGRAPHIE ET ESPACEMENTS
+   QUE LE FORMULAIRE MANUEL (page Ajouter un événement)
+   Correction limitée au récapitulatif vocal blanc.
+   ========================================================== */
+html body .calendar-page .voice-command .voice-preview {
+    padding: 12px !important;
+    margin-top: 8px !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+}
+
+html body .calendar-page .voice-command .voice-preview h4 {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 7px !important;
+}
+
+html body .calendar-page .voice-command .voice-preview label {
+    display: block !important;
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    margin: 5px 0 2px !important;
+    font-weight: bold !important;
+}
+
+html body .calendar-page .voice-command .voice-preview input:not([type="checkbox"]),
+html body .calendar-page .voice-command .voice-preview select,
+html body .calendar-page .voice-command .voice-preview textarea {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    font-family: Georgia, serif !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    padding: 5px 8px !important;
+    min-height: 30px !important;
+    height: auto !important;
+    margin: 2px 0 5px !important;
+    border: 1px solid #A9CBEA !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    color: #222222 !important;
+}
+
+html body .calendar-page .voice-command .voice-preview textarea {
+    min-height: 45px !important;
+    height: 45px !important;
+    padding: 7px !important;
+}
+
+html body .calendar-page .voice-command .voice-preview p {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    margin: 5px 0 !important;
+    color: #222222 !important;
+}
+
+html body .calendar-page .voice-command .voice-preview input[type="checkbox"] {
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 2px 5px 2px 0 !important;
+    vertical-align: middle !important;
+}
+
+html body .calendar-page .voice-command .voice-preview button {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    padding: 7px 13px !important;
+    margin: 4px 5px 0 0 !important;
+}
