@@ -4036,3 +4036,12 @@ html body .school-holidays-page .school-week-view .school-calendar-day {
         font-size: 17px !important;
     }
 }
+
+/* VACANCES SCOLAIRES — TITRE PLUS DISCRET SUR PC UNIQUEMENT */
+@media (min-width: 769px) {
+    html body .school-holidays-page .school-holidays-intro h1 {
+        font-size: 19px !important;
+        line-height: 1.2 !important;
+        margin: 0 0 5px !important;
+    }
+}
