@@ -3848,3 +3848,8 @@ html body .members-dashboard > .members-header p {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
 }
+
+/* Agenda — les événements de vacances scolaires ont leur classe dédiée. */
+.calendar-page .agenda-event-row.vacances-scolaires {
+    border-color: #e2a43b !important;
+}
