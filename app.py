@@ -97,13 +97,13 @@ TRIAL_DAYS = 15
 
 TRIAL_LINK = "https://buy.stripe.com/00w28s2wifc1cmn7PW9fW0g"
 
-# Abonnement mensuel : 10 € TTC
-PRICE_MONTHLY = 10
-STRIPE_LINK_MONTHLY = "https://buy.stripe.com/aFa14odaWd3Tdqrc6c9fW0n"
+# Abonnement mensuel : 7 € TTC
+PRICE_MONTHLY = 7
+STRIPE_LINK_MONTHLY = "https://buy.stripe.com/6oUaEY9YKbZP3PR2vC9fW15"
 
-# Abonnement annuel : 90 € TTC
-PRICE_YEARLY = 90
-STRIPE_LINK_YEARLY = "https://buy.stripe.com/dRmaEY6Mye7Xcmngms9fW14"
+# Abonnement annuel : 70 € TTC
+PRICE_YEARLY = 70
+STRIPE_LINK_YEARLY = "https://buy.stripe.com/28E8wQ9YK0h7fyz9Y49fW16"
 
 
 
