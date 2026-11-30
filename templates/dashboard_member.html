@@ -63,6 +63,70 @@
                 </label>
             </div>
 
+            <div id="nouvel-ex-garde" class="member-custody-settings" style="display:none;">
+                <label class="members-checkbox">
+                    <input type="checkbox" id="activer-garde-ex" name="activer_garde_partagee_ex" value="oui">
+                    Activer la garde partagée
+                </label>
+                <div id="nouvel-ex-garde-details" hidden>
+                    <strong>Enfants concernés par la garde partagée</strong>
+                    <p class="member-custody-note">Cochez le ou les enfants dont les périodes de garde doivent apparaître dans l'agenda de cet ex-conjoint.</p>
+                    <div class="ex-custody-children">
+                        {% for enfant in enfants %}
+                        <label class="members-checkbox">
+                            <input type="checkbox" name="enfants_garde_partagee" value="{{ enfant['id'] }}">
+                            {{ enfant['prenom'] }} {{ enfant['nom'] }}
+                        </label>
+                        {% else %}
+                        <p>Aucun enfant n'est encore enregistré.</p>
+                        {% endfor %}
+                    </div>
+                    <div id="nouvel-ex-garde-planning" hidden>
+                    <div class="members-form-grid">
+                        <div>
+                            <label for="nouvelle-frequence-garde">Fréquence de la garde</label>
+                            <select id="nouvelle-frequence-garde" name="frequence_garde">
+                                <option value="">Choisir une fréquence</option>
+                                <option value="1 semaine sur deux">Une semaine sur deux (tous les 14 jours)</option>
+                                <option value="Tous les quinze jours">Tous les 15 jours</option>
+                                <option value="Tous les mois">Tous les mois</option>
+                                <option value="Week-end sur deux">Week-end sur deux (tous les 14 jours)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="nouvelle-date-garde">Date de la première garde</label>
+                            <input type="date" id="nouvelle-date-garde" name="prochaine_date_garde">
+                        </div>
+                        <div>
+                            <label for="nouveau-jour-debut-garde">Jour de début</label>
+                            <select id="nouveau-jour-debut-garde" name="jour_debut_garde">
+                                {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}
+                                <option value="{{ j }}" {% if j == 'vendredi' %}selected{% endif %}>{{ j|capitalize }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="nouvelle-heure-debut-garde">Heure de début</label>
+                            <input type="time" id="nouvelle-heure-debut-garde" name="heure_debut_garde" value="18:00">
+                        </div>
+                        <div>
+                            <label for="nouveau-jour-fin-garde">Jour de fin</label>
+                            <select id="nouveau-jour-fin-garde" name="jour_fin_garde">
+                                {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}
+                                <option value="{{ j }}" {% if j == 'dimanche' %}selected{% endif %}>{{ j|capitalize }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="nouvelle-heure-fin-garde">Heure de fin</label>
+                            <input type="time" id="nouvelle-heure-fin-garde" name="heure_fin_garde" value="19:00">
+                        </div>
+                    </div>
+                    <p class="member-custody-note">Les gardes sont générées pendant un an. Les gardes passées sont conservées si le planning est modifié.</p>
+                    </div>
+                </div>
+            </div>
+
             <script>
                 const roleSelect = document.getElementById("role");
                 const partageAgendas = document.getElementById("partage-agendas");
@@ -76,6 +140,32 @@
 
                 roleSelect.addEventListener("change", afficherPartageAgendas);
                 afficherPartageAgendas();
+
+                const nouveauExGarde = document.getElementById("nouvel-ex-garde");
+                const activerGardeEx = document.getElementById("activer-garde-ex");
+                const detailsGardeEx = document.getElementById("nouvel-ex-garde-details");
+                const planningGardeEx = document.getElementById("nouvel-ex-garde-planning");
+                const enfantsGardeEx = document.querySelectorAll('#nouvel-ex-garde input[name="enfants_garde_partagee"]');
+                const frequenceNouvelleGarde = document.getElementById("nouvelle-frequence-garde");
+                const jourDebutNouvelleGarde = document.getElementById("nouveau-jour-debut-garde");
+                const jourFinNouvelleGarde = document.getElementById("nouveau-jour-fin-garde");
+
+                function afficherGardeEx() {
+                    const gardeActive = roleSelect.value === "ex-conjoint" && activerGardeEx.checked;
+                    nouveauExGarde.style.display = roleSelect.value === "ex-conjoint" ? "block" : "none";
+                    detailsGardeEx.hidden = !gardeActive;
+                    planningGardeEx.hidden = !gardeActive || !Array.from(enfantsGardeEx).some(champ => champ.checked);
+                }
+                roleSelect.addEventListener("change", afficherGardeEx);
+                activerGardeEx.addEventListener("change", afficherGardeEx);
+                enfantsGardeEx.forEach(champ => champ.addEventListener("change", afficherGardeEx));
+                frequenceNouvelleGarde.addEventListener("change", function () {
+                    if (this.value === "Week-end sur deux") {
+                        jourDebutNouvelleGarde.value = "vendredi";
+                        jourFinNouvelleGarde.value = "dimanche";
+                    }
+                });
+                afficherGardeEx();
             </script>
 
 
