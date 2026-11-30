@@ -4581,3 +4581,91 @@ html body .event-entry-page #voice-submit-form[hidden] {
         margin: 0 auto !important;
     }
 }
+
+
+/* ======================================================
+   INSCRIPTION — RÉDUCTION RÉELLE DU FORMULAIRE BLANC
+   PC UNIQUEMENT — conserver le cadre bordeaux large
+   ====================================================== */
+@media (min-width: 769px) {
+    html body .page-content:has(.register-page) {
+        max-width: 1500px !important;
+        width: 100% !important;
+    }
+
+    html body .page-content .register-page {
+        width: 100% !important;
+        max-width: 1460px !important;
+    }
+
+    html body .page-content .register-page .register-card {
+        width: 100% !important;
+        max-width: 1420px !important;
+        padding: 10px 18px !important;
+    }
+
+    /* Réduire nettement la largeur du formulaire blanc */
+    html body .page-content .register-page .register-card form {
+        display: block !important;
+        width: 56% !important;
+        max-width: 760px !important;
+        min-width: 0 !important;
+        padding: 7px 10px !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Réduire aussi la hauteur du contenu, sans supprimer de champ */
+    html body .page-content .register-page .register-card form h2 {
+        font-size: 14px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 3px !important;
+    }
+
+    html body .page-content .register-page .register-card form label {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 2px !important;
+    }
+
+    html body .page-content .register-page .register-card form input:not([type="checkbox"]),
+    html body .page-content .register-page .register-card form select {
+        min-height: 26px !important;
+        height: 26px !important;
+        padding: 3px 7px !important;
+        margin: 2px 0 4px !important;
+        font-size: 11px !important;
+    }
+
+    html body .page-content .register-page .register-card form .register-grid {
+        gap: 3px 7px !important;
+        margin: 2px 0 4px !important;
+    }
+
+    html body .page-content .register-page .register-card form .register-field {
+        margin-bottom: 2px !important;
+    }
+
+    html body .page-content .register-page .register-card form .password-wrapper button {
+        min-height: 24px !important;
+        padding: 3px 7px !important;
+        font-size: 10px !important;
+    }
+
+    html body .page-content .register-page .register-card form hr {
+        margin: 4px 0 !important;
+    }
+
+    html body .page-content .register-page .register-card form .register-button {
+        min-height: 27px !important;
+        padding: 5px 8px !important;
+        margin-top: 3px !important;
+        font-size: 11px !important;
+    }
+
+    html body .page-content .register-page .register-card form .register-terms {
+        font-size: 10px !important;
+        line-height: 1.15 !important;
+        margin: 2px 0 0 !important;
+    }
+}
