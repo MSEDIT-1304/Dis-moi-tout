@@ -5665,6 +5665,19 @@ def calendar():
 
     for ev in tous_evenements:
         ev_dict = dict(ev)
+        # Les descriptions en base conservent les marqueurs techniques nécessaires
+        # à la synchronisation des copies. On prépare un libellé propre pour l'écran.
+        description_interne = ev_dict.get("description") or ""
+        if ev_dict.get("type_evenement") == "garde_partagee":
+            enfant_id_match = re.search(r"enfant_id=(\\d+)", description_interne)
+            if enfant_id_match:
+                enfant_garde = cursor.execute(
+                    "SELECT prenom FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+                    (int(enfant_id_match.group(1)), famille_id)
+                ).fetchone()
+                if enfant_garde:
+                    ev_dict["titre"] = "Garde partagée"
+                    ev_dict["description"] = (enfant_garde["prenom"] or "Enfant").strip()
         owner_type = (ev_dict.get("type_agenda") or "legacy").lower()
         if est_admin:
             ev_dict["peut_gerer"] = bool(
@@ -5702,7 +5715,7 @@ def calendar():
         # par leur description et ne sont jamais modifiables par celui-ci.
         if membre["role"] == "ex-conjoint" and ev_dict.get("type_evenement") == "garde_partagee":
             if (ev_dict.get("membre_id") == membre_id
-                    and (ev_dict.get("description") or "").startswith("Garde partagée — copie")):
+                    and description_interne.startswith("Garde partagée — copie")):
                 ev_dict["peut_gerer"] = False
                 evenements.append(ev_dict)
             continue
