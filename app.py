@@ -531,6 +531,19 @@ def members():
     ).fetchall()
     for row in rows:
         enfants_par_ex_conjoint.setdefault(row["ex_conjoint_id"], set()).add(row["enfant_id"])
+    vacances_par_ex_conjoint = {}
+    vacances_rows = cursor.execute(
+        """SELECT ex_conjoint_id, date_debut, date_fin
+           FROM garde_partagee_vacances
+           WHERE famille_id=?
+           ORDER BY date_debut DESC""",
+        (famille_id,)
+    ).fetchall()
+    for row in vacances_rows:
+        vacances_par_ex_conjoint[row["ex_conjoint_id"]] = {
+            "date_debut": row["date_debut"],
+            "date_fin": row["date_fin"]
+        }
     conn.close()
 
     return render_template(
@@ -538,7 +551,8 @@ def members():
         membres=membres,
         ex_conjoints=ex_conjoints,
         enfants=enfants,
-        enfants_par_ex_conjoint=enfants_par_ex_conjoint
+        enfants_par_ex_conjoint=enfants_par_ex_conjoint,
+        vacances_par_ex_conjoint=vacances_par_ex_conjoint
     )
 
 
@@ -1135,6 +1149,19 @@ def init_database():
             famille_id INTEGER NOT NULL,
             ex_conjoint_id INTEGER NOT NULL,
             enfant_id INTEGER NOT NULL,
+            UNIQUE(famille_id, ex_conjoint_id, enfant_id)
+        )
+    """)
+    # Périodes de vacances attribuées séparément du planning régulier.
+    # Table additive : les réglages de garde habituelle restent inchangés.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS garde_partagee_vacances (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            famille_id INTEGER NOT NULL,
+            ex_conjoint_id INTEGER NOT NULL,
+            enfant_id INTEGER NOT NULL,
+            date_debut TEXT NOT NULL,
+            date_fin TEXT NOT NULL,
             UNIQUE(famille_id, ex_conjoint_id, enfant_id)
         )
     """)
@@ -2079,6 +2106,90 @@ def register():
     )
 
 # ==========================================================
+# VACANCES SCOLAIRES — GARDE PARTAGÉE DES EX-CONJOINTS
+# ==========================================================
+
+def enregistrer_vacances_garde_partagee(conn, famille_id, ex_conjoint_id,
+                                         enfants_ids, date_debut, date_fin):
+    """Enregistre et génère les jours de vacances sans modifier la garde habituelle."""
+    cursor = conn.cursor()
+    debut = date.fromisoformat(date_debut)
+    fin = date.fromisoformat(date_fin)
+    admin_id = get_family_admin(famille_id)
+
+    for enfant_id in enfants_ids:
+        enfant = cursor.execute(
+            "SELECT prenom FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+            (enfant_id, famille_id)
+        ).fetchone()
+        if not enfant:
+            continue
+
+        cursor.execute(
+            """INSERT INTO garde_partagee_vacances
+               (famille_id, ex_conjoint_id, enfant_id, date_debut, date_fin)
+               VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(famille_id, ex_conjoint_id, enfant_id)
+               DO UPDATE SET date_debut=excluded.date_debut, date_fin=excluded.date_fin""",
+            (famille_id, ex_conjoint_id, enfant_id, date_debut, date_fin)
+        )
+
+        titre = f"Vacances scolaires avec {enfant['prenom'] or 'l’enfant'}"
+        description_source = f"Vacances garde partagée — enfant_id={enfant_id} ex_conjoint_id={ex_conjoint_id}"
+        description_copie = f"Vacances garde partagée — copie enfant_id={enfant_id} ex_conjoint_id={ex_conjoint_id}"
+        jour = debut
+        while jour <= fin:
+            date_str = jour.isoformat()
+            source = cursor.execute(
+                """SELECT id FROM evenements WHERE famille_id=? AND membre_id=? AND date=?
+                   AND type_evenement='garde_partagee_vacances' AND description=?""",
+                (famille_id, enfant_id, date_str, description_source)
+            ).fetchone()
+            if source:
+                cursor.execute(
+                    """UPDATE evenements SET titre=?, heure='', heure_fin='',
+                       calendrier='Agenda personnel', rappel=0, concerne_admin=1,
+                       statut_validation='accepte', type_agenda='admin_perso'
+                       WHERE id=?""",
+                    (titre, source["id"])
+                )
+            else:
+                cursor.execute(
+                    """INSERT INTO evenements
+                       (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
+                        type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
+                        concerne_admin,type_agenda)
+                       VALUES (?,?,?,?,?,'','', 'Agenda personnel',0,
+                               'garde_partagee_vacances',?,'accepte',?,1,'admin_perso')""",
+                    (famille_id, enfant_id, titre, description_source, date_str, admin_id, admin_id)
+                )
+
+            copie = cursor.execute(
+                """SELECT id FROM evenements WHERE famille_id=? AND membre_id=? AND date=?
+                   AND type_evenement='garde_partagee_vacances' AND description=?""",
+                (famille_id, ex_conjoint_id, date_str, description_copie)
+            ).fetchone()
+            if copie:
+                cursor.execute(
+                    """UPDATE evenements SET titre=?, heure='', heure_fin='',
+                       calendrier='Agenda personnel', rappel=0, statut_validation='accepte',
+                       concerne_admin=0, type_agenda='membre_perso' WHERE id=?""",
+                    (titre, copie["id"])
+                )
+            else:
+                cursor.execute(
+                    """INSERT INTO evenements
+                       (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
+                        type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
+                        concerne_admin,type_agenda)
+                       VALUES (?,?,?,?,?,'','', 'Agenda personnel',0,
+                               'garde_partagee_vacances',?,'accepte',?,0,'membre_perso')""",
+                    (famille_id, ex_conjoint_id, titre, description_copie, date_str, admin_id, admin_id)
+                )
+            jour += timedelta(days=1)
+
+
+# ==========================================================
 # CRÉATION DES ÉVÉNEMENTS DE GARDE PARTAGÉE
 # ==========================================================
 
@@ -2513,6 +2624,9 @@ def add_member():
     heure_debut_garde = request.form.get("heure_debut_garde", "18:00").strip() if activer_garde_ex else ""
     jour_fin_garde = request.form.get("jour_fin_garde", "dimanche").strip().lower() if activer_garde_ex else ""
     heure_fin_garde = request.form.get("heure_fin_garde", "19:00").strip() if activer_garde_ex else ""
+    vacances_scolaires_ex = activer_garde_ex and request.form.get("vacances_scolaires_ex") == "oui"
+    date_debut_vacances = request.form.get("date_debut_vacances_ex", "").strip() if vacances_scolaires_ex else ""
+    date_fin_vacances = request.form.get("date_fin_vacances_ex", "").strip() if vacances_scolaires_ex else ""
 
     roles_autorises = ["enfant", "conjoint", "ex-conjoint", "grands-parents-autre"]
 
@@ -2533,22 +2647,40 @@ def add_member():
         if not enfants_garde_selectionnes:
             flash("Cochez au moins un enfant pour activer la garde partagée.")
             return redirect(url_for("members"))
-        if frequence_garde not in frequences_autorisees:
-            flash("Veuillez sélectionner la fréquence de la garde partagée.")
+
+        # La garde habituelle et les vacances sont deux options indépendantes.
+        garde_reguliere_active = bool(frequence_garde or prochaine_date_garde)
+        if garde_reguliere_active:
+            if frequence_garde not in frequences_autorisees:
+                flash("Veuillez sélectionner une fréquence valide pour la garde habituelle.")
+                return redirect(url_for("members"))
+            try:
+                datetime.strptime(prochaine_date_garde, "%Y-%m-%d")
+            except (TypeError, ValueError):
+                flash("Veuillez indiquer une date valide pour la première garde habituelle.")
+                return redirect(url_for("members"))
+            jours_autorises = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"}
+            if jour_debut_garde not in jours_autorises or jour_fin_garde not in jours_autorises:
+                flash("Veuillez choisir un jour de début et un jour de fin valides.")
+                return redirect(url_for("members"))
+            import re as _re
+            if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde or ""):
+                flash("Veuillez saisir des heures valides.")
+                return redirect(url_for("members"))
+        elif not vacances_scolaires_ex:
+            flash("Choisissez une fréquence de garde habituelle ou cochez Vacances scolaires.")
             return redirect(url_for("members"))
-        try:
-            datetime.strptime(prochaine_date_garde, "%Y-%m-%d")
-        except (TypeError, ValueError):
-            flash("Veuillez indiquer une date valide pour la première garde.")
-            return redirect(url_for("members"))
-        jours_autorises = {"lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"}
-        if jour_debut_garde not in jours_autorises or jour_fin_garde not in jours_autorises:
-            flash("Veuillez choisir un jour de début et un jour de fin valides.")
-            return redirect(url_for("members"))
-        import re as _re
-        if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde or ""):
-            flash("Veuillez saisir des heures valides.")
-            return redirect(url_for("members"))
+
+        if vacances_scolaires_ex:
+            try:
+                debut_vacances = date.fromisoformat(date_debut_vacances)
+                fin_vacances = date.fromisoformat(date_fin_vacances)
+                if fin_vacances < debut_vacances:
+                    raise ValueError
+            except (TypeError, ValueError):
+                flash("Veuillez indiquer des dates de vacances valides (la date de fin doit être après la date de début).")
+                return redirect(url_for("members"))
+
         conn_validation = get_connection()
         enfants_valides = []
         for enfant_id in enfants_garde_selectionnes:
@@ -2609,25 +2741,32 @@ def add_member():
             (pseudo or None, photo_data, photo_mime, nouveau_membre_id, famille_id)
         )
         if activer_garde_ex:
+            garde_reguliere_active = bool(frequence_garde and prochaine_date_garde)
             for enfant_id in enfants_garde_selectionnes:
-                conn_pseudo.execute(
-                    """UPDATE membres SET garde_partagee=1, frequence_garde=?, prochaine_date_garde=?,
-                       jour_debut_garde=?, heure_debut_garde=?, jour_fin_garde=?, heure_fin_garde=?
-                       WHERE id=? AND famille_id=? AND role='enfant'""",
-                    (frequence_garde, prochaine_date_garde, jour_debut_garde, heure_debut_garde,
-                     jour_fin_garde, heure_fin_garde, enfant_id, famille_id)
-                )
+                if garde_reguliere_active:
+                    conn_pseudo.execute(
+                        """UPDATE membres SET garde_partagee=1, frequence_garde=?, prochaine_date_garde=?,
+                           jour_debut_garde=?, heure_debut_garde=?, jour_fin_garde=?, heure_fin_garde=?
+                           WHERE id=? AND famille_id=? AND role='enfant'""",
+                        (frequence_garde, prochaine_date_garde, jour_debut_garde, heure_debut_garde,
+                         jour_fin_garde, heure_fin_garde, enfant_id, famille_id)
+                    )
                 conn_pseudo.execute(
                     """INSERT OR IGNORE INTO garde_partagee_attributions
                        (famille_id, ex_conjoint_id, enfant_id) VALUES (?, ?, ?)""",
                     (famille_id, nouveau_membre_id, enfant_id)
+                )
+            if vacances_scolaires_ex:
+                enregistrer_vacances_garde_partagee(
+                    conn_pseudo, famille_id, nouveau_membre_id,
+                    enfants_garde_selectionnes, date_debut_vacances, date_fin_vacances
                 )
         conn_pseudo.commit()
     else:
         nouveau_membre_id = None
     conn_pseudo.close()
 
-    if activer_garde_ex and nouveau_membre_id:
+    if activer_garde_ex and nouveau_membre_id and frequence_garde and prochaine_date_garde:
         for enfant_id in enfants_garde_selectionnes:
             create_shared_custody_events(
                 famille_id, prochaine_date_garde, frequence_garde, membre_id=enfant_id
@@ -2688,6 +2827,9 @@ def edit_member_route(membre_id):
     conn = get_connection()
     cursor = conn.cursor()
     enfants_garde_selectionnes = request.form.getlist("enfants_garde_partagee") if role == "ex-conjoint" else []
+    vacances_scolaires_ex = role == "ex-conjoint" and request.form.get("vacances_scolaires_ex") == "oui"
+    date_debut_vacances = request.form.get("date_debut_vacances_ex", "").strip() if vacances_scolaires_ex else ""
+    date_fin_vacances = request.form.get("date_fin_vacances_ex", "").strip() if vacances_scolaires_ex else ""
     if email:
         cursor.execute(
             "SELECT id FROM membres WHERE lower(email) = lower(?) AND id != ?",
@@ -2702,6 +2844,21 @@ def edit_member_route(membre_id):
         if email_existant or email_admin:
             conn.close()
             flash("Cette adresse e-mail est déjà utilisée.")
+            return redirect(url_for("members"))
+
+    if vacances_scolaires_ex:
+        if not enfants_garde_selectionnes:
+            conn.close()
+            flash("Cochez au moins un enfant pour attribuer les vacances scolaires.")
+            return redirect(url_for("members"))
+        try:
+            debut_vacances = date.fromisoformat(date_debut_vacances)
+            fin_vacances = date.fromisoformat(date_fin_vacances)
+            if fin_vacances < debut_vacances:
+                raise ValueError
+        except (TypeError, ValueError):
+            conn.close()
+            flash("Veuillez indiquer des dates de vacances valides (la date de fin doit être après la date de début).")
             return redirect(url_for("members"))
 
     garde_partagee = request.form.get("garde_partagee") == "oui" and role == "enfant"
@@ -2809,6 +2966,41 @@ def edit_member_route(membre_id):
                        AND date >= date('now','localtime')
                        AND description LIKE 'Garde partagée — copie enfant_id=%'""",
                     (famille_id, membre_id)
+                )
+
+            # Les vacances scolaires sont stockées séparément du planning régulier.
+            enfants_vacances_valides = []
+            for enfant_id in enfants_garde_selectionnes:
+                try:
+                    enfant_id_int = int(enfant_id)
+                except (TypeError, ValueError):
+                    continue
+                if cursor.execute(
+                    "SELECT id FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
+                    (enfant_id_int, famille_id)
+                ).fetchone():
+                    enfants_vacances_valides.append(enfant_id_int)
+
+            cursor.execute(
+                "DELETE FROM garde_partagee_vacances WHERE famille_id=? AND ex_conjoint_id=?",
+                (famille_id, membre_id)
+            )
+            # Ne retirer que les événements futurs générés pour les vacances de cet ex-conjoint.
+            cursor.execute(
+                """DELETE FROM evenements
+                   WHERE famille_id=? AND type_evenement='garde_partagee_vacances'
+                     AND date >= date('now','localtime')
+                     AND description LIKE ?""",
+                (famille_id, f"%ex_conjoint_id={membre_id}")
+            )
+            if vacances_scolaires_ex:
+                if not enfants_vacances_valides:
+                    conn.close()
+                    flash("Aucun enfant valide n'a été sélectionné pour les vacances scolaires.")
+                    return redirect(url_for("members"))
+                enregistrer_vacances_garde_partagee(
+                    conn, famille_id, membre_id, enfants_vacances_valides,
+                    date_debut_vacances, date_fin_vacances
                 )
 
     if modifie:
@@ -5750,7 +5942,7 @@ def calendar():
         # Les descriptions en base conservent les marqueurs techniques nécessaires
         # à la synchronisation des copies. On prépare un libellé propre pour l'écran.
         description_interne = ev_dict.get("description") or ""
-        if ev_dict.get("type_evenement") == "garde_partagee":
+        if ev_dict.get("type_evenement") in ("garde_partagee", "garde_partagee_vacances"):
             enfant_id_match = re.search(r"enfant_id=(\d+)", description_interne)
             if enfant_id_match:
                 enfant_garde = cursor.execute(
@@ -5758,7 +5950,10 @@ def calendar():
                     (int(enfant_id_match.group(1)), famille_id)
                 ).fetchone()
                 if enfant_garde:
-                    ev_dict["titre"] = "Garde partagée"
+                    if ev_dict.get("type_evenement") == "garde_partagee_vacances":
+                        ev_dict["titre"] = "Vacances scolaires"
+                    else:
+                        ev_dict["titre"] = "Garde partagée"
                     ev_dict["description"] = (enfant_garde["prenom"] or "Enfant").strip()
         owner_type = (ev_dict.get("type_agenda") or "legacy").lower()
         if est_admin:
@@ -5795,9 +5990,18 @@ def calendar():
         # Les dates de garde sont copiées comme événements consultables dans
         # l'agenda PERSO de l'ex-conjoint désigné. Les copies sont identifiées
         # par leur description et ne sont jamais modifiables par celui-ci.
-        if membre["role"] == "ex-conjoint" and ev_dict.get("type_evenement") == "garde_partagee":
-            if (ev_dict.get("membre_id") == membre_id
-                    and description_interne.startswith("Garde partagée — copie")):
+        if membre["role"] == "ex-conjoint" and ev_dict.get("type_evenement") in (
+            "garde_partagee", "garde_partagee_vacances"
+        ):
+            copie_garde = (
+                ev_dict.get("type_evenement") == "garde_partagee"
+                and description_interne.startswith("Garde partagée — copie")
+            )
+            copie_vacances = (
+                ev_dict.get("type_evenement") == "garde_partagee_vacances"
+                and description_interne.startswith("Vacances garde partagée — copie")
+            )
+            if ev_dict.get("membre_id") == membre_id and (copie_garde or copie_vacances):
                 ev_dict["peut_gerer"] = False
                 evenements.append(ev_dict)
             continue
