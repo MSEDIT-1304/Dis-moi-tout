@@ -7,7 +7,7 @@
             <h1>Mes agendas</h1>
             <p>Retrouvez vos rendez-vous dans vos deux agendas personnels.</p>
         </div>
-        <button type="button" id="open-add-event" class="calendar-button">Ajouter un événement</button>
+        <a href="{{ url_for('add_event_page') }}" class="calendar-button">Ajouter un événement</a>
     </header>
 
     <section class="agenda-reminder-notifications" id="agenda-reminder-notifications" aria-label="Notifications de rappel" {% if not notifications_agenda %}hidden{% endif %}>
