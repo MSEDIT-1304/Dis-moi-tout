@@ -4314,3 +4314,157 @@ html body .calendar-page .voice-command .voice-preview button {
     padding: 7px 13px !important;
     margin: 4px 5px 0 0 !important;
 }
+
+
+/* ==========================================================
+   PAGE D'AJOUT DEDIEE — ADMINISTRATEUR ET MEMBRES
+   Mise en page identique pour tous les comptes.
+   Vocal à gauche, formulaire manuel à droite.
+   ========================================================== */
+@media (min-width: 769px) {
+    html body .event-entry-page > .calendar-card {
+        display: grid !important;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) !important;
+        align-items: start !important;
+        column-gap: 16px !important;
+        row-gap: 8px !important;
+        padding: 12px !important;
+        background: #A52D68 !important;
+        color: #FFFFFF !important;
+    }
+    html body .event-entry-page > .calendar-card > h2 {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+        margin: 0 0 4px !important;
+    }
+    html body .event-entry-page > .calendar-card > .voice-command {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 8px 11px !important;
+        background: #A52D68 !important;
+        color: #FFFFFF !important;
+    }
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 12px !important;
+        background: #FFFFFF !important;
+        color: #222222 !important;
+        border-radius: 12px !important;
+    }
+}
+html body .event-entry-page > .calendar-card {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+}
+html body .event-entry-page .voice-command {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+    padding: 8px 11px !important;
+    margin: 0 !important;
+}
+html body .event-entry-page .voice-command h3,
+html body .event-entry-page .voice-command p,
+html body .event-entry-page .voice-command label,
+html body .event-entry-page .voice-command strong,
+html body .event-entry-page .voice-command #voice-status,
+html body .event-entry-page .voice-command #voice-transcript {
+    color: #FFFFFF !important;
+}
+html body .event-entry-page .voice-preview {
+    display: block !important;
+    background: #FFFFFF !important;
+    color: #222222 !important;
+    padding: 10px !important;
+    margin: 8px 0 0 !important;
+    border-radius: 9px !important;
+}
+html body .event-entry-page .voice-preview h4,
+html body .event-entry-page .voice-preview label,
+html body .event-entry-page .voice-preview p,
+html body .event-entry-page .voice-preview strong {
+    color: #222222 !important;
+}
+html body .event-entry-page .voice-preview label,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) label {
+    display: block !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    font-weight: 700 !important;
+    margin: 4px 0 3px !important;
+    color: #222222 !important;
+}
+html body .event-entry-page .voice-preview input,
+html body .event-entry-page .voice-preview textarea,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) input:not([type="checkbox"]),
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) select,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) textarea {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    min-height: 34px !important;
+    padding: 6px 9px !important;
+    margin: 2px 0 4px !important;
+    border: 1px solid #b8cce0 !important;
+    border-radius: 6px !important;
+    background: #FFFFFF !important;
+    color: #222222 !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+}
+html body .event-entry-page .voice-preview textarea,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) textarea {
+    min-height: 42px !important;
+    height: 42px !important;
+}
+html body .event-entry-page .voice-preview .destinataires-list,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-list {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 5px 11px !important;
+    padding: 6px 8px !important;
+    margin: 4px 0 !important;
+}
+html body .event-entry-page .voice-preview .destinataire-option,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataire-option {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin: 3px 7px 3px 0 !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+    color: #222222 !important;
+}
+html body .event-entry-page .voice-preview input[type="checkbox"],
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) input[type="checkbox"] {
+    width: auto !important;
+    min-height: 0 !important;
+    margin: 0 3px 0 0 !important;
+}
+html body .event-entry-page .voice-preview button,
+html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) button {
+    font-size: 13px !important;
+    padding: 7px 12px !important;
+    margin: 5px 5px 0 0 !important;
+}
+html body .event-entry-page #voice-submit-form[hidden] {
+    display: none !important;
+}
+@media (max-width: 768px) {
+    html body .event-entry-page > .calendar-card {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 10px !important;
+        padding: 10px !important;
+    }
+    html body .event-entry-page > .calendar-card > .voice-command,
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) {
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
