@@ -4110,3 +4110,135 @@ html body .event-entry-page .voice-entry-panel .voice-preview textarea {
         gap: 10px !important;
     }
 }
+
+
+/* ==========================================================
+   PAGE AJOUT ÉVÉNEMENT — DEUX CADRES CÔTE À CÔTE SUR PC
+   Correction ciblée : vocal à gauche, manuel à droite.
+   Le mobile conserve l'empilement naturel existant.
+   ========================================================== */
+@media (min-width: 769px) {
+    html body .calendar-page > .calendar-card {
+        display: grid !important;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) !important;
+        align-items: start !important;
+        column-gap: 16px !important;
+        row-gap: 8px !important;
+        padding: 12px !important;
+    }
+
+    /* Le titre général occupe toute la largeur */
+    html body .calendar-page > .calendar-card > h2 {
+        grid-column: 1 / -1 !important;
+        margin: 0 0 4px !important;
+    }
+
+    /* Cadre vocal à gauche */
+    html body .calendar-page > .calendar-card > .voice-command {
+        grid-column: 1 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 9px 11px !important;
+        background: #A52D68 !important;
+        color: #FFFFFF !important;
+        border: 0 !important;
+        border-radius: 12px !important;
+    }
+
+    /* Formulaire manuel à droite : cadre blanc */
+    html body .calendar-page > .calendar-card > form:not(#voice-submit-form) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 12px !important;
+        background: #FFFFFF !important;
+        color: #222222 !important;
+        border-radius: 12px !important;
+    }
+
+    html body .calendar-page > .calendar-card > form:not(#voice-submit-form) label {
+        color: #222222 !important;
+    }
+}
+
+/* Texte blanc dans tout le cadre bordeaux vocal.
+   Le récapitulatif blanc garde une écriture foncée. */
+html body .calendar-page .voice-command {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+    padding: 8px 11px !important;
+    margin: 0 !important;
+}
+
+html body .calendar-page .voice-command h3,
+html body .calendar-page .voice-command p,
+html body .calendar-page .voice-command label,
+html body .calendar-page .voice-command strong,
+html body .calendar-page .voice-command #voice-status,
+html body .calendar-page .voice-command #voice-transcript {
+    color: #FFFFFF !important;
+}
+
+/* Réduire les espaces verticaux dans le cadre vocal */
+html body .calendar-page .voice-command h3 {
+    margin: 0 0 5px !important;
+    line-height: 1.2 !important;
+}
+
+html body .calendar-page .voice-command p {
+    margin: 3px 0 5px !important;
+    line-height: 1.25 !important;
+}
+
+html body .calendar-page .voice-command .voice-controls {
+    display: flex !important;
+    gap: 7px !important;
+    margin: 4px 0 !important;
+}
+
+html body .calendar-page .voice-command .voice-controls button {
+    margin: 0 !important;
+    padding: 6px 11px !important;
+}
+
+/* Le formulaire vocal de récapitulatif reste blanc, avec texte foncé */
+html body .calendar-page .voice-command .voice-preview {
+    background: #FFFFFF !important;
+    color: #222222 !important;
+    padding: 10px !important;
+    margin-top: 8px !important;
+    border-radius: 9px !important;
+}
+
+html body .calendar-page .voice-command .voice-preview h4,
+html body .calendar-page .voice-command .voice-preview p,
+html body .calendar-page .voice-command .voice-preview label,
+html body .calendar-page .voice-command .voice-preview strong {
+    color: #222222 !important;
+}
+
+html body .calendar-page .voice-command .voice-preview input,
+html body .calendar-page .voice-command .voice-preview textarea {
+    background: #FFFFFF !important;
+    color: #222222 !important;
+}
+
+/* Garder les champs du formulaire manuel blancs et lisibles */
+html body .calendar-page > .calendar-card > form:not(#voice-submit-form) input,
+html body .calendar-page > .calendar-card > form:not(#voice-submit-form) select,
+html body .calendar-page > .calendar-card > form:not(#voice-submit-form) textarea {
+    background: #FFFFFF !important;
+    color: #222222 !important;
+}
+
+/* Le formulaire technique caché ne doit pas prendre de place */
+html body .calendar-page #voice-submit-form[hidden],
+html body .calendar-page .voice-preview[hidden] {
+    display: none !important;
+}
