@@ -3058,3 +3058,164 @@ html body .messaging-wrap .conversation-box {
         width: 100% !important;
     }
 }
+
+
+
+/* =========================================================
+   GESTION DES MEMBRES — FICHES PLUS BASSES ET PLUS LISIBLES
+   Photo à gauche ; prénom / rôle / e-mail sur deux colonnes ;
+   boutons Modifier et Supprimer réduits.
+   ========================================================= */
+
+html body .members-dashboard > .members-card:nth-of-type(2) {
+    padding: 12px 14px !important;
+}
+
+html body .members-dashboard > .members-card:nth-of-type(2) > h2 {
+    margin: 0 0 10px !important;
+}
+
+html body .members-dashboard .member-item {
+    display: grid !important;
+    grid-template-columns: 46px minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    column-gap: 10px !important;
+    row-gap: 5px !important;
+    padding: 9px 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.25) !important;
+}
+
+html body .members-dashboard .member-item > img,
+html body .members-dashboard .member-item > .member-photo,
+html body .members-dashboard .member-item > .member-avatar,
+html body .members-dashboard .member-item > a > img {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    margin: 0 !important;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+}
+
+html body .members-dashboard .member-info {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    gap: 2px 12px !important;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+html body .members-dashboard .member-info h3,
+html body .members-dashboard .member-info h4 {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    margin: 0 !important;
+    font-size: 15px !important;
+    line-height: 1.2 !important;
+}
+
+html body .members-dashboard .member-info p {
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+}
+
+html body .members-dashboard .member-info p:first-of-type {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+}
+
+html body .members-dashboard .member-info p:nth-of-type(2) {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+}
+
+html body .members-dashboard .member-actions {
+    display: flex !important;
+    grid-column: 3 !important;
+    grid-row: 1 !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+html body .members-dashboard .member-actions button,
+html body .members-dashboard .member-actions .btn,
+html body .members-dashboard .member-actions a,
+html body .members-dashboard .member-item form button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 31px !important;
+    height: 31px !important;
+    padding: 5px 9px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    border-radius: 7px !important;
+}
+
+html body .members-dashboard .member-item form {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+@media (max-width: 768px) {
+    html body .members-dashboard .member-item {
+        grid-template-columns: 42px minmax(0, 1fr) !important;
+        column-gap: 8px !important;
+        padding: 9px 0 !important;
+    }
+
+    html body .members-dashboard .member-item > img,
+    html body .members-dashboard .member-item > .member-photo,
+    html body .members-dashboard .member-item > .member-avatar,
+    html body .members-dashboard .member-item > a > img {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        max-width: 40px !important;
+    }
+
+    html body .members-dashboard .member-info {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    }
+
+    html body .members-dashboard .member-actions {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        justify-content: flex-start !important;
+        margin-top: 4px !important;
+    }
+}
+
+@media (max-width: 420px) {
+    html body .members-dashboard .member-info {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    html body .members-dashboard .member-info h3,
+    html body .members-dashboard .member-info h4,
+    html body .members-dashboard .member-info p:first-of-type,
+    html body .members-dashboard .member-info p:nth-of-type(2) {
+        grid-column: 1 !important;
+        grid-row: auto !important;
+    }
+}
