@@ -23,8 +23,39 @@
               <label for="voice-date">Date</label><input id="voice-date" type="date">
               <label for="voice-time">Heure</label><input id="voice-time" type="time">
               <label for="voice-comment">Commentaire</label><textarea id="voice-comment" rows="2"></textarea>
-              <p><strong>Destinataire(s) :</strong> <span id="voice-recipients"></span></p>
-              <p><strong>Agenda :</strong> <span id="voice-agenda-label"></span></p>
+              <div class="voice-destinatataires-field">
+                <label>Destinataires à cocher :</label>
+                <div class="destinataires-list">
+                  {% if est_admin %}
+                  <label class="destinataire-option" data-destinataire-nom="mon agenda administrateur">
+                    <input type="checkbox" name="voice_destinataire_ids" value="admin" checked>
+                    Mon agenda administrateur
+                  </label>
+                  {% else %}
+                  <label class="destinataire-option" data-destinataire-nom="mon agenda">
+                    <input type="checkbox" name="voice_destinataire_ids" value="{{ membre_connecte_id }}" checked>
+                    Mon agenda
+                  </label>
+                  <label class="destinataire-option" data-destinataire-nom="agenda administratrice">
+                    <input type="checkbox" name="voice_destinataire_ids" value="admin">
+                    Agenda de l'administratrice
+                  </label>
+                  {% endif %}
+                  {% for membre in membres %}
+                    {% if est_admin or membre['id'] != membre_connecte_id %}
+                    <label class="destinataire-option" data-destinataire-nom="{{ (membre['pseudo'] or membre['prenom'])|lower }}">
+                      <input type="checkbox" name="voice_destinataire_ids" value="{{ membre['id'] }}" {% if not est_admin and membre['id'] == membre_connecte_id %}checked{% endif %}>
+                      {{ membre['pseudo'] or membre['prenom'] }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
+                    </label>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+              <label for="voice-type-agenda">Agenda de destination</label>
+              <select id="voice-type-agenda">
+                <option value="perso">PERSO</option>
+                {% if afficher_pro %}<option value="pro">PRO</option>{% endif %}
+              </select>
               <button type="button" id="voice-confirm" class="calendar-button">Ajouter dans l'agenda</button>
               <button type="button" id="voice-cancel" class="calendar-button calendar-small">Annuler</button>
             </div>
@@ -385,20 +416,15 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!button || !stopButton || !status || !preview) return;
   let recorder=null, stream=null, chunks=[], parsedRecipients=[];
   // Le formulaire vocal est visible dès l'ouverture de la page.
-  const initialAgenda=document.getElementById("type_agenda");
-  $("voice-agenda-label").textContent=(initialAgenda?.value||"perso").toUpperCase();
-  $("voice-recipients").textContent=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>{const label=i.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean).join(", ");
-  initialAgenda?.addEventListener("change",()=>{$("voice-agenda-label").textContent=initialAgenda.value.toUpperCase();});
-  document.querySelectorAll('input[name="destinataire_ids"]').forEach(i=>i.addEventListener("change",()=>{$("voice-recipients").textContent=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(c=>{const label=c.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean).join(", ");}));
   function getRecipientChoices(){
-    return [...document.querySelectorAll('input[name="destinataire_ids"]')].map(input=>{
+    return [...document.querySelectorAll('input[name="voice_destinataire_ids"]')].map(input=>{
       const label=input.closest("label");
       const name=(label?.dataset.destinataireNom || label?.innerText || "").replace(/\(moi\)/gi,"").trim();
       return {id:input.value,name};
     }).filter(x=>x.id && x.name);
   }
   async function extract(phrase){
-    const agendaSelect=document.getElementById("type_agenda");
+    const agendaSelect=$("voice-type-agenda");
     const agendas=agendaSelect?[...agendaSelect.options].map(x=>x.value):["perso"];
     const response=await fetch("{{ url_for('parse_voice_event') }}",{
       method:"POST",credentials:"same-origin",
@@ -418,18 +444,18 @@ document.addEventListener("DOMContentLoaded", function () {
     $("voice-date").value=data.date;
     $("voice-time").value=data.time;
     $("voice-comment").value=data.comment;
-    $("voice-agenda-label").textContent=data.agenda.toUpperCase();
-    $("voice-submit-agenda").value=data.agenda;
-    $("voice-recipients").textContent=parsedRecipients.map(c=>c.name).filter(Boolean).join(", ");
+    $("voice-type-agenda").value=data.agenda;
+    const parsedIds=new Set(parsedRecipients.map(c=>c.id));
+    document.querySelectorAll('input[name="voice_destinataire_ids"]').forEach(input=>{input.checked=parsedIds.has(input.value);});
     status.textContent="Transcription intégrée. Vérifiez ou corrigez les informations avant de confirmer.";
   }
   button.addEventListener("click",async()=>{if(recorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Le microphone nécessite un navigateur récent et une connexion HTTPS.";return;}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;$("voice-comment").value=phrase;status.textContent="Transcription intégrée au formulaire vocal. Vérifiez les informations.";try{const parsed=await extract(phrase);showPreview(parsed);}catch(parseError){parsedRecipients=[];const selected=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>{const label=i.closest("label");return (label?.dataset.destinataireNom||label?.innerText||"").replace(/\(moi\)/gi,"").trim();}).filter(Boolean);$("voice-recipients").textContent=selected.join(", ");const agenda=document.getElementById("type_agenda");const currentAgenda=agenda?.value||"perso";$("voice-agenda-label").textContent=currentAgenda.toUpperCase();$("voice-submit-agenda").value=currentAgenda;status.textContent="Transcription intégrée. Complétez ou corrigez le titre, la date et l'heure avant l'ajout.";}}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;$("voice-comment").value=phrase;status.textContent="Transcription intégrée au formulaire vocal. Vérifiez les informations.";try{const parsed=await extract(phrase);showPreview(parsed);}catch(parseError){parsedRecipients=[];const agenda=$("voice-type-agenda");$("voice-submit-agenda").value=agenda?.value||"perso";status.textContent="Transcription intégrée. Complétez ou corrigez le titre, la date et l'heure, puis cochez les destinataires avant l'ajout.";}}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
     }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;button.disabled=false;status.textContent=e.name==="NotAllowedError"?"Autorisez l'accès au microphone.":"Impossible d'activer le microphone.";}});
   stopButton.addEventListener("click",()=>{if(recorder?.state==="recording"){status.textContent="Arrêt de l'enregistrement…";recorder.stop();}});
   $("voice-cancel").addEventListener("click",()=>{$("voice-title").value="";$("voice-date").value="";$("voice-time").value="";$("voice-comment").value="";transcript.textContent="";parsedRecipients=[];status.textContent="Les champs du formulaire vocal ont été vidés. Vous pouvez recommencer la dictée.";});
-  $("voice-confirm").addEventListener("click",()=>{let title=$("voice-title").value.trim(),date=$("voice-date").value,recipients=parsedRecipients.map(c=>c.id);if(!title||!date){status.textContent="Complétez au minimum le titre et la date dans le récapitulatif.";return;}if(!recipients.length){recipients=[...document.querySelectorAll('input[name="destinataire_ids"]:checked')].map(i=>i.value);}if(!recipients.length){status.textContent="Aucun destinataire sélectionné. Vérifiez le formulaire manuel.";return;}
-    $("voice-submit-title").value=title;$("voice-submit-date").value=date;$("voice-submit-time").value=$("voice-time").value;$("voice-submit-comment").value=$("voice-comment").value;const selectedAgenda=document.getElementById("type_agenda");$("voice-submit-agenda").value=selectedAgenda?.value||"perso";let form=$("voice-submit-form");form.querySelectorAll('input[name="destinataire_ids"]').forEach(x=>x.remove());recipients.forEach(id=>{let i=document.createElement("input");i.type="hidden";i.name="destinataire_ids";i.value=id;form.appendChild(i);});form.submit();});
+  $("voice-confirm").addEventListener("click",()=>{let title=$("voice-title").value.trim(),date=$("voice-date").value,recipients=[...document.querySelectorAll('input[name="voice_destinataire_ids"]:checked')].map(i=>i.value);if(!title||!date){status.textContent="Complétez au minimum le titre et la date dans le récapitulatif.";return;}if(!recipients.length){status.textContent="Aucun destinataire sélectionné. Vérifiez le formulaire manuel.";return;}
+    $("voice-submit-title").value=title;$("voice-submit-date").value=date;$("voice-submit-time").value=$("voice-time").value;$("voice-submit-comment").value=$("voice-comment").value;const selectedAgenda=$("voice-type-agenda");$("voice-submit-agenda").value=selectedAgenda?.value||"perso";let form=$("voice-submit-form");form.querySelectorAll('input[name="destinataire_ids"]').forEach(x=>x.remove());recipients.forEach(id=>{let i=document.createElement("input");i.type="hidden";i.name="destinataire_ids";i.value=id;form.appendChild(i);});form.submit();});
 });
 </script>
 {% endblock %}
