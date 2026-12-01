@@ -28,12 +28,12 @@
                 <div class="destinataires-list">
                   {% if est_admin %}
                   <label class="destinataire-option" data-destinataire-nom="mon agenda administrateur">
-                    <input type="checkbox" name="voice_destinataire_ids" value="admin" checked>
+                    <input type="checkbox" name="voice_destinataire_ids" value="admin">
                     Mon agenda administrateur
                   </label>
                   {% else %}
                   <label class="destinataire-option" data-destinataire-nom="mon agenda">
-                    <input type="checkbox" name="voice_destinataire_ids" value="{{ membre_connecte_id }}" checked>
+                    <input type="checkbox" name="voice_destinataire_ids" value="{{ membre_connecte_id }}">
                     Mon agenda
                   </label>
                   <label class="destinataire-option" data-destinataire-nom="agenda administratrice">
@@ -44,7 +44,7 @@
                   {% for membre in membres %}
                     {% if est_admin or membre['id'] != membre_connecte_id %}
                     <label class="destinataire-option" data-destinataire-nom="{{ (membre['prenom'] or membre['pseudo'] or 'Membre')|lower }}">
-                      <input type="checkbox" name="voice_destinataire_ids" value="{{ membre['id'] }}" {% if not est_admin and membre['id'] == membre_connecte_id %}checked{% endif %}>
+                      <input type="checkbox" name="voice_destinataire_ids" value="{{ membre['id'] }}">
                       {{ membre['prenom'] or membre['pseudo'] or 'Membre' }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
                     </label>
                     {% endif %}
@@ -435,8 +435,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if(!response.ok) throw new Error(data.error||"Impossible de comprendre la dictée.");
     const allowed=getRecipientChoices();
     const allowedIds=new Set(allowed.map(x=>x.id));
-    parsedRecipients=allowed.filter(x=>data.recipient_ids?.includes(x.id) && allowedIds.has(x.id));
-    if(!parsedRecipients.length) throw new Error("Je n'ai pas reconnu les destinataires. Vérifiez les noms dictés ; aucun destinataire ne sera choisi automatiquement.");
+    // Les destinataires ne sont jamais cochés automatiquement par la dictée.
+    // La date et l'heure sont transférées même si aucun destinataire n'est reconnu.
+    parsedRecipients=[];
     return {title:data.title||"",date:data.date||"",time:data.time||"",comment:data.comment||"",agenda:data.agenda==="pro"?"pro":"perso"};
   }
   function showPreview(data){
