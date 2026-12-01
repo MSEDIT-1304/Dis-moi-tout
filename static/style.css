@@ -4669,3 +4669,42 @@ html body .event-entry-page #voice-submit-form[hidden] {
         margin: 2px 0 0 !important;
     }
 }
+
+
+/* ======================================================
+   INSCRIPTION — BORDURES BORDEAUX EXTÉRIEURES RÉDUITES
+   PC UNIQUEMENT — conserver la taille du formulaire blanc
+   ====================================================== */
+@media (min-width: 769px) {
+    html body .page-content:has(.register-page) {
+        max-width: 1180px !important;
+        width: 100% !important;
+    }
+
+    html body .page-content .register-page {
+        max-width: 1140px !important;
+        width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    html body .page-content .register-page .register-card {
+        width: 100% !important;
+        max-width: 1100px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+        padding: 10px 18px !important;
+    }
+
+    /* Le formulaire blanc garde sa largeur actuelle ; seules les bordures
+       extérieures fuchsia sont resserrées autour de lui. */
+    html body .page-content .register-page .register-card form {
+        width: 100% !important;
+        max-width: 960px !important;
+        min-width: 0 !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+}
