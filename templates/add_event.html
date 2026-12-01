@@ -445,6 +445,15 @@ document.addEventListener("DOMContentLoaded", function () {
     $("voice-date").value=data.date;
     $("voice-time").value=data.time;
     $("voice-comment").value=data.comment;
+
+    // Reporter aussi la date et l'heure reconnues dans les champs du formulaire manuel.
+    // La transcription/commentaire reste dans son champ actuel et les destinataires
+    // restent décochés par défaut.
+    const eventDateField = $("date");
+    const eventTimeField = $("heure");
+    if (eventDateField && data.date) eventDateField.value = data.date;
+    if (eventTimeField && data.time) eventTimeField.value = data.time;
+
     $("voice-type-agenda").value=data.agenda;
     const parsedIds=new Set(parsedRecipients.map(c=>c.id));
     document.querySelectorAll('input[name="voice_destinataire_ids"]').forEach(input=>{input.checked=parsedIds.has(input.value);});
