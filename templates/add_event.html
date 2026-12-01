@@ -404,6 +404,7 @@ document.addEventListener("DOMContentLoaded", function () {
     reminderCheckbox.addEventListener("change", syncReminder);
     syncReminder();
   }
+
   const recurrenceSelect = document.getElementById("recurrence_rule");
   const recurrenceEndContainer = document.getElementById("recurrence-end-container");
   if (recurrenceSelect && recurrenceEndContainer) {
@@ -411,61 +412,280 @@ document.addEventListener("DOMContentLoaded", function () {
     recurrenceSelect.addEventListener("change", syncRecurrenceEnd);
     syncRecurrenceEnd();
   }
+
   const $ = id => document.getElementById(id);
-  const button=$("voice-button"), stopButton=$("voice-stop-button"), status=$("voice-status"), transcript=$("voice-transcript"), preview=$("voice-preview");
+  const button = $("voice-button");
+  const stopButton = $("voice-stop-button");
+  const status = $("voice-status");
+  const transcript = $("voice-transcript");
+  const preview = $("voice-preview");
   if (!button || !stopButton || !status || !preview) return;
-  let recorder=null, stream=null, chunks=[], parsedRecipients=[];
-  // Le formulaire vocal est visible dès l'ouverture de la page.
-  function getRecipientChoices(){
-    return [...document.querySelectorAll('input[name="voice_destinataire_ids"]')].map(input=>{
-      const label=input.closest("label");
-      const name=(label?.dataset.destinataireNom || label?.innerText || "").replace(/\(moi\)/gi,"").trim();
-      return {id:input.value,name};
-    }).filter(x=>x.id && x.name);
+
+  let recorder = null, stream = null, chunks = [], parsedRecipients = [];
+
+  function getRecipientChoices() {
+    return [...document.querySelectorAll('input[name="voice_destinataire_ids"]')].map(input => {
+      const label = input.closest("label");
+      const name = (label?.dataset.destinataireNom || label?.innerText || "")
+        .replace(/\(moi\)/gi, "").trim();
+      return {id: input.value, name};
+    }).filter(x => x.id && x.name);
   }
-  async function extract(phrase){
-    const agendaSelect=$("voice-type-agenda");
-    const agendas=agendaSelect?[...agendaSelect.options].map(x=>x.value):["perso"];
-    const response=await fetch("{{ url_for('parse_voice_event') }}",{
-      method:"POST",credentials:"same-origin",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({transcript:phrase,recipients:getRecipientChoices(),agendas})
+
+  function localFallback(phrase) {
+    let remaining = String(phrase || "").trim();
+    const original = remaining;
+    const choices = getRecipientChoices();
+    const recipientIds = [];
+
+    // Reconnaître uniquement les destinataires explicitement prononcés.
+    choices.forEach(choice => {
+      const name = choice.name.trim();
+      if (!name || /^(mon agenda|mon agenda administrateur|agenda administratrice)$/i.test(name)) return;
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      if (new RegExp("(^|[^\\p{L}])" + escaped + "([^\\p{L}]|$)", "iu").test(original)) {
+        recipientIds.push(choice.id);
+      }
     });
-    const data=await response.json();
-    if(!response.ok) throw new Error(data.error||"Impossible de comprendre la dictée.");
-    const allowed=getRecipientChoices();
-    const allowedIds=new Set(allowed.map(x=>x.id));
-    // Les destinataires ne sont jamais cochés automatiquement par la dictée.
-    // La date et l'heure sont transférées même si aucun destinataire n'est reconnu.
-    parsedRecipients=[];
-    return {title:data.title||"",date:data.date||"",time:data.time||"",comment:data.comment||"",agenda:data.agenda==="pro"?"pro":"perso"};
-  }
-  function showPreview(data){
-    $("voice-title").value=data.title;
-    $("voice-date").value=data.date;
-    $("voice-time").value=data.time;
-    $("voice-comment").value=data.comment;
 
-    // Reporter aussi la date et l'heure reconnues dans les champs du formulaire manuel.
-    // La transcription/commentaire reste dans son champ actuel et les destinataires
-    // restent décochés par défaut.
-    const eventDateField = $("date");
-    const eventTimeField = $("heure");
-    if (eventDateField && data.date) eventDateField.value = data.date;
-    if (eventTimeField && data.time) eventTimeField.value = data.time;
+    remaining = remaining.replace(/\bdans\s+l['’]agenda\s+(?:de|du|des)\s+[^,:;.]+[:,]?\s*/i, " ");
+    remaining = remaining.replace(/\b(?:agenda|calendrier)\s+(?:de|du|des)\s+[^,:;.]+[:,]?\s*/i, " ");
+    remaining = remaining.replace(/\b(?:pour|à destination de)\s+[^,:;.]+[:,]?\s*/i, " ");
 
-    $("voice-type-agenda").value=data.agenda;
-    const parsedIds=new Set(parsedRecipients.map(c=>c.id));
-    document.querySelectorAll('input[name="voice_destinataire_ids"]').forEach(input=>{input.checked=parsedIds.has(input.value);});
-    status.textContent="Transcription intégrée. Vérifiez ou corrigez les informations avant de confirmer.";
+    let date = "";
+    let dateMatch = remaining.match(/\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/);
+    const months = {
+      janvier:1, février:2, fevrier:2, mars:3, avril:4, mai:5, juin:6,
+      juillet:7, août:8, aout:8, septembre:9, octobre:10, novembre:11, décembre:12, decembre:12
+    };
+    if (dateMatch) {
+      let day = Number(dateMatch[1]), month = Number(dateMatch[2]);
+      let year = dateMatch[3] ? Number(dateMatch[3]) : new Date().getFullYear();
+      if (year < 100) year += 2000;
+      if (!dateMatch[3]) {
+        const candidate = new Date(year, month - 1, day);
+        const today = new Date(); today.setHours(0,0,0,0);
+        if (candidate < today) year++;
+      }
+      const candidate = new Date(year, month - 1, day);
+      if (candidate.getFullYear() === year && candidate.getMonth() === month - 1 && candidate.getDate() === day) {
+        date = year + "-" + String(month).padStart(2,"0") + "-" + String(day).padStart(2,"0");
+      }
+      remaining = remaining.replace(dateMatch[0], " ");
+    } else {
+      dateMatch = remaining.match(/\b(\d{1,2})\s+(janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)(?:\s+(\d{4}))?\b/i);
+      if (dateMatch) {
+        const day = Number(dateMatch[1]), month = months[dateMatch[2].toLocaleLowerCase("fr-FR")];
+        let year = dateMatch[3] ? Number(dateMatch[3]) : new Date().getFullYear();
+        if (!dateMatch[3]) {
+          const candidate = new Date(year, month - 1, day);
+          const today = new Date(); today.setHours(0,0,0,0);
+          if (candidate < today) year++;
+        }
+        const candidate = new Date(year, month - 1, day);
+        if (candidate.getFullYear() === year && candidate.getMonth() === month - 1 && candidate.getDate() === day) {
+          date = year + "-" + String(month).padStart(2,"0") + "-" + String(day).padStart(2,"0");
+        }
+        remaining = remaining.replace(dateMatch[0], " ");
+      }
+    }
+
+    let time = "";
+    let timeMatch = remaining.match(/\b([01]?\d|2[0-3])\s*(?:h(?:eures?)?|:)\s*([0-5]\d)?\b/i);
+    if (!timeMatch) timeMatch = remaining.match(/\b([01]?\d|2[0-3])\s+heures?\b/i);
+    if (timeMatch) {
+      time = String(Number(timeMatch[1])).padStart(2,"0") + ":" + String(Number(timeMatch[2] || 0)).padStart(2,"0");
+      remaining = remaining.replace(timeMatch[0], " ");
+    }
+
+    const agenda = /\b(?:agenda\s+)?pro(?:fessionnel)?\b/i.test(original) ? "pro" : "perso";
+    const commentMarker = remaining.match(/\b(?:commentaire|commentaires|note|ne pas oublier)\s*[:,-]?\s*/i);
+    let titleSource = commentMarker
+      ? remaining.slice(0, commentMarker.index)
+      : remaining.split(/[,;]+/).map(part => part.trim()).filter(Boolean)[0] || remaining;
+
+    titleSource = titleSource
+      .replace(/\b(?:rendez-vous|rdv|événement|evenement)\b/gi, " ")
+      .replace(/\b(?:le|pour|à|a)\b/gi, " ")
+      .replace(/[,:;.!?]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    let title = titleSource;
+    if (!title) {
+      const words = remaining.split(/\s+/).filter(Boolean);
+      title = words.slice(0, 3).join(" ");
+    }
+    title = title ? title.charAt(0).toLocaleUpperCase("fr-FR") + title.slice(1) : "";
+
+    return {title, date, time, comment: original, agenda, recipient_ids: [...new Set(recipientIds)]};
   }
-  button.addEventListener("click",async()=>{if(recorder)return;if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="Le microphone nécessite un navigateur récent et une connexion HTTPS.";return;}
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];let type=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":"audio/webm";recorder=new MediaRecorder(stream,{mimeType:type});recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};recorder.onstop=async()=>{let blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;stopButton.hidden=true;button.disabled=true;status.textContent="Transcription en cours…";try{let fd=new FormData();fd.append("audio",blob,"dictee.webm");let r=await fetch("{{ url_for('transcribe_voice_event') }}",{method:"POST",body:fd,credentials:"same-origin"});let data=await r.json();if(!r.ok)throw new Error(data.error||"Transcription impossible.");let phrase=(data.transcript||"").trim();if(!phrase)throw new Error("Aucune parole reconnue.");transcript.textContent="Vous avez dit : "+phrase;$("voice-comment").value=phrase;status.textContent="Transcription intégrée au formulaire vocal. Vérifiez les informations.";try{const parsed=await extract(phrase);showPreview(parsed);}catch(parseError){parsedRecipients=[];const agenda=$("voice-type-agenda");$("voice-submit-agenda").value=agenda?.value||"perso";status.textContent="Transcription intégrée. Complétez ou corrigez le titre, la date et l'heure, puis cochez les destinataires avant l'ajout.";}}catch(e){status.textContent=e.message||"Erreur de transcription.";}finally{button.disabled=false;chunks=[];}};recorder.start();button.disabled=true;stopButton.hidden=false;status.textContent="Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
-    }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;recorder=null;button.disabled=false;status.textContent=e.name==="NotAllowedError"?"Autorisez l'accès au microphone.":"Impossible d'activer le microphone.";}});
-  stopButton.addEventListener("click",()=>{if(recorder?.state==="recording"){status.textContent="Arrêt de l'enregistrement…";recorder.stop();}});
-  $("voice-cancel").addEventListener("click",()=>{$("voice-title").value="";$("voice-date").value="";$("voice-time").value="";$("voice-comment").value="";transcript.textContent="";parsedRecipients=[];status.textContent="Les champs du formulaire vocal ont été vidés. Vous pouvez recommencer la dictée.";});
-  $("voice-confirm").addEventListener("click",()=>{let title=$("voice-title").value.trim(),date=$("voice-date").value,recipients=[...document.querySelectorAll('input[name="voice_destinataire_ids"]:checked')].map(i=>i.value);if(!title||!date){status.textContent="Complétez au minimum le titre et la date dans le récapitulatif.";return;}if(!recipients.length){status.textContent="Aucun destinataire sélectionné. Vérifiez le formulaire manuel.";return;}
-    $("voice-submit-title").value=title;$("voice-submit-date").value=date;$("voice-submit-time").value=$("voice-time").value;$("voice-submit-comment").value=$("voice-comment").value;const selectedAgenda=$("voice-type-agenda");$("voice-submit-agenda").value=selectedAgenda?.value||"perso";let form=$("voice-submit-form");form.querySelectorAll('input[name="destinataire_ids"]').forEach(x=>x.remove());recipients.forEach(id=>{let i=document.createElement("input");i.type="hidden";i.name="destinataire_ids";i.value=id;form.appendChild(i);});form.submit();});
+
+  function syncManualForm(data) {
+    // Reporter les informations dans le véritable formulaire manuel.
+    if ($("titre") && data.title) $("titre").value = data.title;
+    if ($("date") && data.date) $("date").value = data.date;
+    if ($("heure") && data.time) $("heure").value = data.time;
+    // La transcription intégrale reste dans le champ Commentaires.
+    if ($("description")) $("description").value = data.transcript || data.comment || "";
+
+    if ($("type_agenda") && data.agenda) {
+      const optionExists = [...$("type_agenda").options].some(o => o.value === data.agenda);
+      if (optionExists) $("type_agenda").value = data.agenda;
+    }
+
+    const ids = Array.isArray(data.recipient_ids) ? data.recipient_ids.map(String) : [];
+    if (ids.length) {
+      document.querySelectorAll('input[name="destinataire_ids"]').forEach(input => {
+        input.checked = ids.includes(String(input.value));
+      });
+      document.querySelectorAll('input[name="voice_destinataire_ids"]').forEach(input => {
+        input.checked = ids.includes(String(input.value));
+      });
+    }
+  }
+
+  async function extract(phrase) {
+    const fallback = localFallback(phrase);
+    const agendaSelect = $("voice-type-agenda");
+    const agendas = agendaSelect ? [...agendaSelect.options].map(x => x.value) : ["perso"];
+
+    try {
+      const response = await fetch("{{ url_for('parse_voice_event') }}", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({transcript: phrase, recipients: getRecipientChoices(), agendas})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Impossible de comprendre la dictée.");
+
+      const allowedIds = new Set(getRecipientChoices().map(x => String(x.id)));
+      parsedRecipients = (Array.isArray(data.recipient_ids) ? data.recipient_ids : [])
+        .map(String).filter(id => allowedIds.has(id));
+
+      return {
+        title: data.title || fallback.title || "",
+        date: data.date || fallback.date || "",
+        time: data.time || fallback.time || "",
+        // On conserve volontairement toute la phrase dictée dans Commentaires.
+        comment: phrase,
+        transcript: phrase,
+        agenda: data.agenda === "pro" && agendas.includes("pro") ? "pro" : (data.agenda || fallback.agenda || "perso"),
+        recipient_ids: parsedRecipients.length ? parsedRecipients : fallback.recipient_ids
+      };
+    } catch (error) {
+      parsedRecipients = fallback.recipient_ids || [];
+      return {...fallback, transcript: phrase, recipient_ids: parsedRecipients};
+    }
+  }
+
+  function showPreview(data) {
+    $("voice-title").value = data.title || "";
+    $("voice-date").value = data.date || "";
+    $("voice-time").value = data.time || "";
+    $("voice-comment").value = data.transcript || data.comment || "";
+    if ($("voice-type-agenda")) $("voice-type-agenda").value = data.agenda || "perso";
+
+    parsedRecipients = Array.isArray(data.recipient_ids) ? data.recipient_ids.map(String) : [];
+    syncManualForm(data);
+    status.textContent = "Dictée reportée dans le formulaire manuel. Vérifiez le titre, la date, l'heure et les destinataires avant l'ajout.";
+  }
+
+  button.addEventListener("click", async () => {
+    if (recorder) return;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      status.textContent = "Le microphone nécessite un navigateur récent et une connexion HTTPS.";
+      return;
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      chunks = [];
+      const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+      recorder = new MediaRecorder(stream, {mimeType: type});
+      recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+      recorder.onstop = async () => {
+        const blob = new Blob(chunks, {type: recorder.mimeType || "audio/webm"});
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        recorder = null;
+        stopButton.hidden = true;
+        button.disabled = true;
+        status.textContent = "Transcription en cours…";
+        try {
+          const fd = new FormData();
+          fd.append("audio", blob, "dictee.webm");
+          const response = await fetch("{{ url_for('transcribe_voice_event') }}", {
+            method: "POST", body: fd, credentials: "same-origin"
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || "Transcription impossible.");
+          const phrase = (result.transcript || "").trim();
+          if (!phrase) throw new Error("Aucune parole reconnue.");
+
+          transcript.textContent = "Vous avez dit : " + phrase;
+          const parsed = await extract(phrase);
+          showPreview(parsed);
+        } catch (error) {
+          status.textContent = error.message || "Erreur de transcription.";
+        } finally {
+          button.disabled = false;
+          chunks = [];
+        }
+      };
+      recorder.start();
+      button.disabled = true;
+      stopButton.hidden = false;
+      status.textContent = "Je vous écoute… Appuyez sur ARRÊTER lorsque vous avez terminé.";
+    } catch (error) {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null;
+      recorder = null;
+      button.disabled = false;
+      status.textContent = error.name === "NotAllowedError" ? "Autorisez l'accès au microphone." : "Impossible d'activer le microphone.";
+    }
+  });
+
+  stopButton.addEventListener("click", () => {
+    if (recorder?.state === "recording") {
+      status.textContent = "Arrêt de l'enregistrement…";
+      recorder.stop();
+    }
+  });
+
+  $("voice-cancel").addEventListener("click", () => {
+    $("voice-title").value = "";
+    $("voice-date").value = "";
+    $("voice-time").value = "";
+    $("voice-comment").value = "";
+    transcript.textContent = "";
+    parsedRecipients = [];
+    status.textContent = "Le récapitulatif vocal a été vidé. Les champs du formulaire manuel ne sont pas modifiés.";
+  });
+
+  $("voice-confirm").addEventListener("click", () => {
+    const manualForm = document.querySelector('.calendar-card > form:not(#voice-submit-form)');
+    if (!manualForm) {
+      status.textContent = "Le formulaire manuel est introuvable.";
+      return;
+    }
+    if (!$("titre").value.trim()) {
+      status.textContent = "Complétez le titre dans le formulaire manuel.";
+      $("titre").focus();
+      return;
+    }
+    if (!$("date").value) {
+      status.textContent = "Complétez la date dans le formulaire manuel.";
+      $("date").focus();
+      return;
+    }
+    if (!document.querySelector('input[name="destinataire_ids"]:checked')) {
+      status.textContent = "Cochez au moins un destinataire dans le formulaire manuel.";
+      return;
+    }
+    if (typeof manualForm.requestSubmit === "function") manualForm.requestSubmit();
+    else manualForm.submit();
+  });
 });
 </script>
 {% endblock %}
