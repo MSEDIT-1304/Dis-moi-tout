@@ -3647,12 +3647,18 @@ def liste_courses():
                 JOIN shopping_list_recipients r ON r.list_id=l.id
                 WHERE l.id=? AND l.famille_id=? AND r.membre_id=? AND r.validated=0
             """, (list_id, family_id, member_id)).fetchone()
-            item = request.form.get("item_text", "").strip()
-            if row and item:
-                conn.execute("""
-                    INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
-                    VALUES (?,?,'membre',?)
-                """, (list_id, item[:250], member_id))
+            raw_items = request.form.get("item_text", "").strip()
+            items_to_add = [
+                item.strip()[:250]
+                for item in raw_items.splitlines()
+                if item.strip()
+            ]
+            if row and items_to_add:
+                for item in items_to_add:
+                    conn.execute("""
+                        INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
+                        VALUES (?,?,'membre',?)
+                    """, (list_id, item, member_id))
                 conn.commit()
             conn.close()
             return redirect(url_for("liste_courses", liste_id=list_id))
