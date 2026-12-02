@@ -4910,3 +4910,29 @@ html body.navigation-menu-open {
     }
 }
 
+
+
+/* ======================================================
+   MENU LATERAL — HAUTEUR AJUSTÉE AU CONTENU
+   Modification limitée à la hauteur du panneau.
+   ====================================================== */
+html body nav.navigation.navigation-drawer {
+    top: 16px !important;
+    bottom: auto !important;
+    height: auto !important;
+    max-height: calc(100dvh - 32px) !important;
+    padding-bottom: 16px !important;
+    border-radius: 0 0 14px 0 !important;
+    overflow-y: auto !important;
+}
+
+@media (max-width: 600px) {
+    html body nav.navigation.navigation-drawer {
+        top: 10px !important;
+        bottom: auto !important;
+        height: auto !important;
+        max-height: calc(100dvh - 20px) !important;
+        padding-bottom: 14px !important;
+        border-radius: 0 0 14px 0 !important;
+    }
+}
