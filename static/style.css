@@ -4732,3 +4732,181 @@ html body .navigation-menu-close {
     color: #8B2457 !important;
     font-family: inherit !important;
 }
+
+/* ======================================================
+   MENU LATERAL — PANNEAU ROSE / TEXTE BORDEAUX
+   Remplace l'ancienne navigation horizontale sans toucher
+   aux autres éléments de mise en page.
+   ====================================================== */
+html body .site-header {
+    position: relative !important;
+}
+
+html body #navigation-menu-toggle {
+    position: absolute !important;
+    left: 25px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 5 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 40px !important;
+    min-width: 44px !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1px solid #E8B9CC !important;
+    border-radius: 12px !important;
+    background: #F8E7EF !important;
+    color: #8B2457 !important;
+    font-family: inherit !important;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+}
+
+html body #navigation-menu-toggle:hover {
+    background: #F2D5E2 !important;
+    color: #8B2457 !important;
+}
+
+html body #navigation-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9998 !important;
+    background: rgba(35, 25, 31, 0.32) !important;
+}
+
+html body #navigation-backdrop[hidden] {
+    display: none !important;
+}
+
+html body nav.navigation.navigation-drawer {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    z-index: 9999 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    width: min(290px, 86vw) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 16px 14px 24px !important;
+    overflow-y: auto !important;
+    background: #F8E7EF !important;
+    box-shadow: 5px 0 24px rgba(50, 20, 35, 0.18) !important;
+    transform: translateX(-105%) !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: transform 0.25s ease, visibility 0.25s ease !important;
+}
+
+html body nav.navigation.navigation-drawer.is-open {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+}
+
+html body .navigation-drawer-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    margin: 0 0 12px !important;
+    padding: 0 2px 10px !important;
+    border-bottom: 1px solid rgba(139, 36, 87, 0.18) !important;
+    color: #8B2457 !important;
+}
+
+html body .navigation-drawer-handle {
+    color: #8B2457 !important;
+    font-family: inherit !important;
+    font-size: 21px !important;
+    line-height: 1 !important;
+}
+
+html body #navigation-menu-close {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: transparent !important;
+    color: #8B2457 !important;
+    font-family: inherit !important;
+    font-size: 30px !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+}
+
+html body #navigation-menu-close:hover {
+    background: rgba(139, 36, 87, 0.10) !important;
+    color: #8B2457 !important;
+}
+
+html body nav.navigation.navigation-drawer > a {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: #8B2457 !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    font-weight: inherit !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    white-space: normal !important;
+    box-shadow: none !important;
+}
+
+html body nav.navigation.navigation-drawer > a:hover,
+html body nav.navigation.navigation-drawer > a.active {
+    background: rgba(139, 36, 87, 0.12) !important;
+    color: #8B2457 !important;
+}
+
+html body.navigation-menu-open {
+    overflow: hidden !important;
+}
+
+@media (max-width: 600px) {
+    html body #navigation-menu-toggle {
+        left: 12px !important;
+        width: 40px !important;
+        height: 38px !important;
+        min-width: 40px !important;
+        min-height: 38px !important;
+    }
+
+    html body nav.navigation.navigation-drawer {
+        width: min(280px, 86vw) !important;
+        padding: 13px 12px 20px !important;
+    }
+}
+
