@@ -30,6 +30,9 @@
 <body>
 
     <header class="site-header">
+        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions"] %}
+            <button type="button" id="navigation-menu-toggle" class="navigation-menu-toggle" aria-label="Ouvrir le menu" aria-controls="main-navigation" aria-expanded="false">☰</button>
+        {% endif %}
         <div class="logo">
             <img src="{{ url_for('static', filename='images/logo.png') }}"
                  alt="Logo Dis-moi tout">
@@ -39,7 +42,12 @@
     </header>
 
     {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions"] %}
-        <nav class="navigation" aria-label="Navigation principale">
+        <div id="navigation-backdrop" class="navigation-backdrop" hidden></div>
+        <nav id="main-navigation" class="navigation navigation-drawer" aria-label="Navigation principale" aria-hidden="true" inert>
+            <div class="navigation-drawer-header">
+                <span class="navigation-drawer-handle" aria-hidden="true">☰</span>
+                <button type="button" id="navigation-menu-close" class="navigation-menu-close" aria-label="Fermer le menu">×</button>
+            </div>
             <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
             <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
             {% if session.get("admin_logged") %}
@@ -98,6 +106,40 @@
 </footer>
 
 <script src="{{ url_for('static', filename='script.js') }}"></script>
+<script>
+(function () {
+    const toggle = document.getElementById("navigation-menu-toggle");
+    const close = document.getElementById("navigation-menu-close");
+    const drawer = document.getElementById("main-navigation");
+    const backdrop = document.getElementById("navigation-backdrop");
+    if (!toggle || !close || !drawer || !backdrop) return;
+    function openMenu() {
+        drawer.classList.add("is-open");
+        backdrop.hidden = false;
+        drawer.setAttribute("aria-hidden", "false");
+        drawer.removeAttribute("inert");
+        toggle.setAttribute("aria-expanded", "true");
+        document.body.classList.add("navigation-menu-open");
+        close.focus();
+    }
+    function closeMenu() {
+        drawer.classList.remove("is-open");
+        backdrop.hidden = true;
+        drawer.setAttribute("aria-hidden", "true");
+        drawer.setAttribute("inert", "");
+        toggle.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("navigation-menu-open");
+        toggle.focus();
+    }
+    toggle.addEventListener("click", openMenu);
+    close.addEventListener("click", closeMenu);
+    backdrop.addEventListener("click", closeMenu);
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && drawer.classList.contains("is-open")) closeMenu();
+    });
+})();
+</script>
+
 {% if session.get("logged") %}
 <script>
 (function () {
