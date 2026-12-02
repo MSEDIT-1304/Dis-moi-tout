@@ -31,9 +31,6 @@
 
     <header class="site-header">
         {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
-            <button type="button" id="navigation-menu-toggle" class="navigation-menu-toggle" aria-label="Ouvrir le menu" aria-controls="main-navigation" aria-expanded="false">☰</button>
-        {% endif %}
-        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
             <nav class="header-navigation header-navigation-left" aria-label="Navigation principale gauche">
                 <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
                 <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
@@ -58,26 +55,6 @@
             </nav>
         {% endif %}
     </header>
-
-    {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
-        <div id="navigation-backdrop" class="navigation-backdrop" hidden></div>
-        <nav id="main-navigation" class="navigation navigation-drawer" aria-label="Navigation principale" aria-hidden="true" inert>
-            <div class="navigation-drawer-header">
-                <span class="navigation-drawer-handle" aria-hidden="true">☰</span>
-                <button type="button" id="navigation-menu-close" class="navigation-menu-close" aria-label="Fermer le menu">×</button>
-            </div>
-            <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
-            <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
-            {% if session.get("admin_logged") %}
-                <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
-                <a href="{{ url_for('gestion_comptes') }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro'] else '' }}">Gestion des comptes</a>
-            {% endif %}
-            <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span id="task-unread-badge" class="task-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
-            <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span id="message-unread-badge" class="message-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
-            <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses{% if not session.get("admin_logged") and pending_count|default(0) > 0 %} <span style="display:inline-block;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;">{{ pending_count }}</span>{% endif %}</a>
-            <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
-        </nav>
-    {% endif %}
 
     {% if session.get("logged") %}
         <section id="push-notification-banner" role="region" aria-label="Notifications"
@@ -125,39 +102,7 @@
 </footer>
 
 <script src="{{ url_for('static', filename='script.js') }}"></script>
-<script>
-(function () {
-    const toggle = document.getElementById("navigation-menu-toggle");
-    const close = document.getElementById("navigation-menu-close");
-    const drawer = document.getElementById("main-navigation");
-    const backdrop = document.getElementById("navigation-backdrop");
-    if (!toggle || !close || !drawer || !backdrop) return;
-    function openMenu() {
-        drawer.classList.add("is-open");
-        backdrop.hidden = false;
-        drawer.setAttribute("aria-hidden", "false");
-        drawer.removeAttribute("inert");
-        toggle.setAttribute("aria-expanded", "true");
-        document.body.classList.add("navigation-menu-open");
-        close.focus();
-    }
-    function closeMenu() {
-        drawer.classList.remove("is-open");
-        backdrop.hidden = true;
-        drawer.setAttribute("aria-hidden", "true");
-        drawer.setAttribute("inert", "");
-        toggle.setAttribute("aria-expanded", "false");
-        document.body.classList.remove("navigation-menu-open");
-        toggle.focus();
-    }
-    toggle.addEventListener("click", openMenu);
-    close.addEventListener("click", closeMenu);
-    backdrop.addEventListener("click", closeMenu);
-    document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && drawer.classList.contains("is-open")) closeMenu();
-    });
-})();
-</script>
+
 
 {% if session.get("logged") %}
 <script>
