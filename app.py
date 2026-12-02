@@ -1722,6 +1722,36 @@ def init_database():
         ON gestion_comptes_mouvements(admin_id, date_operation)
     """)
 
+    # Extension de la gestion des comptes : espaces personnel / professionnel,
+    # catégories personnalisables et répétitions. Les anciennes lignes restent personnelles.
+    colonnes_mouvements = {
+        row[1] for row in cursor.execute("PRAGMA table_info(gestion_comptes_mouvements)").fetchall()
+    }
+    if "espace" not in colonnes_mouvements:
+        cursor.execute("ALTER TABLE gestion_comptes_mouvements ADD COLUMN espace TEXT NOT NULL DEFAULT 'perso'")
+    if "frequence" not in colonnes_mouvements:
+        cursor.execute("ALTER TABLE gestion_comptes_mouvements ADD COLUMN frequence TEXT NOT NULL DEFAULT ''")
+    if "prochaine_occurrence" not in colonnes_mouvements:
+        cursor.execute("ALTER TABLE gestion_comptes_mouvements ADD COLUMN prochaine_occurrence TEXT")
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_gestion_comptes_espace_date
+        ON gestion_comptes_mouvements(admin_id, espace, date_operation)
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS gestion_comptes_categories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER NOT NULL,
+            espace TEXT NOT NULL CHECK(espace IN ('perso', 'pro')),
+            nom TEXT NOT NULL,
+            couleur TEXT NOT NULL DEFAULT '#A52D68',
+            UNIQUE(admin_id, espace, nom)
+        )
+    """)
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_gestion_categories_admin_espace
+        ON gestion_comptes_categories(admin_id, espace)
+    """)
+
     conn.commit()
     conn.close()
 
@@ -7451,83 +7481,212 @@ def apple_import():
 
 @app.route("/gestion-comptes", methods=["GET", "POST"])
 def gestion_comptes():
+    return gestion_comptes_espace("perso")
+
+
+@app.route("/gestion-comptes/pro", methods=["GET", "POST"])
+def gestion_comptes_pro():
+    return gestion_comptes_espace("pro")
+
+
+def _date_recurrence_suivante(date_source, frequence):
+    """Calcule une échéance récurrente sans dépendance supplémentaire."""
+    d = datetime.strptime(date_source, "%Y-%m-%d").date()
+    mois_a_ajouter = {"mensuel": 1, "trimestriel": 3, "six_mois": 6, "annuel": 12}.get(frequence)
+    if not mois_a_ajouter:
+        return None
+    total = d.year * 12 + (d.month - 1) + mois_a_ajouter
+    annee, mois_zero = divmod(total, 12)
+    mois = mois_zero + 1
+    jour = min(d.day, pycal.monthrange(annee, mois)[1])
+    return date(annee, mois, jour).isoformat()
+
+
+def gestion_comptes_espace(espace):
     if not admin_required():
         return redirect(url_for("home"))
 
     admin_id = session.get("admin_id")
+    endpoint = "gestion_comptes_pro" if espace == "pro" else "gestion_comptes"
     conn = get_connection()
 
+    # Créer les catégories de départ une seule fois pour chaque espace.
+    categories_defaut = (
+        [("Alimentation", "#D9822B"), ("Logement", "#6B8E23"), ("Transport", "#3977A8"),
+         ("Santé", "#C65370"), ("Loisirs", "#8B5CB5"), ("Factures", "#557C9B"),
+         ("Abonnements", "#B06A91"), ("Salaires / revenus", "#39845D"), ("Autre", "#8A7890")]
+        if espace == "perso" else
+        [("Ventes / chiffre d'affaires", "#39845D"), ("Prestations", "#3977A8"),
+         ("Fournitures", "#D9822B"), ("Déplacements", "#6B8E23"), ("Loyer professionnel", "#8B5CB5"),
+         ("Téléphone / Internet", "#557C9B"), ("Assurances", "#C65370"), ("Cotisations / impôts", "#B06A91"),
+         ("Matériel", "#8A7890"), ("Autre", "#777777")]
+    )
+    for nom, couleur in categories_defaut:
+        conn.execute("""
+            INSERT OR IGNORE INTO gestion_comptes_categories (admin_id, espace, nom, couleur)
+            VALUES (?, ?, ?, ?)
+        """, (admin_id, espace, nom, couleur))
+    conn.commit()
+
     if request.method == "POST":
+        action = request.form.get("action", "mouvement")
+        if action == "ajouter_categorie":
+            nom = request.form.get("nom_categorie", "").strip()[:60]
+            couleur = request.form.get("couleur_categorie", "#A52D68").strip()
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur):
+                couleur = "#A52D68"
+            if nom:
+                try:
+                    conn.execute("""
+                        INSERT INTO gestion_comptes_categories (admin_id, espace, nom, couleur)
+                        VALUES (?, ?, ?, ?)
+                    """, (admin_id, espace, nom, couleur))
+                    conn.commit()
+                    flash("Catégorie ajoutée.", "success")
+                except sqlite3.IntegrityError:
+                    flash("Cette catégorie existe déjà dans cet espace.", "error")
+            else:
+                flash("Saisissez un nom de catégorie.", "error")
+            conn.close()
+            return redirect(url_for(endpoint, mois=request.args.get("mois", datetime.now().strftime("%Y-%m"))))
+
+        if action == "modifier_categorie":
+            categorie_id = request.form.get("categorie_id", type=int)
+            nom = request.form.get("nom_categorie", "").strip()[:60]
+            couleur = request.form.get("couleur_categorie", "#A52D68").strip()
+            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", couleur):
+                couleur = "#A52D68"
+            if categorie_id and nom:
+                ancienne = conn.execute("""SELECT nom FROM gestion_comptes_categories
+                    WHERE id = ? AND admin_id = ? AND espace = ?""", (categorie_id, admin_id, espace)).fetchone()
+                if ancienne:
+                    ancien_nom = ancienne["nom"]
+                    try:
+                        conn.execute("""
+                            UPDATE gestion_comptes_categories SET nom = ?, couleur = ?
+                            WHERE id = ? AND admin_id = ? AND espace = ?
+                        """, (nom, couleur, categorie_id, admin_id, espace))
+                        if ancien_nom != nom:
+                            conn.execute("""UPDATE gestion_comptes_mouvements SET categorie = ?
+                                WHERE admin_id = ? AND espace = ? AND categorie = ?""",
+                                (nom, admin_id, espace, ancien_nom))
+                        conn.commit()
+                        flash("Catégorie mise à jour.", "success")
+                    except sqlite3.IntegrityError:
+                        conn.rollback()
+                        flash("Une catégorie porte déjà ce nom.", "error")
+            conn.close()
+            return redirect(url_for(endpoint, mois=request.args.get("mois", datetime.now().strftime("%Y-%m"))))
+
         type_mouvement = request.form.get("type_mouvement", "").strip().lower()
         libelle = request.form.get("libelle", "").strip()
         categorie = request.form.get("categorie", "").strip()
         date_operation = request.form.get("date_operation", "").strip()
         notes = request.form.get("notes", "").strip()
+        frequence = request.form.get("frequence", "").strip()
         montant_brut = request.form.get("montant", "").strip().replace(" ", "").replace(",", ".")
         try:
             montant = float(montant_brut)
         except (TypeError, ValueError):
             montant = 0
-
         try:
             datetime.strptime(date_operation, "%Y-%m-%d")
             date_valide = True
         except (TypeError, ValueError):
             date_valide = False
 
-        if type_mouvement not in ("recette", "depense") or not libelle or montant <= 0 or not date_valide:
+        categorie_valide = not categorie or conn.execute("""
+            SELECT 1 FROM gestion_comptes_categories
+            WHERE admin_id = ? AND espace = ? AND nom = ?
+        """, (admin_id, espace, categorie)).fetchone() is not None
+        if (type_mouvement not in ("recette", "depense") or not libelle or montant <= 0
+                or not date_valide or not categorie_valide
+                or frequence not in ("", "mensuel", "trimestriel", "six_mois", "annuel")):
             conn.close()
-            flash("Vérifiez le type, le libellé, le montant et la date.", "error")
-            return redirect(url_for("gestion_comptes"))
+            flash("Vérifiez le type, le libellé, la catégorie, le montant et la date.", "error")
+            return redirect(url_for(endpoint))
 
+        prochaine = _date_recurrence_suivante(date_operation, frequence) if frequence else None
         conn.execute("""
             INSERT INTO gestion_comptes_mouvements
-                (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes))
+                (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes,
+                 espace, frequence, prochaine_occurrence)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (admin_id, type_mouvement, libelle, categorie, montant, date_operation,
+              notes, espace, frequence, prochaine))
         conn.commit()
         conn.close()
         flash("Mouvement enregistré.", "success")
-        return redirect(url_for("gestion_comptes"))
+        return redirect(url_for(endpoint))
+
+    # Génération à l'ouverture des échéances récurrentes arrivées à terme.
+    # Chaque occurrence est créée une seule fois et conserve la règle de répétition.
+    aujourd_hui = datetime.now(ZoneInfo("Europe/Paris")).date().isoformat()
+    recurrentes = conn.execute("""
+        SELECT id, type_mouvement, libelle, categorie, montant, notes, frequence, prochaine_occurrence
+        FROM gestion_comptes_mouvements
+        WHERE admin_id = ? AND espace = ? AND frequence <> ''
+          AND prochaine_occurrence IS NOT NULL AND prochaine_occurrence <= ?
+        ORDER BY id
+    """, (admin_id, espace, aujourd_hui)).fetchall()
+    for mouvement in recurrentes:
+        prochaine = mouvement["prochaine_occurrence"]
+        for _ in range(120):
+            if not prochaine or prochaine > aujourd_hui:
+                break
+            suivante = _date_recurrence_suivante(prochaine, mouvement["frequence"])
+            conn.execute("""
+                INSERT INTO gestion_comptes_mouvements
+                    (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes,
+                     espace, frequence, prochaine_occurrence)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+            """, (admin_id, mouvement["type_mouvement"], mouvement["libelle"],
+                  mouvement["categorie"], mouvement["montant"], prochaine,
+                  mouvement["notes"], espace, mouvement["frequence"]))
+            prochaine = suivante
+        conn.execute("UPDATE gestion_comptes_mouvements SET prochaine_occurrence = ? WHERE id = ? AND admin_id = ? AND espace = ?",
+                     (prochaine, mouvement["id"], admin_id, espace))
+    conn.commit()
 
     mois = request.args.get("mois", datetime.now().strftime("%Y-%m"))
     try:
         datetime.strptime(mois, "%Y-%m")
     except ValueError:
         mois = datetime.now().strftime("%Y-%m")
-
     debut = mois + "-01"
     annee, numero_mois = map(int, mois.split("-"))
     dernier_jour = pycal.monthrange(annee, numero_mois)[1]
     fin = f"{mois}-{dernier_jour:02d}"
 
     totaux = conn.execute("""
-        SELECT
-            COALESCE(SUM(CASE WHEN type_mouvement = 'recette' THEN montant ELSE 0 END), 0) AS recettes,
-            COALESCE(SUM(CASE WHEN type_mouvement = 'depense' THEN montant ELSE 0 END), 0) AS depenses,
-            COUNT(*) AS nombre
+        SELECT COALESCE(SUM(CASE WHEN type_mouvement = 'recette' THEN montant ELSE 0 END), 0) AS recettes,
+               COALESCE(SUM(CASE WHEN type_mouvement = 'depense' THEN montant ELSE 0 END), 0) AS depenses,
+               COUNT(*) AS nombre
         FROM gestion_comptes_mouvements
-        WHERE admin_id = ? AND date_operation BETWEEN ? AND ?
-    """, (admin_id, debut, fin)).fetchone()
-
+        WHERE admin_id = ? AND espace = ? AND date_operation BETWEEN ? AND ?
+    """, (admin_id, espace, debut, fin)).fetchone()
     mouvements = conn.execute("""
-        SELECT id, type_mouvement, libelle, categorie, montant, date_operation, notes
+        SELECT id, type_mouvement, libelle, categorie, montant, date_operation, notes, frequence
         FROM gestion_comptes_mouvements
-        WHERE admin_id = ? AND date_operation BETWEEN ? AND ?
+        WHERE admin_id = ? AND espace = ? AND date_operation BETWEEN ? AND ?
         ORDER BY date_operation DESC, id DESC
-    """, (admin_id, debut, fin)).fetchall()
+    """, (admin_id, espace, debut, fin)).fetchall()
+    categories = conn.execute("""
+        SELECT id, nom, couleur FROM gestion_comptes_categories
+        WHERE admin_id = ? AND espace = ? ORDER BY nom COLLATE NOCASE
+    """, (admin_id, espace)).fetchall()
     conn.close()
 
+    couleurs_categories = {c["nom"]: c["couleur"] for c in categories}
     recettes = float(totaux["recettes"] or 0)
     depenses = float(totaux["depenses"] or 0)
     return render_template(
-        "gestion_comptes.html",
-        mois=mois,
-        recettes=recettes,
-        depenses=depenses,
-        solde=recettes - depenses,
-        nombre_mouvements=totaux["nombre"],
-        mouvements=mouvements,
+        "gestion_comptes.html", espace=espace, endpoint=endpoint,
+        titre_espace="Professionnel" if espace == "pro" else "Personnel",
+        mois=mois, recettes=recettes, depenses=depenses,
+        solde=recettes - depenses, nombre_mouvements=totaux["nombre"],
+        mouvements=mouvements, categories=categories,
+        couleurs_categories=couleurs_categories,
         date_du_jour=datetime.now().strftime("%Y-%m-%d")
     )
 
