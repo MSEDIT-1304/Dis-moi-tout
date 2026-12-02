@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des comptes — Dis-moi tout{% endblock %}
+
+{% block content %}
+<style>
+.gestion-comptes-page { max-width: 1180px; margin: 0 auto; padding: 8px 16px 36px; color: #71304f; }
+.gestion-comptes-page .gc-header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin: 8px 0 22px; }
+.gestion-comptes-page h1 { margin:0; color:#8B2457; font-size:clamp(25px,3vw,34px); }
+.gestion-comptes-page .gc-subtitle { margin:6px 0 0; color:#79546a; }
+.gestion-comptes-page .gc-month { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.gestion-comptes-page .gc-month input, .gestion-comptes-page input, .gestion-comptes-page select, .gestion-comptes-page textarea { box-sizing:border-box; width:100%; min-height:42px; border:1px solid #d99ab8; border-radius:9px; padding:9px 11px; background:#fff; color:#54213b; font:inherit; }
+.gestion-comptes-page .gc-month input { width:auto; }
+.gestion-comptes-page .gc-button { border:0; border-radius:9px; padding:10px 16px; background:#A52D68; color:#fff; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+.gestion-comptes-page .gc-button:hover { background:#84204f; }
+.gestion-comptes-page .gc-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
+.gestion-comptes-page .gc-card, .gestion-comptes-page .gc-panel { background:#fff8fb; border:1px solid #d99ab8; border-radius:14px; padding:17px; box-shadow:0 2px 8px rgba(100,30,65,.05); }
+.gestion-comptes-page .gc-card span { display:block; font-size:14px; color:#79546a; }
+.gestion-comptes-page .gc-card strong { display:block; margin-top:7px; font-size:clamp(22px,3vw,29px); color:#8B2457; }
+.gestion-comptes-page .gc-card.gc-expense strong { color:#a33d54; }
+.gestion-comptes-page .gc-card.gc-balance strong { color:#71304f; }
+.gestion-comptes-page .gc-columns { display:grid; grid-template-columns:minmax(280px,.8fr) minmax(0,1.5fr); gap:16px; align-items:start; }
+.gestion-comptes-page .gc-panel h2 { margin:0 0 15px; color:#8B2457; font-size:21px; }
+.gestion-comptes-page .gc-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.gestion-comptes-page .gc-field { min-width:0; }
+.gestion-comptes-page .gc-field label { display:block; margin:0 0 5px; font-weight:600; font-size:14px; }
+.gestion-comptes-page .gc-field.gc-full { grid-column:1/-1; }
+.gestion-comptes-page textarea { min-height:76px; resize:vertical; }
+.gestion-comptes-page .gc-submit { margin-top:14px; width:100%; }
+.gestion-comptes-page .gc-table-wrap { overflow-x:auto; }
+.gestion-comptes-page table { width:100%; border-collapse:collapse; font-size:14px; }
+.gestion-comptes-page th, .gestion-comptes-page td { padding:11px 9px; border-bottom:1px solid #efd4e1; text-align:left; vertical-align:top; }
+.gestion-comptes-page th { color:#71304f; background:#f9eaf1; white-space:nowrap; }
+.gestion-comptes-page .gc-kind { display:inline-block; border-radius:20px; padding:3px 9px; font-size:12px; font-weight:700; }
+.gestion-comptes-page .gc-kind.recette { background:#e5f4eb; color:#246b43; }
+.gestion-comptes-page .gc-kind.depense { background:#f9e5ec; color:#963b58; }
+.gestion-comptes-page .gc-positive { color:#246b43; font-weight:700; white-space:nowrap; }
+.gestion-comptes-page .gc-negative { color:#963b58; font-weight:700; white-space:nowrap; }
+.gestion-comptes-page .gc-empty { padding:22px 10px; text-align:center; color:#79546a; }
+@media (max-width:760px) {
+ .gestion-comptes-page { padding-left:10px; padding-right:10px; }
+ .gestion-comptes-page .gc-summary { grid-template-columns:1fr; gap:9px; }
+ .gestion-comptes-page .gc-card { padding:13px 15px; }
+ .gestion-comptes-page .gc-card strong { font-size:23px; }
+ .gestion-comptes-page .gc-columns { grid-template-columns:1fr; }
+ .gestion-comptes-page .gc-header { align-items:flex-start; }
+}
+@media (max-width:430px) { .gestion-comptes-page .gc-form-grid { grid-template-columns:1fr; } .gestion-comptes-page .gc-field.gc-full { grid-column:auto; } }
+</style>
+
+<div class="gestion-comptes-page">
+    <header class="gc-header">
+        <div>
+            <h1>Gestion des comptes</h1>
+            <p class="gc-subtitle">Suivez vos recettes et vos dépenses en toute simplicité.</p>
+        </div>
+        <form class="gc-month" method="GET" action="{{ url_for('gestion_comptes') }}">
+            <label for="gc-mois">Période</label>
+            <input id="gc-mois" type="month" name="mois" value="{{ mois }}">
+            <button class="gc-button" type="submit">Afficher</button>
+        </form>
+    </header>
+
+    <section class="gc-summary" aria-label="Bilan du mois">
+        <article class="gc-card"><span>Recettes du mois</span><strong>{{ '%.2f'|format(recettes)|replace('.', ',') }} €</strong></article>
+        <article class="gc-card gc-expense"><span>Dépenses du mois</span><strong>{{ '%.2f'|format(depenses)|replace('.', ',') }} €</strong></article>
+        <article class="gc-card gc-balance"><span>Solde du mois</span><strong>{{ '%.2f'|format(solde)|replace('.', ',') }} €</strong></article>
+    </section>
+
+    <div class="gc-columns">
+        <section class="gc-panel">
+            <h2>Ajouter un mouvement</h2>
+            <form method="POST" action="{{ url_for('gestion_comptes') }}">
+                <div class="gc-form-grid">
+                    <div class="gc-field">
+                        <label for="gc-type">Type</label>
+                        <select id="gc-type" name="type_mouvement" required>
+                            <option value="depense">Dépense</option>
+                            <option value="recette">Recette</option>
+                        </select>
+                    </div>
+                    <div class="gc-field">
+                        <label for="gc-date">Date</label>
+                        <input id="gc-date" type="date" name="date_operation" value="{{ date_du_jour }}" required>
+                    </div>
+                    <div class="gc-field gc-full">
+                        <label for="gc-libelle">Libellé</label>
+                        <input id="gc-libelle" type="text" name="libelle" maxlength="160" placeholder="Ex. Courses, salaire, facture…" required>
+                    </div>
+                    <div class="gc-field">
+                        <label for="gc-categorie">Catégorie</label>
+                        <select id="gc-categorie" name="categorie">
+                            <option value="">Choisir…</option>
+                            <option>Alimentation</option><option>Logement</option><option>Transport</option>
+                            <option>Santé</option><option>Loisirs</option><option>Factures</option>
+                            <option>Abonnements</option><option>Salaires / revenus</option><option>Autre</option>
+                        </select>
+                    </div>
+                    <div class="gc-field">
+                        <label for="gc-montant">Montant (€)</label>
+                        <input id="gc-montant" type="number" name="montant" min="0.01" step="0.01" placeholder="0,00" required>
+                    </div>
+                    <div class="gc-field gc-full">
+                        <label for="gc-notes">Note (facultatif)</label>
+                        <textarea id="gc-notes" name="notes" maxlength="1000" placeholder="Précisions éventuelles…"></textarea>
+                    </div>
+                </div>
+                <button class="gc-button gc-submit" type="submit">Enregistrer</button>
+            </form>
+        </section>
+
+        <section class="gc-panel">
+            <h2>Historique du mois <small>({{ nombre_mouvements }} mouvement(s))</small></h2>
+            {% if mouvements %}
+            <div class="gc-table-wrap">
+                <table>
+                    <thead><tr><th>Date</th><th>Mouvement</th><th>Catégorie</th><th>Montant</th></tr></thead>
+                    <tbody>
+                    {% for mouvement in mouvements %}
+                        <tr>
+                            <td>{{ mouvement['date_operation'][8:10] }}/{{ mouvement['date_operation'][5:7] }}/{{ mouvement['date_operation'][:4] }}</td>
+                            <td><span class="gc-kind {{ mouvement['type_mouvement'] }}">{{ 'Recette' if mouvement['type_mouvement'] == 'recette' else 'Dépense' }}</span><br><strong>{{ mouvement['libelle'] }}</strong>{% if mouvement['notes'] %}<br><small>{{ mouvement['notes'] }}</small>{% endif %}</td>
+                            <td>{{ mouvement['categorie'] or '—' }}</td>
+                            <td class="{{ 'gc-positive' if mouvement['type_mouvement'] == 'recette' else 'gc-negative' }}">{{ '+' if mouvement['type_mouvement'] == 'recette' else '−' }}{{ '%.2f'|format(mouvement['montant'])|replace('.', ',') }} €</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+                <p class="gc-empty">Aucun mouvement enregistré pour ce mois.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
