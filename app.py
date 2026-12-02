@@ -1523,6 +1523,13 @@ def init_database():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
+    # Suivi de réalisation de la liste attribuée (migration additive).
+    shopping_columns = {row[1] for row in cursor.execute("PRAGMA table_info(shopping_lists)").fetchall()}
+    if "done_by_membre_id" not in shopping_columns:
+        cursor.execute("ALTER TABLE shopping_lists ADD COLUMN done_by_membre_id INTEGER")
+    if "completed_at" not in shopping_columns:
+        cursor.execute("ALTER TABLE shopping_lists ADD COLUMN completed_at TIMESTAMP")
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS shopping_list_recipients (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3696,19 +3703,52 @@ def liste_courses():
             return redirect(url_for("liste_courses", liste_id=list_id))
 
         if action == "done" and not is_admin:
+            # Seul le membre auquel la liste finale a été attribuée peut la déclarer faite.
             allowed = conn.execute("""
-                SELECT r.id
-                FROM shopping_list_recipients r
-                JOIN shopping_lists l ON l.id=r.list_id
-                WHERE r.list_id=? AND l.famille_id=? AND r.membre_id=?
-            """, (list_id, family_id, member_id)).fetchone()
+                SELECT l.id, l.created_by_admin_id, l.assigned_member_id, l.status,
+                       m.pseudo, m.prenom
+                FROM shopping_lists l
+                JOIN shopping_list_recipients r ON r.list_id=l.id
+                JOIN membres m ON m.id=r.membre_id
+                WHERE l.id=? AND l.famille_id=? AND r.membre_id=?
+                  AND l.assigned_member_id=? AND l.status='assigned'
+            """, (list_id, family_id, member_id, member_id)).fetchone()
             if allowed:
+                display_name = (allowed["pseudo"] or "").strip() or (allowed["prenom"] or "").strip()
+                conn.execute("""
+                    UPDATE shopping_lists
+                    SET status='done', done_by_membre_id=?, completed_at=CURRENT_TIMESTAMP,
+                        updated_at=CURRENT_TIMESTAMP
+                    WHERE id=? AND assigned_member_id=? AND status='assigned'
+                """, (member_id, list_id, member_id))
+                # Masquage individuel pour le membre ayant terminé les courses.
                 conn.execute("""
                     INSERT OR IGNORE INTO shopping_list_hidden
                     (list_id, user_type, user_id)
                     VALUES (?, 'membre', ?)
                 """, (list_id, member_id))
+                conversation_id = _shopping_direct_conversation(
+                    conn, family_id, allowed["created_by_admin_id"], member_id
+                )
+                conn.execute("""
+                    INSERT INTO messages (conversation_id,sender_type,sender_id,contenu)
+                    VALUES (?, 'membre', ?, ?)
+                """, (conversation_id, member_id, f"Courses faites par {display_name}."))
+                conn.execute(
+                    "DELETE FROM conversation_hidden WHERE conversation_id=?",
+                    (conversation_id,)
+                )
                 conn.commit()
+                # Réutilise le déclenchement Push existant, sans modifier son mécanisme.
+                try:
+                    send_message_push_notifications(
+                        conn, conversation_id, ("membre", member_id, family_id)
+                    )
+                except Exception:
+                    app.logger.exception(
+                        "LISTE_COURSES_DONE: erreur lors du déclenchement Push existant; list_id=%s",
+                        list_id
+                    )
             conn.close()
             return redirect(url_for("liste_courses"))
 
@@ -3821,7 +3861,9 @@ def liste_courses():
         lists = conn.execute("""
             SELECT l.*,
                    (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id) AS total_recipients,
-                   (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id AND r.validated=1) AS validated_recipients
+                   (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id AND r.validated=1) AS validated_recipients,
+                   (SELECT COALESCE(NULLIF(TRIM(m.pseudo),''), m.prenom)
+                    FROM membres m WHERE m.id=l.done_by_membre_id) AS done_by_label
             FROM shopping_lists l
             WHERE l.famille_id=?
               AND NOT EXISTS (
@@ -3835,7 +3877,9 @@ def liste_courses():
         active_list = conn.execute("""
             SELECT l.*,
                    (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id) AS total_recipients,
-                   (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id AND r.validated=1) AS validated_recipients
+                   (SELECT COUNT(*) FROM shopping_list_recipients r WHERE r.list_id=l.id AND r.validated=1) AS validated_recipients,
+                   (SELECT COALESCE(NULLIF(TRIM(m.pseudo),''), m.prenom)
+                    FROM membres m WHERE m.id=l.done_by_membre_id) AS done_by_label
             FROM shopping_lists l
             WHERE l.id=? AND l.famille_id=?
               AND NOT EXISTS (
@@ -3847,7 +3891,7 @@ def liste_courses():
         """, (list_id, family_id, session.get("admin_id"))).fetchone() if list_id else (lists[0] if lists else None)
         members = conn.execute("SELECT id,prenom,nom,pseudo FROM membres WHERE famille_id=? ORDER BY prenom,nom", (family_id,)).fetchall()
         recipients = conn.execute("""
-            SELECT r.*,m.prenom,m.nom FROM shopping_list_recipients r
+            SELECT r.*,m.prenom,m.nom,m.pseudo FROM shopping_list_recipients r
             JOIN membres m ON m.id=r.membre_id WHERE r.list_id=? ORDER BY m.prenom,m.nom
         """, (active_list["id"],)).fetchall() if active_list else []
     else:
