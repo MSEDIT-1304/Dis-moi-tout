@@ -5015,3 +5015,129 @@ html body .gestion-comptes-page .gc-summary .gc-card strong {
         font-size: 16px !important;
     }
 }
+
+/* ======================================================
+   NAVIGATION HORIZONTALE SUR LE BANDEAU ROSE — PC
+   Les liens et compteurs restent identiques au menu mobile.
+   ====================================================== */
+@media (min-width: 1280px) {
+    html body .site-header {
+        min-height: 105px !important;
+        height: 105px !important;
+        padding: 8px 18px !important;
+        position: relative !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        gap: 0 !important;
+    }
+
+    html body #navigation-menu-toggle {
+        display: none !important;
+    }
+
+    html body .site-header .header-navigation {
+        position: absolute !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        display: flex !important;
+        align-items: center !important;
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        z-index: 4 !important;
+        background: transparent !important;
+    }
+
+    html body .site-header .header-navigation-left {
+        left: 16px !important;
+        right: calc(50% + 205px) !important;
+        justify-content: flex-end !important;
+    }
+
+    html body .site-header .header-navigation-right {
+        left: calc(50% + 105px) !important;
+        right: 16px !important;
+        justify-content: flex-start !important;
+    }
+
+    html body .site-header .header-navigation a {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex: 0 0 auto !important;
+        min-height: 30px !important;
+        margin: 0 !important;
+        padding: 6px 8px !important;
+        border-radius: 8px !important;
+        background: #A9CBEA !important;
+        color: #244967 !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        line-height: 1.15 !important;
+        text-align: center !important;
+        text-decoration: none !important;
+        white-space: nowrap !important;
+        box-shadow: none !important;
+    }
+
+    html body .site-header .header-navigation a:hover,
+    html body .site-header .header-navigation a.active {
+        background: #8FB8DE !important;
+        color: #1D3D58 !important;
+    }
+
+    html body .site-header .header-navigation .message-unread-badge,
+    html body .site-header .header-navigation .task-unread-badge {
+        display: none;
+        min-width: 16px;
+        height: 16px;
+        margin-left: 4px;
+        padding: 1px 5px;
+        border-radius: 10px;
+        background: #A52D68;
+        color: #FFFFFF;
+        font-size: 10px !important;
+        font-weight: 700;
+        line-height: 14px;
+        text-align: center;
+    }
+
+    html body .site-header .logo {
+        position: absolute !important;
+        left: calc(50% - 185px) !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        margin: 0 !important;
+    }
+
+    html body .site-header .logo img {
+        width: 75px !important;
+        height: 75px !important;
+        object-fit: contain !important;
+    }
+
+    html body .site-header .site-name {
+        position: absolute !important;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        margin: 0 !important;
+        font-size: 36px !important;
+    }
+}
+
+/* Tablettes et mobiles : on conserve le volet déroulant existant. */
+@media (max-width: 1279px) {
+    html body .site-header .header-navigation {
+        display: none !important;
+    }
+
+    html body #navigation-menu-toggle {
+        display: inline-flex !important;
+    }
+}
