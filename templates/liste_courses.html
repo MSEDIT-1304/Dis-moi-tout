@@ -40,11 +40,11 @@
             Liste #{{ entry.id }}
             {% if is_admin and entry.status in ['validated','assigned'] %}<span class="shopping-status"> ✓</span>{% elif not is_admin and entry.validated %}<span class="shopping-status"> ✓</span>{% endif %}
           </a>
-          {% if is_admin %}
+          {% if is_admin and entry.created_by_admin_id == session.get('admin_id') %}
             <form method="post" style="margin:0;flex-shrink:0">
               <input type="hidden" name="action" value="delete_admin">
               <input type="hidden" name="liste_id" value="{{ entry.id }}">
-              <button class="shopping-button secondary" type="submit" style="padding:6px 9px" onclick="return confirm('Supprimer définitivement cette liste de courses ?')">Supprimer</button>
+              <button class="shopping-button secondary" type="submit" style="padding:6px 9px" onclick="return confirm('Supprimer définitivement votre liste de courses ?')">Supprimer</button>
             </form>
           {% endif %}
         </div>
@@ -124,11 +124,18 @@
                 <textarea id="shopping-member-item" class="shopping-field" name="item_text" rows="4" maxlength="2000" placeholder="Un article par ligne" required></textarea>
                 <button class="shopping-button secondary" type="submit">Ajouter</button>
               </form>
-              <form method="post" style="margin-top:14px">
-                <input type="hidden" name="action" value="validate">
-                <input type="hidden" name="liste_id" value="{{ active_list.id }}">
-                <button class="shopping-button" type="submit" onclick="return confirm('Confirmer la validation de cette liste ?')">Valider ma liste</button>
-              </form>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+                <form method="post" style="margin:0">
+                  <input type="hidden" name="action" value="validate">
+                  <input type="hidden" name="liste_id" value="{{ active_list.id }}">
+                  <button class="shopping-button" type="submit" onclick="return confirm('Confirmer la validation de cette liste ?')">Valider ma liste</button>
+                </form>
+                <form method="post" style="margin:0">
+                  <input type="hidden" name="action" value="done">
+                  <input type="hidden" name="liste_id" value="{{ active_list.id }}">
+                  <button class="shopping-button secondary" type="submit" onclick="return confirm('Masquer cette liste uniquement de votre affichage ?')">Fait</button>
+                </form>
+              </div>
             {% endif %}
           {% endif %}
         </section>
