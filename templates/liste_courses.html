@@ -87,6 +87,11 @@
 {% endfor %}</textarea>
               <label><strong>Message</strong></label>
               <textarea class="shopping-field" name="message_admin" rows="2">{{ active_list.message_admin or '' }}</textarea>
+              {% if validated_all %}
+                <p class="shopping-status" style="margin:8px 0 6px;">
+                  ✓ Liste validée par tous les membres : cliquez sur « Enregistrer les modifications » pour la valider avant de l’attribuer à un membre.
+                </p>
+              {% endif %}
               <button class="shopping-button" type="submit">Enregistrer les modifications</button>
             </form>
             {% if validated_all %}
@@ -136,6 +141,13 @@
                   <button class="shopping-button secondary" type="submit" onclick="return confirm('Masquer cette liste uniquement de votre affichage ?')">Fait</button>
                 </form>
               </div>
+            {% elif active_list.assigned_member_id and active_list.assigned_member_id|int == session.get('membre_id')|int %}
+              <form method="post" style="margin-top:14px">
+                <input type="hidden" name="action" value="done">
+                <input type="hidden" name="liste_id" value="{{ active_list.id }}">
+                <button class="shopping-button secondary" type="submit"
+                        onclick="return confirm('Masquer cette liste uniquement de votre affichage ?')">Fait</button>
+              </form>
             {% endif %}
           {% endif %}
         </section>
