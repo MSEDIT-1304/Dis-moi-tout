@@ -3823,6 +3823,19 @@ def liste_courses():
                     UPDATE shopping_lists SET message_admin=?,updated_at=CURRENT_TIMESTAMP
                     WHERE id=?
                 """, (request.form.get("message_admin", "").strip()[:2000], list_id))
+                # Si tous les destinataires ont validé, synchroniser le statut
+                # avant l'attribution, sans toucher aux validations elles-mêmes.
+                validation_counts = conn.execute("""
+                    SELECT COUNT(*) AS total,
+                           SUM(CASE WHEN validated=1 THEN 1 ELSE 0 END) AS validated
+                    FROM shopping_list_recipients WHERE list_id=?
+                """, (list_id,)).fetchone()
+                if (validation_counts["total"] > 0
+                        and validation_counts["validated"] == validation_counts["total"]):
+                    conn.execute("""
+                        UPDATE shopping_lists SET status='validated',updated_at=CURRENT_TIMESTAMP
+                        WHERE id=? AND status!='done'
+                    """, (list_id,))
                 conn.commit()
                 flash("La liste a été modifiée. Les validations déjà reçues sont conservées.")
             conn.close()
@@ -3932,7 +3945,15 @@ def liste_courses():
 
     items = conn.execute("SELECT * FROM shopping_list_items WHERE list_id=? ORDER BY id", (active_list["id"],)).fetchall() if active_list else []
     if is_admin and active_list:
-        validated_all = active_list["status"] in ("validated", "assigned")
+        # Le statut seul peut être en retard sur les validations enregistrées.
+        # Le nombre réel de validations fait donc foi pour afficher le message.
+        total_recipients = int(active_list["total_recipients"] or 0)
+        validated_recipients = int(active_list["validated_recipients"] or 0)
+        validated_all = (
+            active_list["status"] != "done"
+            and total_recipients > 0
+            and validated_recipients >= total_recipients
+        )
     else:
         validated_all = False
     conn.close()
