@@ -1,89 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Liste des courses — Dis-moi tout
 
-<script>
-(function(){
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const voiceButtons = document.querySelectorAll('[data-shopping-voice]');
-
-  voiceButtons.forEach(function(button){
-    button.addEventListener('click', function(){
-      if (!SpeechRecognition) {
-        alert("La dictée vocale n’est pas disponible sur ce navigateur. Essaie avec Chrome ou Edge, sur une connexion sécurisée (HTTPS).");
-        return;
-      }
-
-      if (button.dataset.listening === "true") {
-        if (button._shoppingRecognition) button._shoppingRecognition.stop();
-        return;
-      }
-
-      const target = document.getElementById(button.dataset.target);
-      if (!target) return;
-
-      const recognition = new SpeechRecognition();
-      button._shoppingRecognition = recognition;
-      recognition.lang = 'fr-FR';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      const originalLabel = button.textContent;
-      button.dataset.listening = "true";
-      button.setAttribute('aria-pressed', 'true');
-      button.textContent = '■ Arrêter';
-
-      recognition.onresult = function(event){
-        const spoken = (event.results && event.results[0] && event.results[0][0])
-          ? event.results[0][0].transcript.trim()
-          : '';
-        if (!spoken) return;
-
-        if (button.dataset.shoppingVoice === 'multiple') {
-          const articles = spoken
-            .replace(/\s+(?:et puis|et)\s+/gi, '\n')
-            .replace(/[;,]+\s*/g, '\n')
-            .split(/\r?\n/)
-            .map(item => item.trim())
-            .filter(Boolean);
-          const existing = target.value.trim();
-          target.value = existing
-            ? existing + (existing.endsWith('\n') ? '' : '\n') + articles.join('\n')
-            : articles.join('\n');
-        } else {
-          target.value = target.value.trim()
-            ? target.value.trim() + ', ' + spoken
-            : spoken;
-        }
-        target.dispatchEvent(new Event('input', {bubbles:true}));
-        target.focus();
-      };
-
-      recognition.onerror = function(event){
-        if (event.error !== 'no-speech' && event.error !== 'aborted') {
-          alert("La dictée vocale a rencontré un problème : " + event.error);
-        }
-      };
-
-      function resetButton(){
-        button.dataset.listening = "false";
-        button.setAttribute('aria-pressed', 'false');
-        button.textContent = originalLabel;
-        button._shoppingRecognition = null;
-      }
-      recognition.onend = resetButton;
-
-      try {
-        recognition.start();
-      } catch(error) {
-        resetButton();
-        alert("Impossible de démarrer la dictée vocale. Réessaie dans quelques instants.");
-      }
-    });
-  });
-})();
-</script>
-
 {% endblock %}
 {% block content %}
 <style>
@@ -202,9 +119,9 @@
                 <input type="hidden" name="liste_id" value="{{ active_list.id }}">
                 <div class="shopping-voice-line">
                   <label for="shopping-member-item"><strong>Ajouter un article</strong></label>
-                  <button class="shopping-button shopping-voice-button" type="button" data-shopping-voice="single" data-target="shopping-member-item" aria-label="Dicter un article">🎤 Vocal</button>
+                  <button class="shopping-button shopping-voice-button" type="button" data-shopping-voice="multiple" data-target="shopping-member-item" aria-label="Dicter un article">🎤 Vocal</button>
                 </div>
-                <input id="shopping-member-item" class="shopping-field" name="item_text" maxlength="250" placeholder="Nom de l'article" required>
+                <textarea id="shopping-member-item" class="shopping-field" name="item_text" rows="4" maxlength="2000" placeholder="Un article par ligne" required></textarea>
                 <button class="shopping-button secondary" type="submit">Ajouter</button>
               </form>
               <form method="post" style="margin-top:14px">
@@ -260,6 +177,15 @@
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceButtons = document.querySelectorAll('[data-shopping-voice]');
 
+  function splitShoppingItems(text){
+    return text
+      .replace(/\s*(?:,|;|\.|\n)\s*/g, '\n')
+      .replace(/\s+(?:et puis|puis|et)\s+/gi, '\n')
+      .split(/\r?\n/)
+      .map(item => item.trim().replace(/^[-•]\s*/, ''))
+      .filter(Boolean);
+  }
+
   voiceButtons.forEach(function(button){
     button.addEventListener('click', function(){
       if (!SpeechRecognition) {
@@ -268,6 +194,7 @@
       }
 
       if (button.dataset.listening === "true") {
+        button.dataset.userStopped = "true";
         if (button._shoppingRecognition) button._shoppingRecognition.stop();
         return;
       }
@@ -278,39 +205,38 @@
       const recognition = new SpeechRecognition();
       button._shoppingRecognition = recognition;
       recognition.lang = 'fr-FR';
-      recognition.continuous = false;
-      recognition.interimResults = false;
+      recognition.continuous = true;
+      recognition.interimResults = true;
       recognition.maxAlternatives = 1;
 
       const originalLabel = button.textContent;
+      const originalValue = target.value;
+      let finalTranscript = '';
+      let manuallyStopped = false;
+
       button.dataset.listening = "true";
+      button.dataset.userStopped = "false";
       button.setAttribute('aria-pressed', 'true');
       button.textContent = '■ Arrêter';
 
       recognition.onresult = function(event){
-        const spoken = (event.results && event.results[0] && event.results[0][0])
-          ? event.results[0][0].transcript.trim()
-          : '';
-        if (!spoken) return;
-
-        if (button.dataset.shoppingVoice === 'multiple') {
-          const articles = spoken
-            .replace(/\s+(?:et puis|et)\s+/gi, '\n')
-            .replace(/[;,]+\s*/g, '\n')
-            .split(/\r?\n/)
-            .map(item => item.trim())
-            .filter(Boolean);
-          const existing = target.value.trim();
-          target.value = existing
-            ? existing + (existing.endsWith('\n') ? '' : '\n') + articles.join('\n')
-            : articles.join('\n');
-        } else {
-          target.value = target.value.trim()
-            ? target.value.trim() + ', ' + spoken
-            : spoken;
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript || '';
+          if (event.results[i].isFinal) {
+            finalTranscript += transcript + ' ';
+          } else {
+            interimTranscript += transcript;
+          }
         }
-        target.dispatchEvent(new Event('input', {bubbles:true}));
-        target.focus();
+        const combined = (finalTranscript + interimTranscript).trim();
+        if (combined) {
+          const articles = splitShoppingItems(combined);
+          target.value = originalValue.trim()
+            ? originalValue.trim() + '\n' + articles.join('\n')
+            : articles.join('\n');
+          target.dispatchEvent(new Event('input', {bubbles:true}));
+        }
       };
 
       recognition.onerror = function(event){
@@ -324,8 +250,21 @@
         button.setAttribute('aria-pressed', 'false');
         button.textContent = originalLabel;
         button._shoppingRecognition = null;
+        target.focus();
       }
-      recognition.onend = resetButton;
+
+      recognition.onend = function(){
+        if (!manuallyStopped && button.dataset.userStopped !== "true") {
+          try {
+            recognition.start();
+            return;
+          } catch(error) {
+            // Si le navigateur ne permet pas de reprendre, on termine proprement.
+          }
+        }
+        manuallyStopped = true;
+        resetButton();
+      };
 
       try {
         recognition.start();
@@ -333,6 +272,15 @@
         resetButton();
         alert("Impossible de démarrer la dictée vocale. Réessaie dans quelques instants.");
       }
+
+      // Le clic suivant sur le bouton arrête explicitement la dictée.
+      const stopWatcher = function(){
+        if (button.dataset.userStopped === "true") {
+          manuallyStopped = true;
+          button.removeEventListener('click', stopWatcher);
+        }
+      };
+      button.addEventListener('click', stopWatcher);
     });
   });
 })();
