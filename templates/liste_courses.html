@@ -177,13 +177,70 @@
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceButtons = document.querySelectorAll('[data-shopping-voice]');
 
-  // Les séparateurs explicites deviennent des lignes. Les mots courts restent intacts.
+  // Vocabulaire de courses utilisé uniquement pour sécuriser la dictée vocale.
+  const shoppingWords = new Set((
+    'lait pain baguette pain de mie pain complet brioche beurre margarine crème creme yaourt yaourts fromage ' +
+    'fromages emmental comté comte gruyère gruyere mozzarella camembert chèvre chevre oeufs œufs ' +
+    'farine sucre sel poivre huile vinaigre riz pâtes pates spaghetti semoule lentilles ' +
+    'pommes poires bananes oranges citrons fraises raisins tomates salade carottes pommes de terre ' +
+    'oignons ail échalotes echalotes courgettes aubergines concombres poivrons brocolis ' +
+    'poulet dinde boeuf bœuf porc jambon saucisson steak poisson saumon thon crevettes ' +
+    'eau jus café cafe thé the chocolat biscuits gâteau gateau céréales cereales ' +
+    'lessive liquide vaisselle éponge eponge papier toilette mouchoirs savon shampoing shampooing'
+  ).split(/\s+/));
+
+  function normalizeWord(value){
+    return String(value || '').toLocaleLowerCase('fr-FR')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’']/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function isShoppingAlternative(value){
+    const words = normalizeWord(value).split(' ').filter(Boolean);
+    return words.some(function(word){ return shoppingWords.has(word); });
+  }
+
+  // Ne remplace un résultat que si une autre proposition du navigateur
+  // contient clairement un terme de courses et reste proche en confiance.
+  function chooseShoppingTranscript(result){
+    if (!result || !result.length) return '';
+    const first = result[0];
+    const firstText = first && first.transcript ? first.transcript.trim() : '';
+    if (!firstText) return '';
+    let best = null;
+    for (let i = 1; i < result.length; i++) {
+      const candidate = result[i];
+      const candidateText = candidate && candidate.transcript ? candidate.transcript.trim() : '';
+      if (!candidateText || !isShoppingAlternative(candidateText)) continue;
+      const firstConfidence = typeof first.confidence === 'number' ? first.confidence : 0.5;
+      const candidateConfidence = typeof candidate.confidence === 'number' ? candidate.confidence : 0.5;
+      if (candidateConfidence >= firstConfidence - 0.22 && (!best || candidateConfidence > best.confidence)) {
+        best = {text:candidateText, confidence:candidateConfidence};
+      }
+    }
+    return best ? best.text : firstText;
+  }
+
+  // Correction phonétique très ciblée : uniquement un article dicté seul,
+  // ou le début évident de « pain de mie / complet ».
+  function correctShoppingItem(item){
+    const value = String(item || '').trim();
+    const normalized = normalizeWord(value);
+    if (normalized === 'les') return 'lait';
+    if (normalized === 'pin') return 'pain';
+    if (/^pin\s+(de mie|complet|aux cereales)\b/i.test(normalized)) {
+      return value.replace(/^pin/i, 'pain');
+    }
+    return value;
+  }
+
+  // Les séparateurs explicites deviennent des lignes.
   function splitShoppingItems(text){
     return String(text || '')
       .replace(/\bvirgule\b/gi, ',')
       .replace(/[;；,，\n]+/g, '\n')
       .split(/\r?\n/)
-      .map(function(item){ return item.trim().replace(/^[-•]\s*/, ''); })
+      .map(function(item){ return correctShoppingItem(item.trim().replace(/^[-•]\s*/, '')); })
       .filter(Boolean);
   }
 
@@ -208,7 +265,7 @@
       recognition.lang = 'fr-FR';
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.maxAlternatives = 1;
+      recognition.maxAlternatives = 5;
 
       const originalLabel = button.textContent;
       const originalValue = target.value.trim();
@@ -226,7 +283,7 @@
         let interimPart = '';
         for (let i = 0; i < results.length; i++) {
           const result = results[i];
-          const transcript = result && result[0] ? result[0].transcript : '';
+          const transcript = chooseShoppingTranscript(result);
           if (!transcript) continue;
           if (result.isFinal) finalParts.push(transcript);
           else interimPart += (interimPart ? ' ' : '') + transcript;
