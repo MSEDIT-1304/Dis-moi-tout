@@ -46,7 +46,7 @@
                 {% endif %}
                 <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
                 <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none"></span></a>
-                <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses{% if not session.get("admin_logged") and pending_count|default(0) > 0 %} <span style="display:inline-block;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;">{{ pending_count }}</span>{% endif %}</a>
+                <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses <span class="shopping-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;"></span></a>
                 <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
             </nav>
         {% endif %}
@@ -163,6 +163,29 @@
     }
     updateTaskBadge();
     window.setInterval(updateTaskBadge, 15 * 1000);
+
+    // Compteur des listes de courses : indépendant des autres badges.
+    const shoppingBadges = document.querySelectorAll(".shopping-unread-badge");
+    async function updateShoppingBadge() {
+        if (!shoppingBadges.length) return;
+        try {
+            const response = await fetch("{{ url_for('liste_courses_compteur') }}", {
+                credentials: "same-origin",
+                cache: "no-store"
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            const count = Number(data.count || 0);
+            shoppingBadges.forEach(function (badge) {
+                badge.textContent = count > 99 ? "99+" : String(count);
+                badge.style.display = count > 0 ? "inline-block" : "none";
+            });
+        } catch (error) {
+            console.warn("Compteur Liste des courses indisponible", error);
+        }
+    }
+    updateShoppingBadge();
+    window.setInterval(updateShoppingBadge, 15 * 1000);
 
     // Activation volontaire des notifications sur cet appareil.
     const pushButton = document.getElementById("enable-push-notifications");
