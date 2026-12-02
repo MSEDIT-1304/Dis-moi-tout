@@ -5001,3 +5001,17 @@ html body .gestion-comptes-page .gc-table-wrap td .gc-negative {
         font-size: 16px !important;
     }
 }
+
+
+/* GESTION DES COMPTES — MONTANTS DES CARTES : RÉDUCTION RENFORCÉE */
+html body .gestion-comptes-page .gc-summary .gc-card strong {
+    font-size: 17px !important;
+    line-height: 1.15 !important;
+    font-weight: 600 !important;
+}
+
+@media (max-width: 760px) {
+    html body .gestion-comptes-page .gc-summary .gc-card strong {
+        font-size: 16px !important;
+    }
+}
