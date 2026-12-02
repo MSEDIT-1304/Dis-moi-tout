@@ -4751,26 +4751,26 @@ html body #navigation-menu-toggle {
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    width: 44px !important;
-    height: 40px !important;
-    min-width: 44px !important;
-    min-height: 40px !important;
+    width: 150px !important;
+    height: 48px !important;
+    min-width: 150px !important;
+    min-height: 48px !important;
     margin: 0 !important;
     padding: 0 !important;
-    border: 1px solid #E8B9CC !important;
-    border-radius: 12px !important;
-    background: #F8E7EF !important;
-    color: #8B2457 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: #8B2457 !important;
+    color: #FFFFFF !important;
     font-family: inherit !important;
     font-size: 22px !important;
     line-height: 1 !important;
-    box-shadow: none !important;
+    box-shadow: 0 3px 10px rgba(139, 36, 87, 0.22) !important;
     cursor: pointer !important;
 }
 
 html body #navigation-menu-toggle:hover {
-    background: #F2D5E2 !important;
-    color: #8B2457 !important;
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
 }
 
 html body #navigation-backdrop {
@@ -4898,10 +4898,10 @@ html body.navigation-menu-open {
 @media (max-width: 600px) {
     html body #navigation-menu-toggle {
         left: 12px !important;
-        width: 40px !important;
-        height: 38px !important;
-        min-width: 40px !important;
-        min-height: 38px !important;
+        width: 130px !important;
+        height: 44px !important;
+        min-width: 130px !important;
+        min-height: 44px !important;
     }
 
     html body nav.navigation.navigation-drawer {
