@@ -45,7 +45,7 @@
                     <a href="{{ url_for('gestion_comptes') }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro'] else '' }}">Gestion des comptes</a>
                 {% endif %}
                 <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
-                <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none"></span></a>
+                <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle;"></span></a>
                 <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses <span class="shopping-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;"></span></a>
                 <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
             </nav>
