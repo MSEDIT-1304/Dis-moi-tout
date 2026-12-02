@@ -9,7 +9,7 @@
 .gestion-comptes-page .gc-header-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .gestion-comptes-page .gc-button.gc-secondary { background:#A9CBEA; color:#244967; }
 .gestion-comptes-page .gc-repeat { margin-top:10px; }
-.gestion-comptes-page .gc-category-tools { margin-top:12px; border-top:1px solid #efd4e1; padding-top:9px; }
+.gestion-comptes-page .gc-category-tools { margin:0 0 12px; border-bottom:1px solid #efd4e1; padding:0 0 9px; }
 .gestion-comptes-page .gc-category-tools summary { cursor:pointer; color:#8B2457; font-weight:700; font-size:13px; }
 .gestion-comptes-page .gc-category-add, .gestion-comptes-page .gc-category-edit { background:transparent !important; padding:0 !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
 .gestion-comptes-page .gc-category-add { display:grid; grid-template-columns:minmax(0,1fr) 42px auto; gap:6px; align-items:center; margin:9px 0; }
@@ -50,6 +50,10 @@
 .gestion-comptes-page .gc-positive { color:#246b43; font-weight:700; white-space:nowrap; }
 .gestion-comptes-page .gc-negative { color:#963b58; font-weight:700; white-space:nowrap; }
 .gestion-comptes-page .gc-empty { padding:22px 10px; text-align:center; color:#79546a; }
+.gestion-comptes-page tr.gc-history-row { background:#A52D68; color:#fff; }
+.gestion-comptes-page tr.gc-history-row td { color:#fff !important; }
+.gestion-comptes-page tr.gc-history-row .gc-positive, .gestion-comptes-page tr.gc-history-row .gc-negative { color:#fff !important; }
+.gestion-comptes-page tr.gc-history-row .gc-category-dot { border:1px solid rgba(255,255,255,.75); }
 @media (max-width:760px) {
  .gestion-comptes-page { padding-left:10px; padding-right:10px; }
  .gestion-comptes-page .gc-summary { grid-template-columns:1fr; gap:9px; }
@@ -85,6 +89,24 @@
 
     <div class="gc-columns">
         <section class="gc-panel">
+            <details class="gc-category-tools">
+                <summary>Gérer les catégories et leurs couleurs</summary>
+                <form class="gc-category-add" method="POST" action="{{ url_for(endpoint) }}">
+                    <input type="hidden" name="action" value="ajouter_categorie">
+                    <input type="text" name="nom_categorie" maxlength="60" placeholder="Nouvelle catégorie" required aria-label="Nom de la catégorie">
+                    <input type="color" name="couleur_categorie" value="#A52D68" aria-label="Couleur de la catégorie">
+                    <button class="gc-button" type="submit">Ajouter</button>
+                </form>
+                {% for categorie_item in categories %}
+                    <form class="gc-category-edit" method="POST" action="{{ url_for(endpoint) }}">
+                        <input type="hidden" name="action" value="modifier_categorie">
+                        <input type="hidden" name="categorie_id" value="{{ categorie_item['id'] }}">
+                        <input type="text" name="nom_categorie" value="{{ categorie_item['nom'] }}" maxlength="60" required aria-label="Nom de la catégorie">
+                        <input type="color" name="couleur_categorie" value="{{ categorie_item['couleur'] }}" aria-label="Couleur de la catégorie">
+                        <button class="gc-button" type="submit">OK</button>
+                    </form>
+                {% endfor %}
+            </details>
             <h2>Ajouter un mouvement</h2>
             <form method="POST" action="{{ url_for(endpoint) }}">
                 <input type="hidden" name="action" value="mouvement">
@@ -134,24 +156,6 @@
                 </div>
                 <button class="gc-button gc-submit" type="submit">Enregistrer</button>
             </form>
-            <details class="gc-category-tools">
-                <summary>Gérer les catégories et leurs couleurs</summary>
-                <form class="gc-category-add" method="POST" action="{{ url_for(endpoint) }}">
-                    <input type="hidden" name="action" value="ajouter_categorie">
-                    <input type="text" name="nom_categorie" maxlength="60" placeholder="Nouvelle catégorie" required aria-label="Nom de la catégorie">
-                    <input type="color" name="couleur_categorie" value="#A52D68" aria-label="Couleur de la catégorie">
-                    <button class="gc-button" type="submit">Ajouter</button>
-                </form>
-                {% for categorie_item in categories %}
-                    <form class="gc-category-edit" method="POST" action="{{ url_for(endpoint) }}">
-                        <input type="hidden" name="action" value="modifier_categorie">
-                        <input type="hidden" name="categorie_id" value="{{ categorie_item['id'] }}">
-                        <input type="text" name="nom_categorie" value="{{ categorie_item['nom'] }}" maxlength="60" required aria-label="Nom de la catégorie">
-                        <input type="color" name="couleur_categorie" value="{{ categorie_item['couleur'] }}" aria-label="Couleur de la catégorie">
-                        <button class="gc-button" type="submit">OK</button>
-                    </form>
-                {% endfor %}
-            </details>
         </section>
 
         <section class="gc-panel">
@@ -162,10 +166,10 @@
                     <thead><tr><th>Date</th><th>Mouvement</th><th>Catégorie</th><th>Montant</th></tr></thead>
                     <tbody>
                     {% for mouvement in mouvements %}
-                        <tr>
+                        <tr class="gc-history-row" {% if mouvement['categorie'] and couleurs_categories.get(mouvement['categorie']) %}style="background-color:{{ couleurs_categories.get(mouvement['categorie']) }}"{% endif %}>
                             <td>{{ mouvement['date_operation'][8:10] }}/{{ mouvement['date_operation'][5:7] }}/{{ mouvement['date_operation'][:4] }}</td>
                             <td><span class="gc-kind {{ mouvement['type_mouvement'] }}">{{ 'Recette' if mouvement['type_mouvement'] == 'recette' else 'Dépense' }}</span><br><strong>{{ mouvement['libelle'] }}</strong>{% if mouvement['frequence'] %}<br><small class="gc-repeat-label">↻ {{ {'mensuel':'Mensuel','trimestriel':'Trimestriel','six_mois':'Tous les 6 mois','annuel':'Annuel'}.get(mouvement['frequence'], '') }}</small>{% endif %}{% if mouvement['notes'] %}<br><small>{{ mouvement['notes'] }}</small>{% endif %}</td>
-                            <td>{% if mouvement['categorie'] and couleurs_categories.get(mouvement['categorie']) %}<span class="gc-category-dot" style="background:{{ couleurs_categories.get(mouvement['categorie']) }}"></span>{% endif %}{{ mouvement['categorie'] or '—' }}</td>
+                            <td>{{ mouvement['categorie'] or '—' }}</td>
                             <td class="{{ 'gc-positive' if mouvement['type_mouvement'] == 'recette' else 'gc-negative' }}">{{ '+' if mouvement['type_mouvement'] == 'recette' else '−' }}{{ '%.2f'|format(mouvement['montant'])|replace('.', ',') }} €</td>
                         </tr>
                     {% endfor %}
