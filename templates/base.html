@@ -33,12 +33,30 @@
         {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
             <button type="button" id="navigation-menu-toggle" class="navigation-menu-toggle" aria-label="Ouvrir le menu" aria-controls="main-navigation" aria-expanded="false">☰</button>
         {% endif %}
+        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
+            <nav class="header-navigation header-navigation-left" aria-label="Navigation principale gauche">
+                <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
+                <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
+                {% if session.get("admin_logged") %}
+                    <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
+                    <a href="{{ url_for('gestion_comptes') }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro'] else '' }}">Gestion des comptes</a>
+                {% endif %}
+            </nav>
+        {% endif %}
         <div class="logo">
             <img src="{{ url_for('static', filename='images/logo.png') }}"
                  alt="Logo Dis-moi tout">
         </div>
 
         <div class="site-name">Dis-moi tout</div>
+        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
+            <nav class="header-navigation header-navigation-right" aria-label="Navigation principale droite">
+                <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
+                <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none"></span></a>
+                <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses{% if not session.get("admin_logged") and pending_count|default(0) > 0 %} <span style="display:inline-block;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;">{{ pending_count }}</span>{% endif %}</a>
+                <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
+            </nav>
+        {% endif %}
     </header>
 
     {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro"] %}
@@ -54,8 +72,8 @@
                 <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
                 <a href="{{ url_for('gestion_comptes') }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro'] else '' }}">Gestion des comptes</a>
             {% endif %}
-            <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span id="task-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
-            <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span id="message-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
+            <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span id="task-unread-badge" class="task-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
+            <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span id="message-unread-badge" class="message-unread-badge" style="display:none;background:#a52d68;color:#fff;border-radius:12px;padding:1px 6px;font-size:11px;margin-left:3px"></span></a>
             <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses{% if not session.get("admin_logged") and pending_count|default(0) > 0 %} <span style="display:inline-block;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;">{{ pending_count }}</span>{% endif %}</a>
             <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
         </nav>
@@ -161,15 +179,17 @@
         }
     }
     window.setInterval(verifySubscription, 15 * 60 * 1000);
-    const badge = document.getElementById("message-unread-badge");
+    const messageBadges = document.querySelectorAll(".message-unread-badge");
     async function updateMessageBadge() {
-        if (!badge) return;
+        if (!messageBadges.length) return;
         try {
             const response = await fetch("{{ url_for('messagerie_non_lus') }}", {credentials:"same-origin", cache:"no-store"});
             if (!response.ok) return;
             const data = await response.json();
-            badge.textContent = data.count > 99 ? "99+" : data.count;
-            badge.style.display = data.count > 0 ? "inline-block" : "none";
+            messageBadges.forEach(function (badge) {
+                badge.textContent = data.count > 99 ? "99+" : data.count;
+                badge.style.display = data.count > 0 ? "inline-block" : "none";
+            });
             // Badge sur l'icône de l'application installée (si pris en charge).
             if ("setAppBadge" in navigator) {
                 if (data.count > 0) await navigator.setAppBadge(data.count);
@@ -181,9 +201,9 @@
     window.setInterval(updateMessageBadge, 15 * 1000);
 
     // Compteur Tâches & Missions indépendant du compteur de la messagerie.
-    const taskBadge = document.getElementById("task-unread-badge");
+    const taskBadges = document.querySelectorAll(".task-unread-badge");
     async function updateTaskBadge() {
-        if (!taskBadge) return;
+        if (!taskBadges.length) return;
         try {
             const response = await fetch("{{ url_for('taches_non_lues') }}", {
                 credentials: "same-origin",
@@ -192,8 +212,10 @@
             if (!response.ok) return;
             const data = await response.json();
             const count = Number(data.count || 0);
-            taskBadge.textContent = count > 99 ? "99+" : String(count);
-            taskBadge.style.display = count > 0 ? "inline-block" : "none";
+            taskBadges.forEach(function (badge) {
+                badge.textContent = count > 99 ? "99+" : String(count);
+                badge.style.display = count > 0 ? "inline-block" : "none";
+            });
         } catch (error) {
             console.warn("Compteur Tâches & Missions indisponible", error);
         }
