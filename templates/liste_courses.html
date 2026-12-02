@@ -16,6 +16,9 @@
 .shopping-list-items li{padding:5px 0}
 .shopping-status{font-weight:700;color:#26834a}
 .shopping-status.pending{color:#a56a20}
+.shopping-delete-form{background:transparent!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.shopping-edit-message{margin:2px 0 2px!important}
+.shopping-edit-save{margin-top:0!important}
 .shopping-layout{display:grid;grid-template-columns:minmax(210px,280px) 1fr;gap:14px}
 .shopping-history a{display:block;padding:9px 10px;border-radius:8px;color:#71304f;text-decoration:none;margin:3px 0}
 .shopping-history a.active,.shopping-history a:hover{background:#fbedf3}
@@ -41,7 +44,7 @@
             {% if is_admin and entry.status == 'done' %}<span class="shopping-status"> ✓ Courses faites par {{ entry.done_by_label }}</span>{% elif is_admin and entry.status in ['validated','assigned'] %}<span class="shopping-status"> ✓</span>{% elif not is_admin and entry.validated %}<span class="shopping-status"> ✓</span>{% endif %}
           </a>
           {% if is_admin and entry.created_by_admin_id == session.get('admin_id') %}
-            <form method="post" style="margin:0;flex-shrink:0">
+            <form method="post" class="shopping-delete-form" style="margin:0;flex-shrink:0">
               <input type="hidden" name="action" value="delete_admin">
               <input type="hidden" name="liste_id" value="{{ entry.id }}">
               <button class="shopping-button secondary" type="submit" style="padding:6px 9px" onclick="return confirm('Supprimer définitivement votre liste de courses ?')">Supprimer</button>
@@ -88,13 +91,13 @@
               <textarea class="shopping-field" name="articles" rows="8">{% for item in items %}{{ item.item_text }}
 {% endfor %}</textarea>
               <label><strong>Message</strong></label>
-              <textarea class="shopping-field" name="message_admin" rows="2">{{ active_list.message_admin or '' }}</textarea>
+              <textarea class="shopping-field" name="message_admin" rows="2" style="margin-bottom:3px">{{ active_list.message_admin or '' }}</textarea>
               {% if validated_all %}
-                <p class="shopping-status" style="margin:8px 0 6px;">
+                <p class="shopping-status shopping-edit-message">
                   ✓ Liste validée par tous les membres : cliquez sur « Enregistrer les modifications » pour la valider avant de l’attribuer à un membre.
                 </p>
               {% endif %}
-              <button class="shopping-button" type="submit">Enregistrer les modifications</button>
+              <button class="shopping-button shopping-edit-save" type="submit">Enregistrer les modifications</button>
             </form>
             {% if validated_all %}
               <form method="post" style="margin-top:16px">
