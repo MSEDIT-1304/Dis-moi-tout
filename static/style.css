@@ -4708,3 +4708,27 @@ html body .event-entry-page #voice-submit-form[hidden] {
         box-sizing: border-box !important;
     }
 }
+
+
+/* MENU LATERAL — identité rose et bordeaux demandée */
+html body nav.navigation.navigation-drawer {
+    background: var(--rose, #F8E7EF) !important;
+    font-family: inherit !important;
+}
+html body nav.navigation.navigation-drawer a {
+    color: #8B2457 !important;
+    font-family: inherit !important;
+}
+html body nav.navigation.navigation-drawer a:hover,
+html body nav.navigation.navigation-drawer a.active {
+    background: rgba(139, 36, 87, 0.10) !important;
+    color: #8B2457 !important;
+}
+html body .navigation-drawer-header {
+    font-family: inherit !important;
+}
+html body .navigation-drawer-handle,
+html body .navigation-menu-close {
+    color: #8B2457 !important;
+    font-family: inherit !important;
+}
