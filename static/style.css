@@ -5096,3 +5096,124 @@ html body nav.navigation.navigation-drawer {
         text-align: center !important;
     }
 }
+
+
+/* ======================================================
+   NAVIGATION — GRILLE RÉGULIÈRE DE 3 ONGLETS PAR LIGNE
+   Administrateur : 3 + 3 + 2 (dernière ligne centrée)
+   Membres : 3 + 3. Dimensions et espacements identiques.
+   ====================================================== */
+html body .site-header {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px 20px 16px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    column-gap: 12px !important;
+    row-gap: 8px !important;
+}
+html body .site-header .logo {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    order: 1 !important;
+    margin: 0 !important;
+}
+html body .site-header .logo img {
+    display: block !important;
+    width: 75px !important;
+    height: 75px !important;
+    object-fit: contain !important;
+}
+html body .site-header .site-name {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    order: 2 !important;
+    margin: 0 !important;
+}
+html body .site-header .header-navigation {
+    order: 3 !important;
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-rows: 42px !important;
+    gap: 8px !important;
+    width: min(100%, 900px) !important;
+    max-width: 900px !important;
+    flex: 1 0 100% !important;
+    margin: 4px auto 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    align-items: stretch !important;
+    justify-items: stretch !important;
+}
+html body .site-header .header-navigation a {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 5px 8px !important;
+    border-radius: 999px !important;
+    background: #A9CBEA !important;
+    color: #244967 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    text-decoration: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+}
+html body .site-header .header-navigation a:hover,
+html body .site-header .header-navigation a.active {
+    background: #A52D68 !important;
+    color: #FFFFFF !important;
+}
+/* Chaque onglet occupe 2 colonnes sur 6 : largeur identique.
+   Les deux derniers onglets admin sont centrés ensemble. */
+html body .site-header .header-navigation > a { grid-column: span 2 !important; }
+html body .site-header .header-navigation-admin a:nth-child(7) { grid-column: 2 / span 2 !important; }
+html body .site-header .header-navigation-admin a:nth-child(8) { grid-column: 4 / span 2 !important; }
+html body #navigation-menu-toggle,
+html body #navigation-backdrop,
+html body nav.navigation.navigation-drawer {
+    display: none !important;
+}
+@media (max-width: 800px) {
+    html body .site-header {
+        padding: 8px 10px 12px !important;
+        gap: 7px 8px !important;
+    }
+    html body .site-header .logo img {
+        width: 64px !important;
+        height: 64px !important;
+    }
+    html body .site-header .site-name {
+        font-size: 23px !important;
+        line-height: 1 !important;
+    }
+    html body .site-header .header-navigation {
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        grid-auto-rows: 42px !important;
+        gap: 7px !important;
+        width: 100% !important;
+        margin-top: 3px !important;
+    }
+    html body .site-header .header-navigation a {
+        min-height: 42px !important;
+        height: 42px !important;
+        padding: 4px 5px !important;
+        font-size: 11px !important;
+    }
+}
