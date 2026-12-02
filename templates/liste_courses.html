@@ -179,10 +179,10 @@
 
   function splitShoppingItems(text){
     return text
-      .replace(/\s*(?:,|;|\.|\n)\s*/g, '\n')
-      .replace(/\s+(?:et puis|puis|et)\s+/gi, '\n')
-      .split(/\r?\n/)
-      .map(item => item.trim().replace(/^[-•]\s*/, ''))
+      .replace(/\\bvirgule\\b/gi, ',')
+      .replace(/\\s*(?:,|;|\\.|\\n)\\s*/g, '\\n')
+      .split(/\\r?\\n/)
+      .map(item => item.trim().replace(/^[-•]\\s*/, ''))
       .filter(Boolean);
   }
 
@@ -211,7 +211,7 @@
 
       const originalLabel = button.textContent;
       const originalValue = target.value;
-      let finalTranscript = '';
+      const finalItems = [];
       let manuallyStopped = false;
 
       button.dataset.listening = "true";
@@ -224,17 +224,16 @@
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const transcript = event.results[i][0].transcript || '';
           if (event.results[i].isFinal) {
-            finalTranscript += transcript + ' ';
+            // Chaque segment final reconnu devient un article distinct.
+            finalItems.push(...splitShoppingItems(transcript));
           } else {
             interimTranscript += transcript;
           }
         }
-        const combined = (finalTranscript + interimTranscript).trim();
-        if (combined) {
-          const articles = splitShoppingItems(combined);
-          target.value = originalValue.trim()
-            ? originalValue.trim() + '\n' + articles.join('\n')
-            : articles.join('\n');
+        const interimItems = splitShoppingItems(interimTranscript);
+        const articles = finalItems.concat(interimItems);
+        if (articles.length) {
+          target.value = [originalValue.trim(), ...articles].filter(Boolean).join('\n');
           target.dispatchEvent(new Event('input', {bubbles:true}));
         }
       };
