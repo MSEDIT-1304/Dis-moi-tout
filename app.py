@@ -3541,6 +3541,37 @@ def _shopping_send_internal_message(conn, family_id, admin_id, member_id, list_i
     send_message_push_notifications(conn, conversation_id, ("admin", admin_id, family_id))
 
 
+@app.route("/liste-courses/compteur", methods=["GET"])
+def liste_courses_compteur():
+    if not session.get("logged"):
+        return jsonify({"count": 0}), 401
+    if session.get("admin_logged") is True:
+        return jsonify({"count": 0})
+
+    family_id = session.get("famille_id")
+    member_id = session.get("membre_id")
+    if not family_id or not member_id:
+        return jsonify({"count": 0}), 403
+
+    conn = get_connection()
+    count = conn.execute("""
+        SELECT COUNT(*) AS n
+        FROM shopping_list_recipients r
+        JOIN shopping_lists l ON l.id=r.list_id
+        WHERE l.famille_id=?
+          AND r.membre_id=?
+          AND r.validated=0
+          AND NOT EXISTS (
+              SELECT 1 FROM shopping_list_hidden h
+              WHERE h.list_id=l.id
+                AND h.user_type='membre'
+                AND h.user_id=?
+          )
+    """, (family_id, member_id, member_id)).fetchone()["n"]
+    conn.close()
+    return jsonify({"count": count})
+
+
 @app.route("/liste-courses", methods=["GET", "POST"])
 def liste_courses():
     if not session.get("logged"):
@@ -3568,10 +3599,11 @@ def liste_courses():
         action = request.form.get("action", "").strip()
 
         if action == "delete_admin" and is_admin:
+            # Seul le créateur de cette liste peut la supprimer.
             allowed = conn.execute("""
                 SELECT id FROM shopping_lists
-                WHERE id=? AND famille_id=?
-            """, (list_id, family_id)).fetchone()
+                WHERE id=? AND famille_id=? AND created_by_admin_id=?
+            """, (list_id, family_id, session.get("admin_id"))).fetchone()
             if allowed:
                 conn.execute("DELETE FROM shopping_list_items WHERE list_id=?", (list_id,))
                 conn.execute("DELETE FROM shopping_list_recipients WHERE list_id=?", (list_id,))
@@ -3662,6 +3694,23 @@ def liste_courses():
                 conn.commit()
             conn.close()
             return redirect(url_for("liste_courses", liste_id=list_id))
+
+        if action == "done" and not is_admin:
+            allowed = conn.execute("""
+                SELECT r.id
+                FROM shopping_list_recipients r
+                JOIN shopping_lists l ON l.id=r.list_id
+                WHERE r.list_id=? AND l.famille_id=? AND r.membre_id=?
+            """, (list_id, family_id, member_id)).fetchone()
+            if allowed:
+                conn.execute("""
+                    INSERT OR IGNORE INTO shopping_list_hidden
+                    (list_id, user_type, user_id)
+                    VALUES (?, 'membre', ?)
+                """, (list_id, member_id))
+                conn.commit()
+            conn.close()
+            return redirect(url_for("liste_courses"))
 
         if action == "validate" and not is_admin:
             row = conn.execute("""
