@@ -1703,6 +1703,24 @@ def init_database():
         ON taches(famille_id, destinataire_type, destinataire_id, terminee)
     """)
 
+    # Gestion des comptes : mouvements privés à l'administrateur connecté.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS gestion_comptes_mouvements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            admin_id INTEGER NOT NULL,
+            type_mouvement TEXT NOT NULL CHECK(type_mouvement IN ('recette', 'depense')),
+            libelle TEXT NOT NULL,
+            categorie TEXT NOT NULL DEFAULT '',
+            montant REAL NOT NULL CHECK(montant > 0),
+            date_operation TEXT NOT NULL,
+            notes TEXT DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_gestion_comptes_admin_date
+        ON gestion_comptes_mouvements(admin_id, date_operation)
+    """)
 
     conn.commit()
     conn.close()
@@ -7425,6 +7443,93 @@ def apple_import():
         flash(f"Import Apple impossible : {exc}")
 
     return redirect(url_for("calendar_import"))
+
+
+# ==========================================================
+# GESTION DES COMPTES — ADMINISTRATEUR UNIQUEMENT
+# ==========================================================
+
+@app.route("/gestion-comptes", methods=["GET", "POST"])
+def gestion_comptes():
+    if not admin_required():
+        return redirect(url_for("home"))
+
+    admin_id = session.get("admin_id")
+    conn = get_connection()
+
+    if request.method == "POST":
+        type_mouvement = request.form.get("type_mouvement", "").strip().lower()
+        libelle = request.form.get("libelle", "").strip()
+        categorie = request.form.get("categorie", "").strip()
+        date_operation = request.form.get("date_operation", "").strip()
+        notes = request.form.get("notes", "").strip()
+        montant_brut = request.form.get("montant", "").strip().replace(" ", "").replace(",", ".")
+        try:
+            montant = float(montant_brut)
+        except (TypeError, ValueError):
+            montant = 0
+
+        try:
+            datetime.strptime(date_operation, "%Y-%m-%d")
+            date_valide = True
+        except (TypeError, ValueError):
+            date_valide = False
+
+        if type_mouvement not in ("recette", "depense") or not libelle or montant <= 0 or not date_valide:
+            conn.close()
+            flash("Vérifiez le type, le libellé, le montant et la date.", "error")
+            return redirect(url_for("gestion_comptes"))
+
+        conn.execute("""
+            INSERT INTO gestion_comptes_mouvements
+                (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes))
+        conn.commit()
+        conn.close()
+        flash("Mouvement enregistré.", "success")
+        return redirect(url_for("gestion_comptes"))
+
+    mois = request.args.get("mois", datetime.now().strftime("%Y-%m"))
+    try:
+        datetime.strptime(mois, "%Y-%m")
+    except ValueError:
+        mois = datetime.now().strftime("%Y-%m")
+
+    debut = mois + "-01"
+    annee, numero_mois = map(int, mois.split("-"))
+    dernier_jour = pycal.monthrange(annee, numero_mois)[1]
+    fin = f"{mois}-{dernier_jour:02d}"
+
+    totaux = conn.execute("""
+        SELECT
+            COALESCE(SUM(CASE WHEN type_mouvement = 'recette' THEN montant ELSE 0 END), 0) AS recettes,
+            COALESCE(SUM(CASE WHEN type_mouvement = 'depense' THEN montant ELSE 0 END), 0) AS depenses,
+            COUNT(*) AS nombre
+        FROM gestion_comptes_mouvements
+        WHERE admin_id = ? AND date_operation BETWEEN ? AND ?
+    """, (admin_id, debut, fin)).fetchone()
+
+    mouvements = conn.execute("""
+        SELECT id, type_mouvement, libelle, categorie, montant, date_operation, notes
+        FROM gestion_comptes_mouvements
+        WHERE admin_id = ? AND date_operation BETWEEN ? AND ?
+        ORDER BY date_operation DESC, id DESC
+    """, (admin_id, debut, fin)).fetchall()
+    conn.close()
+
+    recettes = float(totaux["recettes"] or 0)
+    depenses = float(totaux["depenses"] or 0)
+    return render_template(
+        "gestion_comptes.html",
+        mois=mois,
+        recettes=recettes,
+        depenses=depenses,
+        solde=recettes - depenses,
+        nombre_mouvements=totaux["nombre"],
+        mouvements=mouvements,
+        date_du_jour=datetime.now().strftime("%Y-%m-%d")
+    )
 
 
 # ==========================================================
