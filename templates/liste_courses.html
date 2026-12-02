@@ -38,7 +38,7 @@
         <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
           <a style="flex:1;min-width:0" class="{{ 'active' if active_list and active_list.id == entry.id else '' }}" href="{{ url_for('liste_courses', liste_id=entry.id) }}">
             Liste #{{ entry.id }}
-            {% if is_admin and entry.status in ['validated','assigned'] %}<span class="shopping-status"> ✓</span>{% elif not is_admin and entry.validated %}<span class="shopping-status"> ✓</span>{% endif %}
+            {% if is_admin and entry.status == 'done' %}<span class="shopping-status"> ✓ Courses faites par {{ entry.done_by_label }}</span>{% elif is_admin and entry.status in ['validated','assigned'] %}<span class="shopping-status"> ✓</span>{% elif not is_admin and entry.validated %}<span class="shopping-status"> ✓</span>{% endif %}
           </a>
           {% if is_admin and entry.created_by_admin_id == session.get('admin_id') %}
             <form method="post" style="margin:0;flex-shrink:0">
@@ -66,7 +66,9 @@
                 Masquer cette liste
               </button>
             </form>
-            {% if validated_all %}
+            {% if active_list.status == 'done' %}
+              <p class="shopping-status">✓ Courses faites par {{ active_list.done_by_label }}</p>
+            {% elif validated_all %}
               <p class="shopping-status">✓ Validée par tous les membres</p>
             {% elif active_list.status == 'assigned' %}
               <p class="shopping-status">✓ Attribuée</p>
