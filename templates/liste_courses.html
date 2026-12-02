@@ -1,5 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Liste des courses — Dis-moi tout{% endblock %}
+{% block title %}Liste des courses — Dis-moi tout
+
+<script>
+(function(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const voiceButtons = document.querySelectorAll('[data-shopping-voice]');
+
+  voiceButtons.forEach(function(button){
+    button.addEventListener('click', function(){
+      if (!SpeechRecognition) {
+        alert("La dictée vocale n’est pas disponible sur ce navigateur. Essaie avec Chrome ou Edge, sur une connexion sécurisée (HTTPS).");
+        return;
+      }
+
+      if (button.dataset.listening === "true") {
+        if (button._shoppingRecognition) button._shoppingRecognition.stop();
+        return;
+      }
+
+      const target = document.getElementById(button.dataset.target);
+      if (!target) return;
+
+      const recognition = new SpeechRecognition();
+      button._shoppingRecognition = recognition;
+      recognition.lang = 'fr-FR';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      const originalLabel = button.textContent;
+      button.dataset.listening = "true";
+      button.setAttribute('aria-pressed', 'true');
+      button.textContent = '■ Arrêter';
+
+      recognition.onresult = function(event){
+        const spoken = (event.results && event.results[0] && event.results[0][0])
+          ? event.results[0][0].transcript.trim()
+          : '';
+        if (!spoken) return;
+
+        if (button.dataset.shoppingVoice === 'multiple') {
+          const articles = spoken
+            .replace(/\s+(?:et puis|et)\s+/gi, '\n')
+            .replace(/[;,]+\s*/g, '\n')
+            .split(/\r?\n/)
+            .map(item => item.trim())
+            .filter(Boolean);
+          const existing = target.value.trim();
+          target.value = existing
+            ? existing + (existing.endsWith('\n') ? '' : '\n') + articles.join('\n')
+            : articles.join('\n');
+        } else {
+          target.value = target.value.trim()
+            ? target.value.trim() + ', ' + spoken
+            : spoken;
+        }
+        target.dispatchEvent(new Event('input', {bubbles:true}));
+        target.focus();
+      };
+
+      recognition.onerror = function(event){
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          alert("La dictée vocale a rencontré un problème : " + event.error);
+        }
+      };
+
+      function resetButton(){
+        button.dataset.listening = "false";
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = originalLabel;
+        button._shoppingRecognition = null;
+      }
+      recognition.onend = resetButton;
+
+      try {
+        recognition.start();
+      } catch(error) {
+        resetButton();
+        alert("Impossible de démarrer la dictée vocale. Réessaie dans quelques instants.");
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock %}
 {% block content %}
 <style>
 .shopping-wrap{max-width:1050px;margin:14px auto;padding:0 14px}
@@ -18,6 +103,14 @@
 .shopping-history a{display:block;padding:9px 10px;border-radius:8px;color:#71304f;text-decoration:none;margin:3px 0}
 .shopping-history a.active,.shopping-history a:hover{background:#fbedf3}
 @media(max-width:700px){.shopping-layout{grid-template-columns:1fr}.shopping-card{padding:10px 12px}}
+
+
+/* Dictée vocale : petits boutons ajoutés sans modifier les composants existants. */
+.shopping-voice-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0}
+.shopping-voice-line label{margin:0}
+.shopping-voice-button{padding:5px 10px;font-size:.88em;line-height:1.2;white-space:nowrap}
+.shopping-voice-button[aria-pressed="true"]{background:#71304f}
+.shopping-voice-button:disabled{opacity:.65;cursor:wait}
 </style>
 <div class="shopping-wrap">
   <h1>Liste des courses</h1>
@@ -107,8 +200,11 @@
               <form method="post">
                 <input type="hidden" name="action" value="add_item">
                 <input type="hidden" name="liste_id" value="{{ active_list.id }}">
-                <label><strong>Ajouter un article</strong></label>
-                <input class="shopping-field" name="item_text" maxlength="250" placeholder="Nom de l'article" required>
+                <div class="shopping-voice-line">
+                  <label for="shopping-member-item"><strong>Ajouter un article</strong></label>
+                  <button class="shopping-button shopping-voice-button" type="button" data-shopping-voice="single" data-target="shopping-member-item" aria-label="Dicter un article">🎤 Vocal</button>
+                </div>
+                <input id="shopping-member-item" class="shopping-field" name="item_text" maxlength="250" placeholder="Nom de l'article" required>
                 <button class="shopping-button secondary" type="submit">Ajouter</button>
               </form>
               <form method="post" style="margin-top:14px">
@@ -129,8 +225,11 @@
       <h2>Créer une liste</h2>
       <form method="post">
         <input type="hidden" name="action" value="create">
-        <label><strong>Articles de départ</strong></label>
-        <textarea class="shopping-field" name="articles" rows="4" placeholder="Un article par ligne"></textarea>
+        <div class="shopping-voice-line">
+          <label for="shopping-starting-articles"><strong>Articles de départ</strong></label>
+          <button class="shopping-button shopping-voice-button" type="button" data-shopping-voice="multiple" data-target="shopping-starting-articles" aria-label="Dicter les articles de départ">🎤 Vocal</button>
+        </div>
+        <textarea id="shopping-starting-articles" class="shopping-field" name="articles" rows="4" placeholder="Un article par ligne"></textarea>
         <label><strong>Message aux membres (facultatif)</strong></label>
         <textarea class="shopping-field" name="message_admin" rows="2" maxlength="2000" placeholder="Votre message..."></textarea>
         <strong>Destinataires</strong>
@@ -154,4 +253,89 @@
   members.forEach(c=>c.addEventListener('change',()=>{if(c.checked)all.checked=false;}));
 })();
 </script>
+
+
+<script>
+(function(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const voiceButtons = document.querySelectorAll('[data-shopping-voice]');
+
+  voiceButtons.forEach(function(button){
+    button.addEventListener('click', function(){
+      if (!SpeechRecognition) {
+        alert("La dictée vocale n’est pas disponible sur ce navigateur. Essaie avec Chrome ou Edge, sur une connexion sécurisée (HTTPS).");
+        return;
+      }
+
+      if (button.dataset.listening === "true") {
+        if (button._shoppingRecognition) button._shoppingRecognition.stop();
+        return;
+      }
+
+      const target = document.getElementById(button.dataset.target);
+      if (!target) return;
+
+      const recognition = new SpeechRecognition();
+      button._shoppingRecognition = recognition;
+      recognition.lang = 'fr-FR';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      const originalLabel = button.textContent;
+      button.dataset.listening = "true";
+      button.setAttribute('aria-pressed', 'true');
+      button.textContent = '■ Arrêter';
+
+      recognition.onresult = function(event){
+        const spoken = (event.results && event.results[0] && event.results[0][0])
+          ? event.results[0][0].transcript.trim()
+          : '';
+        if (!spoken) return;
+
+        if (button.dataset.shoppingVoice === 'multiple') {
+          const articles = spoken
+            .replace(/\s+(?:et puis|et)\s+/gi, '\n')
+            .replace(/[;,]+\s*/g, '\n')
+            .split(/\r?\n/)
+            .map(item => item.trim())
+            .filter(Boolean);
+          const existing = target.value.trim();
+          target.value = existing
+            ? existing + (existing.endsWith('\n') ? '' : '\n') + articles.join('\n')
+            : articles.join('\n');
+        } else {
+          target.value = target.value.trim()
+            ? target.value.trim() + ', ' + spoken
+            : spoken;
+        }
+        target.dispatchEvent(new Event('input', {bubbles:true}));
+        target.focus();
+      };
+
+      recognition.onerror = function(event){
+        if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          alert("La dictée vocale a rencontré un problème : " + event.error);
+        }
+      };
+
+      function resetButton(){
+        button.dataset.listening = "false";
+        button.setAttribute('aria-pressed', 'false');
+        button.textContent = originalLabel;
+        button._shoppingRecognition = null;
+      }
+      recognition.onend = resetButton;
+
+      try {
+        recognition.start();
+      } catch(error) {
+        resetButton();
+        alert("Impossible de démarrer la dictée vocale. Réessaie dans quelques instants.");
+      }
+    });
+  });
+})();
+</script>
+
 {% endblock %}
