@@ -5217,3 +5217,20 @@ html body nav.navigation.navigation-drawer {
         font-size: 11px !important;
     }
 }
+
+/* LISTES DE COURSES — SUPPRIMER LE CADRE BLANC AUTOUR DU BOUTON
+   Cible uniquement le formulaire de suppression dans la colonne
+   « Listes créées » à gauche. Le bouton lui-même reste inchangé. */
+html body .shopping-wrap .shopping-history form {
+    display: inline !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+html body .shopping-wrap .shopping-history form button,
+html body .shopping-wrap .shopping-history form .shopping-button {
+    margin: 0 0 0 6px !important;
+}
