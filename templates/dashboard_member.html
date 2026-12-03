@@ -123,22 +123,6 @@
                         </div>
                     </div>
                     <p class="member-custody-note">Les gardes habituelles sont indépendantes des vacances scolaires. Les deux options peuvent être activées ensemble.</p>
-                    <div class="ex-holiday-option">
-                        <label class="members-checkbox">
-                            <input type="checkbox" id="nouvelle-vacances-scolaires" name="vacances_scolaires_ex" value="oui">
-                            Vacances scolaires
-                        </label>
-                        <div id="nouvelle-vacances-dates" class="members-form-grid" hidden>
-                            <div>
-                                <label for="nouvelle-date-debut-vacances">Du</label>
-                                <input type="date" id="nouvelle-date-debut-vacances" name="date_debut_vacances_ex">
-                            </div>
-                            <div>
-                                <label for="nouvelle-date-fin-vacances">Au</label>
-                                <input type="date" id="nouvelle-date-fin-vacances" name="date_fin_vacances_ex">
-                            </div>
-                        </div>
-                    </div>
                     <div class="ex-holiday-option ex-holiday-independent">
                         <strong>Vacances scolaires – Ex-conjoint</strong>
                         <label for="nouveau-nombre-vacances-ex">Ajouter une période de vacances scolaires</label>
@@ -180,7 +164,8 @@
                     function initialiserPeriodesVacances(scope) {
                         (scope || document).querySelectorAll('.ex-period-count').forEach(function (select) {
                             function afficher() {
-                                const rows = select.parentElement.querySelectorAll('.ex-period-rows .ex-period-row');
+                                const bloc = select.closest('.ex-holiday-independent');
+                                const rows = bloc ? bloc.querySelectorAll('.ex-period-rows .ex-period-row') : [];
                                 rows.forEach(function (row, index) { const visible = index < Number(select.value || 0); row.hidden = !visible; row.querySelectorAll('input').forEach(function (input) { input.disabled = !visible; }); });
                             }
                             select.addEventListener('change', afficher);
@@ -203,8 +188,6 @@
                         const frequence = document.getElementById("nouvelle-frequence-garde");
                         const jourDebut = document.getElementById("nouveau-jour-debut-garde");
                         const jourFin = document.getElementById("nouveau-jour-fin-garde");
-                        const vacancesScolaires = document.getElementById("nouvelle-vacances-scolaires");
-                        const datesVacances = document.getElementById("nouvelle-vacances-dates");
 
                         function actualiserAffichage() {
                             const estExConjoint = roleSelect.value === "ex-conjoint";
@@ -215,9 +198,6 @@
                             detailsGardeEx.hidden = !gardeActive;
                             const enfantSelectionne = enfantsGardeEx.some(champ => champ.checked);
                             planningGardeEx.hidden = !(gardeActive && enfantSelectionne);
-                            if (datesVacances && vacancesScolaires) {
-                                datesVacances.hidden = !(gardeActive && enfantSelectionne && vacancesScolaires.checked);
-                            }
                         }
 
                         roleSelect.addEventListener("change", actualiserAffichage);
@@ -394,22 +374,6 @@
                                             </div>
                                             <p class="member-custody-note">Ce planning habituel est indépendant des vacances scolaires. Les deux options peuvent être utilisées ensemble.</p>
                                         </div>
-                                        <div class="ex-holiday-option">
-                                            <label class="members-checkbox">
-                                                <input type="checkbox" id="vacances-scolaires-{{ membre['id'] }}" name="vacances_scolaires_ex" value="oui" {% if vacances_par_ex_conjoint.get(membre['id']) %}checked{% endif %}>
-                                                Vacances scolaires
-                                            </label>
-                                            <div id="vacances-dates-{{ membre['id'] }}" class="members-form-grid" {% if not vacances_par_ex_conjoint.get(membre['id']) %}hidden{% endif %}>
-                                                <div>
-                                                    <label for="date-debut-vacances-{{ membre['id'] }}">Du</label>
-                                                    <input type="date" id="date-debut-vacances-{{ membre['id'] }}" name="date_debut_vacances_ex" value="{{ vacances_par_ex_conjoint.get(membre['id'], {}).get('date_debut', '') }}">
-                                                </div>
-                                                <div>
-                                                    <label for="date-fin-vacances-{{ membre['id'] }}">Au</label>
-                                                    <input type="date" id="date-fin-vacances-{{ membre['id'] }}" name="date_fin_vacances_ex" value="{{ vacances_par_ex_conjoint.get(membre['id'], {}).get('date_fin', '') }}">
-                                                </div>
-                                            </div>
-                                        </div>
                                         {% set params_ex = parametres_ex_conjoints.get(membre['id'], {}) %}
                                         <div class="ex-holiday-option ex-holiday-independent">
                                             <strong>Vacances scolaires – {{ membre['prenom'] }}</strong>
@@ -582,8 +546,8 @@
 }
 #nouvel-ex-garde-planning[hidden],
 #nouvel-ex-garde-details[hidden],
-#nouvelle-vacances-dates[hidden],
-.ex-holiday-option [hidden] {
+.ex-holiday-option [hidden],
+.ex-period-row[hidden] {
     display: none !important;
 }
 .ex-holiday-option {
