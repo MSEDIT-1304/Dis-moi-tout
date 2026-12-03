@@ -5249,3 +5249,139 @@ html body .shopping-wrap .shopping-history form .shopping-button {
         transform: translateX(18px) !important;
     }
 }
+
+
+
+/* ==========================================================
+   DESIGN MOBILE UNIQUEMENT — VACANCES SCOLAIRES
+   Réduction des trois cadres et de leurs titres.
+   Les règles PC restent strictement inchangées.
+   ========================================================== */
+@media (max-width: 768px) {
+    /* 1er cadre : présentation de la page */
+    html body .school-holidays-page .school-holidays-intro {
+        padding: 8px 12px !important;
+        margin: 0 0 10px !important;
+    }
+    html body .school-holidays-page .school-holidays-intro h1 {
+        font-size: 19px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 4px !important;
+    }
+    html body .school-holidays-page .school-holidays-intro p {
+        font-size: 13px !important;
+        line-height: 1.25 !important;
+        margin: 0 !important;
+    }
+
+    /* 2e cadre : importer le calendrier */
+    html body .school-holidays-page .school-holidays-import-card {
+        padding: 10px 12px !important;
+        margin-bottom: 10px !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card h2 {
+        font-size: 18px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 7px !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form {
+        padding: 9px 10px !important;
+        margin: 0 !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form select {
+        margin: 3px 0 7px !important;
+        padding: 7px 9px !important;
+        min-height: 36px !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form button {
+        margin: 3px 0 0 !important;
+        padding: 7px 11px !important;
+    }
+
+    /* 3e cadre : titre de la communauté, calendrier remonté */
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child {
+        padding: 10px 12px !important;
+        margin-top: 10px !important;
+    }
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child > h2,
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child > h3 {
+        font-size: 19px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 7px !important;
+    }
+    html body .school-holidays-page .school-calendar-shell {
+        margin-top: 5px !important;
+    }
+}
+
+
+/* ==========================================================
+   DESIGN MOBILE UNIQUEMENT — GESTION DES COMPTES
+   Titres plus petits, formulaires resserrés et cadres centrés.
+   ========================================================== */
+@media (max-width: 768px) {
+    html body .gestion-comptes-page {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        box-sizing: border-box !important;
+    }
+
+    html body .gestion-comptes-page > .gc-header h1 {
+        font-size: 21px !important;
+        line-height: 1.15 !important;
+        margin: 0 0 5px !important;
+    }
+    html body .gestion-comptes-page > .gc-header p {
+        margin: 3px 0 8px !important;
+        line-height: 1.25 !important;
+    }
+
+    /* Cadres Ajouter un mouvement et Historique du mois */
+    html body .gestion-comptes-page .gc-panel {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        padding: 12px !important;
+    }
+    html body .gestion-comptes-page .gc-panel h2 {
+        font-size: 17px !important;
+        line-height: 1.2 !important;
+        margin: 0 0 8px !important;
+    }
+
+    /* Espaces réduits entre les champs du formulaire */
+    html body .gestion-comptes-page .gc-panel label {
+        display: block !important;
+        margin: 6px 0 3px !important;
+        line-height: 1.2 !important;
+    }
+    html body .gestion-comptes-page .gc-panel input:not([type="checkbox"]),
+    html body .gestion-comptes-page .gc-panel select,
+    html body .gestion-comptes-page .gc-panel textarea {
+        margin: 2px 0 7px !important;
+        padding: 7px 9px !important;
+        min-height: 36px !important;
+        box-sizing: border-box !important;
+    }
+    html body .gestion-comptes-page .gc-panel textarea {
+        min-height: 76px !important;
+    }
+    html body .gestion-comptes-page .gc-panel button {
+        margin-top: 5px !important;
+    }
+
+    /* Historique : cadre centré, tableau conservé dans son conteneur */
+    html body .gestion-comptes-page .gc-table-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        overflow-x: auto !important;
+        box-sizing: border-box !important;
+    }
+}
