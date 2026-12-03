@@ -5633,3 +5633,13 @@ html body .shopping-wrap .shopping-history form .shopping-button {
         font-size: 12px !important;
     }
 }
+
+
+/* PROFIL CONJOINT — texte lisible dans le cadre clair de partage des agendas */
+html body .profile-member-page .profile-agenda-sharing-card,
+html body .profile-member-page .profile-agenda-sharing-card h3,
+html body .profile-member-page .profile-agenda-sharing-card p,
+html body .profile-member-page .profile-agenda-sharing-card label,
+html body .profile-member-page .profile-agenda-sharing-card .profile-button {
+    color: #244967 !important;
+}
