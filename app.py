@@ -1617,7 +1617,8 @@ def init_database():
     "recurrence_series_id": "TEXT",
     "recurrence_index": "INTEGER DEFAULT 0",
     "recurrence_skips": "TEXT DEFAULT '[]'",
-    "heure_fin": "TEXT"
+    "heure_fin": "TEXT",
+    "event_group_id": "TEXT"
     }
     for colonne, definition in colonnes_evenements_a_ajouter.items():
 
@@ -5541,6 +5542,9 @@ def add_event():
         cibles.append(("membre", mid, 0, "membre_perso"))
 
     for type_cible, destinataire_id, concerne_admin, type_agenda in cibles:
+        # Identifiant distinct par agenda destinataire : les modifications
+        # d'une période ne doivent jamais toucher les copies des autres membres.
+        event_group_id = str(uuid.uuid4()) if recurrence_rule == "none" and date_fin_obj > date_debut_obj else None
         recurrence_series_id = str(uuid.uuid4()) if recurrence_rule != "none" else None
         est_son_propre_agenda = (
             (est_admin and type_cible == "admin")
@@ -5566,9 +5570,10 @@ def add_event():
                     calendrier, rappel, rappel_delai_minutes, type_evenement, created_by_admin_id,
                     created_by_membre_id, statut_validation, valide_par_admin_id,
                     valide_par_membre_id, concerne_admin, type_agenda,
-                    recurrence_rule, recurrence_end, recurrence_series_id, recurrence_index, recurrence_skips
+                    recurrence_rule, recurrence_end, recurrence_series_id, recurrence_index, recurrence_skips,
+                    event_group_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     famille_id, destinataire_id, titre, description, date_evenement, heure,
@@ -5576,7 +5581,7 @@ def add_event():
                     created_by_membre_id, statut, valide_admin,
                     valide_membre, concerne_admin, type_agenda,
                     recurrence_rule if recurrence_rule != "none" else None,
-                    recurrence_end, recurrence_series_id, 0, "[]"
+                    recurrence_end, recurrence_series_id, 0, "[]", event_group_id
                 )
             )
         if recurrence_series_id and statut == "accepte":
@@ -5702,6 +5707,7 @@ def edit_event(event_id):
     titre = request.form.get("titre", "").strip()
     description = request.form.get("description", "").strip()
     date = request.form.get("date", "").strip()
+    date_fin = request.form.get("date_fin", "").strip() or date
     heure = request.form.get("heure", "").strip()
     couleur = request.form.get("couleur_evenement", evenement["calendrier"] or "#4f8fc9").strip()
     couleur = couleur.lower()
@@ -5724,12 +5730,84 @@ def edit_event(event_id):
 
     if not titre or not date:
         conn.close()
-        flash("Veuillez saisir un titre et une date.")
+        flash("Veuillez saisir un titre et une date de début.")
+        return _calendar_return_redirect("pro" if (evenement["type_agenda"] or "").endswith("_pro") else "perso")
+
+    try:
+        date_debut_obj = __import__("datetime").date.fromisoformat(date)
+        date_fin_obj = __import__("datetime").date.fromisoformat(date_fin)
+        if date_fin_obj < date_debut_obj or (date_fin_obj - date_debut_obj).days > 365:
+            raise ValueError
+    except (TypeError, ValueError):
+        conn.close()
+        flash("La date de fin doit être égale ou postérieure à la date de début (366 jours maximum).")
         return _calendar_return_redirect("pro" if (evenement["type_agenda"] or "").endswith("_pro") else "perso")
 
     scope = request.form.get("series_scope", "single")
     series_id = evenement["recurrence_series_id"] if "recurrence_series_id" in evenement.keys() else None
-    if series_id and scope in {"all", "future"}:
+    event_group_id = evenement["event_group_id"] if "event_group_id" in evenement.keys() else None
+
+    if series_id and date_fin_obj > date_debut_obj:
+        conn.close()
+        flash("Un événement répétitif doit conserver une seule date par occurrence.")
+        return _calendar_return_redirect("pro" if (evenement["type_agenda"] or "").endswith("_pro") else "perso")
+
+    if event_group_id and not series_id:
+        targets = cursor.execute(
+            "SELECT * FROM evenements WHERE event_group_id=? AND famille_id=? ORDER BY date, id",
+            (event_group_id, famille_id)
+        ).fetchall()
+        desired_count = (date_fin_obj - date_debut_obj).days + 1
+        for index in range(min(len(targets), desired_count)):
+            target_date = (date_debut_obj + timedelta(days=index)).isoformat()
+            cursor.execute(
+                """UPDATE evenements SET titre=?, description=?, date=?, heure=?, calendrier=?,
+                   rappel=?, rappel_delai_minutes=? WHERE id=? AND famille_id=?""",
+                (titre, description, target_date, heure, couleur, rappel, rappel_delai_minutes,
+                 targets[index]["id"], famille_id)
+            )
+        if len(targets) > desired_count:
+            for target in targets[desired_count:]:
+                cursor.execute("DELETE FROM evenements WHERE id=? AND famille_id=?", (target["id"], famille_id))
+        elif len(targets) < desired_count:
+            base = targets[0] if targets else evenement
+            for index in range(len(targets), desired_count):
+                target_date = (date_debut_obj + timedelta(days=index)).isoformat()
+                cursor.execute(
+                    """INSERT INTO evenements (
+                        famille_id, membre_id, titre, description, date, heure, calendrier, rappel,
+                        type_evenement, created_by_admin_id, created_by_membre_id, statut_validation,
+                        valide_par_admin_id, valide_par_membre_id, concerne_admin, type_agenda,
+                        rappel_delai_minutes, event_group_id
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (base["famille_id"], base["membre_id"], titre, description, target_date, heure,
+                     couleur, rappel, base["type_evenement"], base["created_by_admin_id"],
+                     base["created_by_membre_id"], base["statut_validation"], base["valide_par_admin_id"],
+                     base["valide_par_membre_id"], base["concerne_admin"], base["type_agenda"],
+                     rappel_delai_minutes, event_group_id)
+                )
+    elif not series_id and date_fin_obj > date_debut_obj:
+        event_group_id = str(uuid.uuid4())
+        cursor.execute(
+            "UPDATE evenements SET titre=?, description=?, date=?, heure=?, calendrier=?, rappel=?, rappel_delai_minutes=?, event_group_id=? WHERE id=? AND famille_id=?",
+            (titre, description, date, heure, couleur, rappel, rappel_delai_minutes, event_group_id, event_id, famille_id)
+        )
+        for offset in range(1, (date_fin_obj - date_debut_obj).days + 1):
+            target_date = (date_debut_obj + timedelta(days=offset)).isoformat()
+            cursor.execute(
+                """INSERT INTO evenements (
+                    famille_id, membre_id, titre, description, date, heure, calendrier, rappel,
+                    type_evenement, created_by_admin_id, created_by_membre_id, statut_validation,
+                    valide_par_admin_id, valide_par_membre_id, concerne_admin, type_agenda,
+                    rappel_delai_minutes, event_group_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (evenement["famille_id"], evenement["membre_id"], titre, description, target_date, heure,
+                 couleur, rappel, evenement["type_evenement"], evenement["created_by_admin_id"],
+                 evenement["created_by_membre_id"], evenement["statut_validation"],
+                 evenement["valide_par_admin_id"], evenement["valide_par_membre_id"],
+                 evenement["concerne_admin"], evenement["type_agenda"], rappel_delai_minutes, event_group_id)
+            )
+    elif series_id and scope in {"all", "future"}:
         try:
             old_date = __import__("datetime").date.fromisoformat(evenement["date"])
             new_date = __import__("datetime").date.fromisoformat(date)
@@ -5785,7 +5863,7 @@ def edit_event(event_id):
         cursor.execute(
             """UPDATE evenements SET titre=?, description=?, date=?, heure=?, calendrier=?, rappel=?, rappel_delai_minutes=?,
                recurrence_rule=NULL, recurrence_end=NULL, recurrence_series_id=NULL,
-               recurrence_index=0 WHERE id=? AND famille_id=?""",
+               recurrence_index=0, event_group_id=NULL WHERE id=? AND famille_id=?""",
             (titre, description, date, heure, couleur, rappel, rappel_delai_minutes, event_id, famille_id)
         )
         if series_id and int(evenement["recurrence_index"] or 0) == 0:
@@ -6716,7 +6794,13 @@ def calendar():
     cursor.execute(
         """
         SELECT e.*, m.prenom, m.nom, m.pseudo, m.role,
-               m.partage_vers_admin_pro, m.partage_vers_admin_perso
+               m.partage_vers_admin_pro, m.partage_vers_admin_perso,
+               CASE WHEN e.event_group_id IS NOT NULL THEN
+                   (SELECT MIN(g.date) FROM evenements g WHERE g.event_group_id=e.event_group_id AND g.famille_id=e.famille_id)
+                   ELSE e.date END AS event_range_start,
+               CASE WHEN e.event_group_id IS NOT NULL THEN
+                   (SELECT MAX(g.date) FROM evenements g WHERE g.event_group_id=e.event_group_id AND g.famille_id=e.famille_id)
+                   ELSE e.date END AS event_range_end
         FROM evenements e
         LEFT JOIN membres m ON e.membre_id = m.id
         WHERE e.famille_id = ? AND e.statut_validation = 'accepte'
