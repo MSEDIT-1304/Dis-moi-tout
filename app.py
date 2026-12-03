@@ -513,8 +513,21 @@ def lire_periodes_formulaire(debut_name, fin_name):
 def enregistrer_parametres_ex(conn, famille_id, ex_conjoint_id):
     vacances_ex = lire_periodes_formulaire('vacances_ex_debut[]', 'vacances_ex_fin[]')
     vacances_admin = lire_periodes_formulaire('vacances_admin_debut[]', 'vacances_admin_fin[]')
-    prochaine_ex = (request.form.get('prochaine_garde_ex_date') or '').strip()
+    prochaine_ex = (request.form.get('prochaine_garde_ex_date') or request.form.get('prochaine_date_garde') or '').strip()
     prochaine_admin = (request.form.get('prochaine_garde_admin_date') or '').strip()
+    jour_debut_admin = (request.form.get('jour_debut_garde_admin') or 'vendredi').strip().lower()
+    heure_debut_admin = (request.form.get('heure_debut_garde_admin') or '18:00').strip()
+    jour_fin_admin = (request.form.get('jour_fin_garde_admin') or 'dimanche').strip().lower()
+    heure_fin_admin = (request.form.get('heure_fin_garde_admin') or '19:00').strip()
+    jours_valides = {'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'}
+    if prochaine_admin and (jour_debut_admin not in jours_valides or jour_fin_admin not in jours_valides):
+        raise ValueError("Veuillez choisir des jours valides pour la garde de l'administratrice.")
+    import re as _re
+    if prochaine_admin and (
+        not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_admin)
+        or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_admin)
+    ):
+        raise ValueError("Veuillez saisir des heures valides pour la garde de l'administratrice.")
     for valeur in (prochaine_ex, prochaine_admin):
         if valeur:
             try:
@@ -524,15 +537,21 @@ def enregistrer_parametres_ex(conn, famille_id, ex_conjoint_id):
     conn.execute(
         """INSERT INTO garde_partagee_ex_parametres
            (famille_id, ex_conjoint_id, vacances_ex_json, vacances_admin_json,
-            prochaine_garde_ex, prochaine_garde_admin)
-           VALUES (?, ?, ?, ?, ?, ?)
+            prochaine_garde_ex, prochaine_garde_admin, jour_debut_garde_admin,
+            heure_debut_garde_admin, jour_fin_garde_admin, heure_fin_garde_admin)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT(famille_id, ex_conjoint_id) DO UPDATE SET
              vacances_ex_json=excluded.vacances_ex_json,
              vacances_admin_json=excluded.vacances_admin_json,
              prochaine_garde_ex=excluded.prochaine_garde_ex,
-             prochaine_garde_admin=excluded.prochaine_garde_admin""",
+             prochaine_garde_admin=excluded.prochaine_garde_admin,
+             jour_debut_garde_admin=excluded.jour_debut_garde_admin,
+             heure_debut_garde_admin=excluded.heure_debut_garde_admin,
+             jour_fin_garde_admin=excluded.jour_fin_garde_admin,
+             heure_fin_garde_admin=excluded.heure_fin_garde_admin""",
         (famille_id, ex_conjoint_id, json.dumps(vacances_ex), json.dumps(vacances_admin),
-         prochaine_ex, prochaine_admin)
+         prochaine_ex, prochaine_admin, jour_debut_admin, heure_debut_admin,
+         jour_fin_admin, heure_fin_admin)
     )
 
 # ==========================================================
@@ -622,7 +641,11 @@ def members():
         parametres_ex_conjoints[param["ex_conjoint_id"]] = {
             "vacances_ex": vacances_ex, "vacances_admin": vacances_admin,
             "prochaine_garde_ex": param["prochaine_garde_ex"] or "",
-            "prochaine_garde_admin": param["prochaine_garde_admin"] or ""
+            "prochaine_garde_admin": param["prochaine_garde_admin"] or "",
+            "jour_debut_garde_admin": param["jour_debut_garde_admin"] or "vendredi",
+            "heure_debut_garde_admin": param["heure_debut_garde_admin"] or "18:00",
+            "jour_fin_garde_admin": param["jour_fin_garde_admin"] or "dimanche",
+            "heure_fin_garde_admin": param["heure_fin_garde_admin"] or "19:00"
         }
     conn.close()
 
@@ -1260,6 +1283,20 @@ def init_database():
             PRIMARY KEY (famille_id, ex_conjoint_id)
         )
     """)
+    # Extension non destructive de la table existante : horaires propres à
+    # la garde de l'administratrice. La fréquence reste commune et demeure
+    # enregistrée dans le planning de garde déjà utilisé pour les enfants.
+    colonnes_param_ex = {row[1] for row in cursor.execute(
+        "PRAGMA table_info(garde_partagee_ex_parametres)"
+    ).fetchall()}
+    for nom_colonne in (
+        "jour_debut_garde_admin", "heure_debut_garde_admin",
+        "jour_fin_garde_admin", "heure_fin_garde_admin"
+    ):
+        if nom_colonne not in colonnes_param_ex:
+            cursor.execute(
+                f"ALTER TABLE garde_partagee_ex_parametres ADD COLUMN {nom_colonne} TEXT NOT NULL DEFAULT ''"
+            )
 
     # ======================================================
     # ÉVÉNEMENTS
@@ -2828,7 +2865,7 @@ def add_member():
             if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde or ""):
                 flash("Veuillez saisir des heures valides.")
                 return redirect(url_for("members"))
-        elif not vacances_scolaires_ex and not any(
+        elif not request.form.get('prochaine_garde_admin_date', '').strip() and not vacances_scolaires_ex and not any(
             (request.form.getlist('vacances_ex_debut[]') or []) +
             (request.form.getlist('vacances_admin_debut[]') or [])
         ):
