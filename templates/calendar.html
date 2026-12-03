@@ -1032,6 +1032,11 @@ document.addEventListener("DOMContentLoaded", function () {
             .sort((a,b) => a.date.localeCompare(b.date) || (a.time||"").localeCompare(b.time||"") || String(a.id).localeCompare(String(b.id)));
 
         const byDate = new Map();
+        // Prépare chaque jour de la période affichée, même sans événement,
+        // afin que le bouton + Ajouter soit disponible sur PC et mobile.
+        for (let day = new Date(start); day <= end; day = addDays(day, 1)) {
+            byDate.set(ymd(day), []);
+        }
         visibleEvents.forEach(e => {
             if (!byDate.has(e.date)) byDate.set(e.date, []);
             byDate.get(e.date).push(e);
@@ -1231,19 +1236,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const addDateInput = document.getElementById("date");
     const addEndDateInput = document.getElementById("date_fin");
     function showAddForm(dateValue) {
-        if (!inlineForm) return;
-        inlineForm.hidden = false;
-        if (dateValue && addDateInput) addDateInput.value = dateValue;
-        if (addEndDateInput && addDateInput) {
-            addEndDateInput.min = addDateInput.value;
-            if (!addEndDateInput.value || addEndDateInput.value < addDateInput.value) {
-                addEndDateInput.value = addDateInput.value;
-            }
-        }
-        const agendaField = document.getElementById("type_agenda");
-        if (agendaField) agendaField.value = activeAgenda;
-        inlineForm.scrollIntoView({behavior:"smooth", block:"start"});
-        if (document.getElementById("titre")) document.getElementById("titre").focus({preventScroll:true});
+        const addUrl = {{ url_for("add_event_page")|tojson }};
+        const params = new URLSearchParams({
+            date: dateValue || ymd(new Date()),
+            agenda: activeAgenda,
+            view: viewSelect.value
+        });
+        window.location.href = addUrl + "?" + params.toString();
     }
     if (openAddButton) openAddButton.addEventListener("click", () => showAddForm(ymd(new Date())));
     if (closeAddButton) closeAddButton.addEventListener("click", () => { inlineForm.hidden = true; });
