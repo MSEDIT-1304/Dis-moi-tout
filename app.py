@@ -489,6 +489,53 @@ def logout():
 
 
 # ==========================================================
+# PARAMÈTRES COMPLÉMENTAIRES DES FICHES EX-CONJOINTS
+# ==========================================================
+def lire_periodes_formulaire(debut_name, fin_name):
+    debuts = request.form.getlist(debut_name)
+    fins = request.form.getlist(fin_name)
+    periodes = []
+    for debut, fin in zip(debuts, fins):
+        debut, fin = (debut or '').strip(), (fin or '').strip()
+        if not debut and not fin:
+            continue
+        try:
+            d1, d2 = date.fromisoformat(debut), date.fromisoformat(fin)
+            if d2 < d1:
+                raise ValueError
+        except (TypeError, ValueError):
+            raise ValueError("Chaque période de vacances doit comporter deux dates valides et une date de fin postérieure ou égale à la date de début.")
+        periodes.append({"debut": debut, "fin": fin})
+    if len(periodes) > 6:
+        raise ValueError("Six périodes maximum sont autorisées par bloc.")
+    return periodes
+
+def enregistrer_parametres_ex(conn, famille_id, ex_conjoint_id):
+    vacances_ex = lire_periodes_formulaire('vacances_ex_debut[]', 'vacances_ex_fin[]')
+    vacances_admin = lire_periodes_formulaire('vacances_admin_debut[]', 'vacances_admin_fin[]')
+    prochaine_ex = (request.form.get('prochaine_garde_ex_date') or '').strip()
+    prochaine_admin = (request.form.get('prochaine_garde_admin_date') or '').strip()
+    for valeur in (prochaine_ex, prochaine_admin):
+        if valeur:
+            try:
+                date.fromisoformat(valeur)
+            except ValueError:
+                raise ValueError("La date de prochaine garde est invalide.")
+    conn.execute(
+        """INSERT INTO garde_partagee_ex_parametres
+           (famille_id, ex_conjoint_id, vacances_ex_json, vacances_admin_json,
+            prochaine_garde_ex, prochaine_garde_admin)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(famille_id, ex_conjoint_id) DO UPDATE SET
+             vacances_ex_json=excluded.vacances_ex_json,
+             vacances_admin_json=excluded.vacances_admin_json,
+             prochaine_garde_ex=excluded.prochaine_garde_ex,
+             prochaine_garde_admin=excluded.prochaine_garde_admin""",
+        (famille_id, ex_conjoint_id, json.dumps(vacances_ex), json.dumps(vacances_admin),
+         prochaine_ex, prochaine_admin)
+    )
+
+# ==========================================================
 # LISTE MEMBRES
 # ==========================================================
 
@@ -559,6 +606,24 @@ def members():
             "date_debut": row["date_debut"],
             "date_fin": row["date_fin"]
         }
+    parametres_ex_conjoints = {}
+    param_rows = cursor.execute(
+        "SELECT * FROM garde_partagee_ex_parametres WHERE famille_id=?", (famille_id,)
+    ).fetchall()
+    for param in param_rows:
+        try:
+            vacances_ex = json.loads(param["vacances_ex_json"] or "[]")
+        except (TypeError, ValueError):
+            vacances_ex = []
+        try:
+            vacances_admin = json.loads(param["vacances_admin_json"] or "[]")
+        except (TypeError, ValueError):
+            vacances_admin = []
+        parametres_ex_conjoints[param["ex_conjoint_id"]] = {
+            "vacances_ex": vacances_ex, "vacances_admin": vacances_admin,
+            "prochaine_garde_ex": param["prochaine_garde_ex"] or "",
+            "prochaine_garde_admin": param["prochaine_garde_admin"] or ""
+        }
     conn.close()
 
     return render_template(
@@ -568,7 +633,8 @@ def members():
         enfants=enfants,
         enfants_par_ex_conjoint=enfants_par_ex_conjoint,
         garde_par_ex_conjoint=garde_par_ex_conjoint,
-        vacances_par_ex_conjoint=vacances_par_ex_conjoint
+        vacances_par_ex_conjoint=vacances_par_ex_conjoint,
+        parametres_ex_conjoints=parametres_ex_conjoints
     )
 
 
@@ -1179,6 +1245,19 @@ def init_database():
             date_debut TEXT NOT NULL,
             date_fin TEXT NOT NULL,
             UNIQUE(famille_id, ex_conjoint_id, enfant_id)
+        )
+    """)
+    # Paramètres complémentaires de la fiche ex-conjoint. Ils utilisent
+    # la base SQLite déjà en place et ne remplacent aucune donnée historique.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS garde_partagee_ex_parametres (
+            famille_id INTEGER NOT NULL,
+            ex_conjoint_id INTEGER NOT NULL,
+            vacances_ex_json TEXT NOT NULL DEFAULT '[]',
+            vacances_admin_json TEXT NOT NULL DEFAULT '[]',
+            prochaine_garde_ex TEXT NOT NULL DEFAULT '',
+            prochaine_garde_admin TEXT NOT NULL DEFAULT '',
+            PRIMARY KEY (famille_id, ex_conjoint_id)
         )
     """)
 
@@ -2699,6 +2778,17 @@ def add_member():
     date_debut_vacances = request.form.get("date_debut_vacances_ex", "").strip() if vacances_scolaires_ex else ""
     date_fin_vacances = request.form.get("date_fin_vacances_ex", "").strip() if vacances_scolaires_ex else ""
 
+    if activer_garde_ex:
+        try:
+            lire_periodes_formulaire('vacances_ex_debut[]', 'vacances_ex_fin[]')
+            lire_periodes_formulaire('vacances_admin_debut[]', 'vacances_admin_fin[]')
+            for date_prochaine in (request.form.get('prochaine_garde_ex_date', ''), request.form.get('prochaine_garde_admin_date', '')):
+                if date_prochaine:
+                    date.fromisoformat(date_prochaine)
+        except ValueError as erreur:
+            flash(str(erreur))
+            return redirect(url_for("members"))
+
     roles_autorises = ["enfant", "conjoint", "ex-conjoint", "grands-parents-autre"]
 
     if role not in roles_autorises:
@@ -2738,8 +2828,11 @@ def add_member():
             if not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_debut_garde or "") or not _re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", heure_fin_garde or ""):
                 flash("Veuillez saisir des heures valides.")
                 return redirect(url_for("members"))
-        elif not vacances_scolaires_ex:
-            flash("Choisissez une fréquence de garde habituelle ou cochez Vacances scolaires.")
+        elif not vacances_scolaires_ex and not any(
+            (request.form.getlist('vacances_ex_debut[]') or []) +
+            (request.form.getlist('vacances_admin_debut[]') or [])
+        ):
+            flash("Choisissez une fréquence de garde habituelle ou ajoutez une période de vacances scolaires.")
             return redirect(url_for("members"))
 
         if vacances_scolaires_ex:
@@ -2832,6 +2925,12 @@ def add_member():
                     conn_pseudo, famille_id, nouveau_membre_id,
                     enfants_garde_selectionnes, date_debut_vacances, date_fin_vacances
                 )
+            try:
+                enregistrer_parametres_ex(conn_pseudo, famille_id, nouveau_membre_id)
+            except ValueError as erreur:
+                conn_pseudo.close()
+                flash(str(erreur))
+                return redirect(url_for("members"))
         conn_pseudo.commit()
     else:
         nouveau_membre_id = None
@@ -3140,6 +3239,13 @@ def edit_member_route(membre_id):
                     conn, famille_id, membre_id, enfants_vacances_valides,
                     date_debut_vacances, date_fin_vacances
                 )
+            try:
+                enregistrer_parametres_ex(conn, famille_id, membre_id)
+            except ValueError as erreur:
+                conn.rollback()
+                conn.close()
+                flash(str(erreur))
+                return redirect(url_for("members"))
 
     if modifie:
         # Conserver toutes les gardes passées. Seules les gardes futures
