@@ -5454,16 +5454,14 @@ def add_event():
     recurrence_end = request.form.get("recurrence_end", "").strip() or None
     if recurrence_rule == "none":
         recurrence_end = None
-    elif date_fin_obj > date_debut_obj:
-        flash("Pour un événement sur plusieurs jours, choisissez d'abord '1 seule fois'.")
-        return _calendar_return_redirect("perso")
     elif recurrence_end:
         try:
-            if __import__("datetime").date.fromisoformat(recurrence_end) < __import__("datetime").date.fromisoformat(date):
+            date_fin_repetition_obj = __import__("datetime").date.fromisoformat(recurrence_end)
+            if date_fin_repetition_obj < date_fin_obj:
                 raise ValueError
         except ValueError:
-            flash("La date de fin de répétition doit être égale ou postérieure à la première date.")
-            return _calendar_return_redirect(agenda if "agenda" in locals() else "perso")
+            flash("La date de fin de répétition doit être égale ou postérieure à la dernière date de la période Du/Au.")
+            return _calendar_return_redirect("perso")
 
     est_admin = session.get("admin_logged") is True
     admin_id = session.get("admin_id")
@@ -5545,7 +5543,6 @@ def add_event():
         # Identifiant distinct par agenda destinataire : les modifications
         # d'une période ne doivent jamais toucher les copies des autres membres.
         event_group_id = str(uuid.uuid4()) if recurrence_rule == "none" and date_fin_obj > date_debut_obj else None
-        recurrence_series_id = str(uuid.uuid4()) if recurrence_rule != "none" else None
         est_son_propre_agenda = (
             (est_admin and type_cible == "admin")
             or (not est_admin and type_cible == "membre" and destinataire_id == auteur_membre_id)
@@ -5563,6 +5560,10 @@ def add_event():
 
         for jour_evenement in range((date_fin_obj - date_debut_obj).days + 1):
             date_evenement = (date_debut_obj + timedelta(days=jour_evenement)).isoformat()
+            # Chaque jour de la période répétée possède sa propre série.
+            # Ainsi une période de plusieurs jours se reproduit intégralement
+            # à chaque échéance, sans collision entre les index de répétition.
+            recurrence_series_id = str(uuid.uuid4()) if recurrence_rule != "none" else None
             cursor.execute(
                 """
                 INSERT INTO evenements (
@@ -5746,6 +5747,19 @@ def edit_event(event_id):
     scope = request.form.get("series_scope", "single")
     series_id = evenement["recurrence_series_id"] if "recurrence_series_id" in evenement.keys() else None
     event_group_id = evenement["event_group_id"] if "event_group_id" in evenement.keys() else None
+
+    # Compatibilité avec les événements répétitifs créés avant l'attribution
+    # systématique d'un identifiant de série.
+    if not series_id and evenement["recurrence_rule"]:
+        series_id = str(uuid.uuid4())
+        cursor.execute(
+            """UPDATE evenements
+               SET recurrence_series_id=?, recurrence_index=0,
+                   recurrence_skips='[]'
+               WHERE id=? AND famille_id=?""",
+            (series_id, event_id, famille_id)
+        )
+        _ensure_recurrence_occurrences(conn, famille_id)
 
     if series_id and date_fin_obj > date_debut_obj:
         conn.close()
