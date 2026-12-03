@@ -5788,3 +5788,114 @@ html body .calendar-page .proposals-card .proposal-actions button {
         box-shadow: none !important;
     }
 }
+
+
+/* ==========================================================
+   CALENDRIER — MÊME PRÉSENTATION POUR ADMINISTRATEUR ET MEMBRES
+   Le calendrier utilise le même template pour tous les comptes.
+   Ces règles renforcent donc le même rendu sur les deux profils.
+   ========================================================== */
+html body:has(.calendar-page) .calendar-page .calendar-card.proposals-card {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    padding: 11px 15px !important;
+    margin: 0 0 12px !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card > h2 {
+    font-size: 17px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 6px !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card > p {
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    margin: 0 0 5px !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    align-items: center !important;
+    column-gap: 12px !important;
+    row-gap: 6px !important;
+    padding: 8px 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-details {
+    min-width: 0 !important;
+    width: 100% !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-details h3 {
+    font-size: 14px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 4px !important;
+    overflow-wrap: anywhere !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-details p {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 2px 0 !important;
+    overflow-wrap: anywhere !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    width: auto !important;
+    min-width: 0 !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions form {
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions button {
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    padding: 6px 9px !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+}
+@media screen and (max-width: 650px) {
+    html body:has(.calendar-page) .calendar-page .calendar-card.proposals-card {
+        padding: 9px 10px !important;
+        margin-bottom: 9px !important;
+        border-radius: 10px !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card > h2 {
+        font-size: 15px !important;
+        margin-bottom: 5px !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card > p {
+        font-size: 11px !important;
+        margin-bottom: 4px !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card .proposal-item {
+        grid-template-columns: minmax(0, 1fr) !important;
+        row-gap: 5px !important;
+        padding: 7px 0 !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card .proposal-details h3 {
+        font-size: 13px !important;
+        margin-bottom: 3px !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card .proposal-details p {
+        font-size: 11px !important;
+        line-height: 1.25 !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions {
+        justify-content: flex-start !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+    }
+    html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions button {
+        font-size: 11px !important;
+        padding: 5px 8px !important;
+    }
+}
