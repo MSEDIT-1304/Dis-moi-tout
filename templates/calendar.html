@@ -875,10 +875,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const events = [
         {% for evenement in evenements_perso %}
-        {id: {{ evenement['id']|tojson }}, date: {{ evenement['date']|tojson }}, title: {{ evenement['titre']|tojson }}, description: {{ (evenement['description'] or '')|tojson }}, reminder: {{ (evenement['rappel'] or 0)|tojson }}, reminderDelay: {{ (evenement['rappel_delai_minutes'] or 60)|tojson }}, time: {{ (evenement['heure'] or '')|tojson }}, endTime: {{ (evenement['heure_fin'] or '')|tojson }}, agenda: "perso", editable: {{ evenement['peut_gerer']|tojson }}, recurring: {{ (evenement['recurrence_series_id'] is not none)|tojson }}, eventType: {{ (evenement['type_evenement'] or '')|tojson }}, color: {{ (('#A52D68' if (evenement['calendrier'] or '').lower() in ['#a52d68','#d94f9b'] else (evenement['calendrier'] or '').lower()) if (evenement['calendrier'] or '').lower() in ['#4f8fc9','#a52d68','#d94f9b','#54a66b','#e2a43b'] else '#A52D68')|tojson }}},
+        {id: {{ evenement['id']|tojson }}, date: {{ evenement['date']|tojson }}, title: {{ evenement['titre']|tojson }}, description: {{ (evenement['description'] or '')|tojson }}, reminder: {{ (evenement['rappel'] or 0)|tojson }}, reminderDelay: {{ (evenement['rappel_delai_minutes'] or 60)|tojson }}, time: {{ (evenement['heure'] or '')|tojson }}, endTime: {{ (evenement['heure_fin'] or '')|tojson }}, agenda: "perso", editable: {{ evenement['peut_gerer']|tojson }}, recurring: {{ (evenement['recurrence_series_id'] is not none)|tojson }}, eventType: {{ (evenement['type_evenement'] or '')|tojson }}, sharedLabel: {{ (evenement.get('agenda_partage_libelle') or '')|tojson }}, color: {{ (('#A52D68' if (evenement['calendrier'] or '').lower() in ['#a52d68','#d94f9b'] else (evenement['calendrier'] or '').lower()) if (evenement['calendrier'] or '').lower() in ['#4f8fc9','#a52d68','#d94f9b','#54a66b','#e2a43b'] else '#A52D68')|tojson }}},
         {% endfor %}
         {% for evenement in evenements_pro %}
-        {id: {{ evenement['id']|tojson }}, date: {{ evenement['date']|tojson }}, title: {{ evenement['titre']|tojson }}, description: {{ (evenement['description'] or '')|tojson }}, reminder: {{ (evenement['rappel'] or 0)|tojson }}, reminderDelay: {{ (evenement['rappel_delai_minutes'] or 60)|tojson }}, time: {{ (evenement['heure'] or '')|tojson }}, endTime: {{ (evenement['heure_fin'] or '')|tojson }}, agenda: "pro", editable: {{ evenement['peut_gerer']|tojson }}, recurring: {{ (evenement['recurrence_series_id'] is not none)|tojson }}, eventType: {{ (evenement['type_evenement'] or '')|tojson }}, color: {{ (('#A52D68' if (evenement['calendrier'] or '').lower() in ['#a52d68','#d94f9b'] else (evenement['calendrier'] or '').lower()) if (evenement['calendrier'] or '').lower() in ['#4f8fc9','#a52d68','#d94f9b','#54a66b','#e2a43b'] else '#4f8fc9')|tojson }}},
+        {id: {{ evenement['id']|tojson }}, date: {{ evenement['date']|tojson }}, title: {{ evenement['titre']|tojson }}, description: {{ (evenement['description'] or '')|tojson }}, reminder: {{ (evenement['rappel'] or 0)|tojson }}, reminderDelay: {{ (evenement['rappel_delai_minutes'] or 60)|tojson }}, time: {{ (evenement['heure'] or '')|tojson }}, endTime: {{ (evenement['heure_fin'] or '')|tojson }}, agenda: "pro", editable: {{ evenement['peut_gerer']|tojson }}, recurring: {{ (evenement['recurrence_series_id'] is not none)|tojson }}, eventType: {{ (evenement['type_evenement'] or '')|tojson }}, sharedLabel: {{ (evenement.get('agenda_partage_libelle') or '')|tojson }}, color: {{ (('#A52D68' if (evenement['calendrier'] or '').lower() in ['#a52d68','#d94f9b'] else (evenement['calendrier'] or '').lower()) if (evenement['calendrier'] or '').lower() in ['#4f8fc9','#a52d68','#d94f9b','#54a66b','#e2a43b'] else '#4f8fc9')|tojson }}},
         {% endfor %}
     ];
     const agendaList = document.getElementById("calendar-agenda-list");
@@ -977,13 +977,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 color.className = "agenda-event-color";
                 // La couleur choisie pour le rendez-vous s'applique à toute sa bande.
                 const normalizedEventColor = (e.color || "").toLowerCase();
-                const eventColor = e.eventType === "garde_partagee_vacances"
-                    ? "#e2a43b"
-                    : (["#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#d94f9b"].includes(normalizedEventColor)
-                        ? (normalizedEventColor === "#d94f9b" ? "#a52d68" : normalizedEventColor)
-                        : "#4f8fc9");
+                const isSharedAgendaEvent = Boolean(e.sharedLabel);
+                const eventColor = isSharedAgendaEvent
+                    ? "#ffffff"
+                    : (e.eventType === "garde_partagee_vacances"
+                        ? "#e2a43b"
+                        : (["#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#d94f9b"].includes(normalizedEventColor)
+                            ? (normalizedEventColor === "#d94f9b" ? "#a52d68" : normalizedEventColor)
+                            : "#4f8fc9"));
                 row.style.setProperty("background-color", eventColor, "important");
-                const darkText = eventColor === "#e2a43b";
+                if (isSharedAgendaEvent) row.style.setProperty("border", "1px solid #b8c2cc", "important");
+                const darkText = eventColor === "#e2a43b" || isSharedAgendaEvent;
                 row.style.setProperty("color", darkText ? "#244967" : "#ffffff", "important");
                 color.style.background = darkText ? "#bd8424" : "rgba(0,0,0,.13)";
                 const time = document.createElement("span");
@@ -993,6 +997,15 @@ document.addEventListener("DOMContentLoaded", function () {
                 time.style.setProperty("border-right-color", darkText ? "rgba(36,73,103,.22)" : "rgba(255,255,255,.28)");
                 const content = document.createElement("span");
                 content.className = "agenda-event-content";
+                if (e.sharedLabel) {
+                    const sharedLabel = document.createElement("span");
+                    sharedLabel.className = "agenda-event-shared-label";
+                    sharedLabel.textContent = e.sharedLabel;
+                    sharedLabel.style.setProperty("color", "#244967", "important");
+                    sharedLabel.style.fontWeight = "700";
+                    sharedLabel.style.fontSize = "11px";
+                    content.appendChild(sharedLabel);
+                }
                 const eventTitle = document.createElement("span");
                 eventTitle.className = "agenda-event-title";
                 eventTitle.style.setProperty("color", darkText ? "#244967" : "#ffffff", "important");
