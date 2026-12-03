@@ -105,8 +105,12 @@
                     <p class="destinataires-help">{% if est_admin %}L'événement sera ajouté directement dans tous les agendas sélectionnés.{% else %}Les autres personnes sélectionnées devront accepter la proposition avant son ajout dans leur agenda.{% endif %}</p>
                 </div>
                 <div>
-                    <label for="date">Date</label>
+                    <label for="date">Du</label>
                     <input type="date" id="date" name="date" required>
+                </div>
+                <div>
+                    <label for="date_fin">Au</label>
+                    <input type="date" id="date_fin" name="date_fin" required>
                 </div>
                 <div>
                     <label for="heure">Heure</label>
