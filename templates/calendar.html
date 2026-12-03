@@ -112,6 +112,32 @@
         {% endif %}
     </section>
 
+        {% if propositions %}
+    <section class="calendar-card proposals-card">
+        <h2>Demandes d'ajout à valider</h2>
+        <p>Ces événements ne seront ajoutés à votre agenda que si vous les acceptez.</p>
+        {% for proposition in propositions %}
+        <article class="proposal-item">
+            <div class="proposal-details">
+                <h3>{{ proposition['titre'] }}</h3>
+                <p><strong>Proposé par :</strong> {{ proposition['proposeur'] or 'Un membre de la famille' }}</p>
+                <p><strong>Date :</strong> {{ proposition['date'] }}{% if proposition['heure'] %} à {{ proposition['heure'] }}{% endif %}</p>
+                {% if proposition['description'] %}<p>{{ proposition['description'] }}</p>{% endif %}
+                <p><strong>Agenda :</strong> {{ 'PRO' if proposition['type_agenda'].endswith('_pro') else 'PERSO' }}</p>
+            </div>
+            <div class="proposal-actions">
+                <form method="POST" action="{{ url_for('validate_event', event_id=proposition['id']) }}">
+                    <button type="submit" class="calendar-button">Accepter</button>
+                </form>
+                <form method="POST" action="{{ url_for('refuse_event', event_id=proposition['id']) }}" onsubmit="return confirm('Refuser cette proposition ? Rien ne sera ajouté à votre agenda.');">
+                    <button type="submit" class="calendar-delete">Refuser</button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    {% endif %}
+
     <section class="calendar-view-card" id="calendar-view-card">
         <div class="calendar-toolbar">
             <div class="calendar-toolbar-left">
@@ -139,31 +165,7 @@
     </section>
 
 
-    {% if propositions %}
-    <section class="calendar-card proposals-card">
-        <h2>Demandes d'ajout à valider</h2>
-        <p>Ces événements ne seront ajoutés à votre agenda que si vous les acceptez.</p>
-        {% for proposition in propositions %}
-        <article class="proposal-item">
-            <div class="proposal-details">
-                <h3>{{ proposition['titre'] }}</h3>
-                <p><strong>Proposé par :</strong> {{ proposition['proposeur'] or 'Un membre de la famille' }}</p>
-                <p><strong>Date :</strong> {{ proposition['date'] }}{% if proposition['heure'] %} à {{ proposition['heure'] }}{% endif %}</p>
-                {% if proposition['description'] %}<p>{{ proposition['description'] }}</p>{% endif %}
-                <p><strong>Agenda :</strong> {{ 'PRO' if proposition['type_agenda'].endswith('_pro') else 'PERSO' }}</p>
-            </div>
-            <div class="proposal-actions">
-                <form method="POST" action="{{ url_for('validate_event', event_id=proposition['id']) }}">
-                    <button type="submit" class="calendar-button">Accepter</button>
-                </form>
-                <form method="POST" action="{{ url_for('refuse_event', event_id=proposition['id']) }}" onsubmit="return confirm('Refuser cette proposition ? Rien ne sera ajouté à votre agenda.');">
-                    <button type="submit" class="calendar-delete">Refuser</button>
-                </form>
-            </div>
-        </article>
-        {% endfor %}
-    </section>
-    {% endif %}
+
 
     {% if not est_admin %}
     <section class="member-account-delete" id="delete-account">
@@ -830,6 +832,85 @@ html body .calendar-page .agenda-no-events {
     }
     .calendar-page .calendar-inline-add form#calendar-add-event-form {
         padding: 9px 10px !important;
+    }
+}
+
+
+/* CORRECTION CIBLEE — présentation des demandes d'ajout */
+.proposals-card {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+}
+.proposals-card > h2,
+.proposals-card > p {
+    display: block;
+    width: 100%;
+}
+.proposals-card .proposal-item {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center !important;
+    column-gap: 22px;
+    row-gap: 12px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.proposals-card .proposal-details {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100%;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+.proposals-card .proposal-details h3 {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+}
+.proposals-card .proposal-details p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.proposals-card .proposal-actions {
+    display: flex !important;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: auto !important;
+    min-width: max-content;
+}
+.proposals-card .proposal-actions form {
+    display: block !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+.proposals-card .proposal-actions button {
+    display: inline-block;
+    width: auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 9px 14px;
+    white-space: nowrap;
+}
+@media (max-width: 650px) {
+    .proposals-card .proposal-item {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 10px;
+    }
+    .proposals-card .proposal-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        min-width: 0;
     }
 }
 
