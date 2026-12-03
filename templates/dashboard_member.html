@@ -175,8 +175,8 @@
                         (scope || document).querySelectorAll('.ex-period-count').forEach(function (select) {
                             function afficher() {
                                 const groupe = select.getAttribute('data-period-target');
-                                const bloc = select.closest('.ex-holiday-independent');
-                                const rowsContainer = bloc && groupe
+                                const bloc = select.closest('.ex-holiday-independent') || select.parentElement;
+                                const rowsContainer = bloc
                                     ? bloc.querySelector('.ex-period-rows[data-period-group="' + groupe + '"]')
                                     : null;
                                 const rows = rowsContainer ? rowsContainer.querySelectorAll('.ex-period-row') : [];
@@ -303,10 +303,6 @@
                                         <div>
                                             <label for="nom-{{ membre['id'] }}">Nom</label>
                                             <input type="text" id="nom-{{ membre['id'] }}" name="nom" value="{{ membre['nom'] }}" required>
-                                        </div>
-                                        <div>
-                                            <label for="pseudo-{{ membre['id'] }}">Pseudo (affiché dans la messagerie)</label>
-                                            <input type="text" id="pseudo-{{ membre['id'] }}" name="pseudo" value="{{ membre['pseudo'] or '' }}" maxlength="40" placeholder="Ex. Serge">
                                         </div>
                                         <div>
                                             <label for="email-{{ membre['id'] }}">Adresse e-mail</label>
