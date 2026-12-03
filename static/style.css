@@ -5643,3 +5643,147 @@ html body .profile-member-page .profile-agenda-sharing-card label,
 html body .profile-member-page .profile-agenda-sharing-card .profile-button {
     color: #244967 !important;
 }
+
+
+/* ==========================================================
+   AGENDAS — DEMANDES D'AJOUT À VALIDER
+   Réduction des cadres et des textes — ADMIN ET MEMBRES
+   ========================================================== */
+
+/* Cadres de demandes : padding et marges plus compacts */
+html body .calendar-page [class*="request" i],
+html body .calendar-page [class*="demande" i],
+html body .calendar-page [class*="pending" i],
+html body .calendar-page [class*="validation" i] {
+    box-sizing: border-box !important;
+}
+
+/* Le bloc principal des demandes et chaque demande */
+html body .calendar-page [class*="request" i]:has(button),
+html body .calendar-page [class*="demande" i]:has(button),
+html body .calendar-page [class*="pending" i]:has(button),
+html body .calendar-page [class*="validation" i]:has(button) {
+    padding: 12px 14px !important;
+    margin-bottom: 12px !important;
+    border-radius: 12px !important;
+}
+
+/* Titre du cadre « Demandes d'ajout à valider » */
+html body .calendar-page [class*="request" i] h2,
+html body .calendar-page [class*="demande" i] h2,
+html body .calendar-page [class*="pending" i] h2,
+html body .calendar-page [class*="validation" i] h2 {
+    font-size: 17px !important;
+    line-height: 1.2 !important;
+    margin: 0 0 8px !important;
+}
+
+/* Titres des événements proposés */
+html body .calendar-page [class*="request" i] h3,
+html body .calendar-page [class*="request" i] h4,
+html body .calendar-page [class*="demande" i] h3,
+html body .calendar-page [class*="demande" i] h4,
+html body .calendar-page [class*="pending" i] h3,
+html body .calendar-page [class*="pending" i] h4,
+html body .calendar-page [class*="validation" i] h3,
+html body .calendar-page [class*="validation" i] h4 {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    margin: 0 0 5px !important;
+}
+
+/* Descriptifs, dates, auteur et autres informations */
+html body .calendar-page [class*="request" i] p,
+html body .calendar-page [class*="demande" i] p,
+html body .calendar-page [class*="pending" i] p,
+html body .calendar-page [class*="validation" i] p,
+html body .calendar-page [class*="request" i] li,
+html body .calendar-page [class*="demande" i] li,
+html body .calendar-page [class*="pending" i] li,
+html body .calendar-page [class*="validation" i] li {
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    margin: 3px 0 !important;
+}
+
+/* Boutons Accepter / Refuser : compacts */
+html body .calendar-page [class*="request" i] button,
+html body .calendar-page [class*="demande" i] button,
+html body .calendar-page [class*="pending" i] button,
+html body .calendar-page [class*="validation" i] button {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+    padding: 6px 10px !important;
+    margin: 3px 3px 3px 0 !important;
+}
+
+/* MOBILE : cadres encore plus compacts, sans débordement */
+@media screen and (max-width: 768px) {
+    html body .calendar-page [class*="request" i]:has(button),
+    html body .calendar-page [class*="demande" i]:has(button),
+    html body .calendar-page [class*="pending" i]:has(button),
+    html body .calendar-page [class*="validation" i]:has(button) {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 9px 10px !important;
+        margin: 0 0 9px !important;
+        border-radius: 10px !important;
+    }
+
+    html body .calendar-page [class*="request" i] h2,
+    html body .calendar-page [class*="demande" i] h2,
+    html body .calendar-page [class*="pending" i] h2,
+    html body .calendar-page [class*="validation" i] h2 {
+        font-size: 15px !important;
+        margin-bottom: 6px !important;
+    }
+
+    html body .calendar-page [class*="request" i] h3,
+    html body .calendar-page [class*="request" i] h4,
+    html body .calendar-page [class*="demande" i] h3,
+    html body .calendar-page [class*="demande" i] h4,
+    html body .calendar-page [class*="pending" i] h3,
+    html body .calendar-page [class*="pending" i] h4,
+    html body .calendar-page [class*="validation" i] h3,
+    html body .calendar-page [class*="validation" i] h4 {
+        font-size: 13px !important;
+    }
+
+    html body .calendar-page [class*="request" i] p,
+    html body .calendar-page [class*="demande" i] p,
+    html body .calendar-page [class*="pending" i] p,
+    html body .calendar-page [class*="validation" i] p,
+    html body .calendar-page [class*="request" i] li,
+    html body .calendar-page [class*="demande" i] li,
+    html body .calendar-page [class*="pending" i] li,
+    html body .calendar-page [class*="validation" i] li {
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+    }
+
+    html body .calendar-page [class*="request" i] button,
+    html body .calendar-page [class*="demande" i] button,
+    html body .calendar-page [class*="pending" i] button,
+    html body .calendar-page [class*="validation" i] button {
+        font-size: 11px !important;
+        padding: 5px 8px !important;
+    }
+}
+
+/* PC UNIQUEMENT — retirer le fond/cadre blanc autour du bouton Supprimer
+   dans les lignes d'événements ; le bouton reste inchangé. */
+@media screen and (min-width: 769px) {
+    html body .calendar-page .agenda-event-row form:has(button[class*="delete" i]),
+    html body .calendar-page .agenda-event-row form:has(button[class*="supprimer" i]),
+    html body .calendar-page .agenda-event-row form:has(.delete-button),
+    html body .calendar-page .agenda-event-row form:has(.supprimer-button) {
+        display: inline !important;
+        width: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+}
