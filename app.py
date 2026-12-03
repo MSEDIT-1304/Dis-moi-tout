@@ -5238,9 +5238,6 @@ def add_event():
         return _calendar_return_redirect(agenda if "agenda" in locals() else "perso")
 
     destinataires = list(dict.fromkeys(request.form.getlist("destinataire_ids")))
-    if not destinataires:
-        flash("Sélectionnez au moins un agenda destinataire.")
-        return _calendar_return_redirect(agenda if "agenda" in locals() else "perso")
 
     conn = get_connection()
     cursor = conn.cursor()
@@ -5288,11 +5285,6 @@ def add_event():
             flash("Un membre peut proposer un rendez-vous PRO uniquement dans son propre agenda ou celui de l'administratrice.")
             return _calendar_return_redirect(agenda if "agenda" in locals() else "perso")
 
-    if not cible_admin and not membres_cibles:
-        conn.close()
-        flash("Sélectionnez au moins un destinataire.")
-        return _calendar_return_redirect(agenda if "agenda" in locals() else "perso")
-
     created_by_admin_id = admin_id if est_admin else None
     created_by_membre_id = None if est_admin else auteur_membre_id
     nombre_attente = 0
@@ -5304,6 +5296,14 @@ def add_event():
         cibles.append(("admin", None, 1, f"admin_{agenda}"))
     for mid in membres_cibles:
         cibles.append(("membre", mid, 0, "membre_perso"))
+
+    # L'auteur reçoit toujours une copie dans son propre agenda, même si
+    # sa case n'a pas été cochée. Les autres destinataires restent inchangés.
+    if est_admin:
+        if not any(cible[0] == "admin" for cible in cibles):
+            cibles.append(("admin", None, 1, f"admin_{agenda}"))
+    elif not any(cible[0] == "membre" and cible[1] == auteur_membre_id for cible in cibles):
+        cibles.append(("membre", auteur_membre_id, 0, f"membre_{agenda}"))
 
     for type_cible, destinataire_id, concerne_admin, type_agenda in cibles:
         recurrence_series_id = str(uuid.uuid4()) if recurrence_rule != "none" else None
@@ -6542,6 +6542,18 @@ def calendar():
             # L'agenda administrateur affiche uniquement les événements
             # qui lui sont explicitement destinés.
             if ev_dict.get("concerne_admin") == 1:
+                ev_dict["evenement_agenda_admin"] = True
+                if ev_dict.get("created_by_membre_id") is not None:
+                    auteur_proposition = cursor.execute(
+                        "SELECT pseudo, prenom FROM membres WHERE id=? AND famille_id=?",
+                        (ev_dict["created_by_membre_id"], famille_id)
+                    ).fetchone()
+                    if auteur_proposition:
+                        ev_dict["libelle_proposition"] = (
+                            (auteur_proposition["pseudo"] or "").strip()
+                            or (auteur_proposition["prenom"] or "").strip()
+                            or "Membre"
+                        )
                 evenements.append(ev_dict)
                 continue
 
