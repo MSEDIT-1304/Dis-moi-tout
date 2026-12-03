@@ -175,8 +175,8 @@
                         (scope || document).querySelectorAll('.ex-period-count').forEach(function (select) {
                             function afficher() {
                                 const groupe = select.getAttribute('data-period-target');
-                                const bloc = select.closest('.ex-holiday-independent') || select.parentElement;
-                                const rowsContainer = bloc
+                                const bloc = select.closest('.ex-holiday-independent');
+                                const rowsContainer = bloc && groupe
                                     ? bloc.querySelector('.ex-period-rows[data-period-group="' + groupe + '"]')
                                     : null;
                                 const rows = rowsContainer ? rowsContainer.querySelectorAll('.ex-period-row') : [];
@@ -347,7 +347,7 @@
                                             {% endfor %}
                                         </div>
                                         <div class="ex-regular-custody">
-                                            <strong>Garde habituelle</strong>
+                                            <strong>Garde ex ({{ membre['prenom'] }})</strong>
                                             <div class="members-form-grid">
                                                 <div>
                                                     <label for="frequence-garde-ex-{{ membre['id'] }}">Fréquence de la garde</label>
