@@ -139,13 +139,56 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ex-holiday-option ex-holiday-independent">
+                        <strong>Vacances scolaires – Ex-conjoint</strong>
+                        <label for="nouveau-nombre-vacances-ex">Ajouter une période de vacances scolaires</label>
+                        <select id="nouveau-nombre-vacances-ex" class="ex-period-count">
+                            {% for n in range(7) %}<option value="{{ n }}">{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                        </select>
+                        <div class="ex-period-rows" data-period-group="vacances_ex">
+                            {% for i in range(6) %}
+                            <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" hidden>
+                                <div><label>Du</label><input type="date" name="vacances_ex_debut[]"></div>
+                                <div><label>Au</label><input type="date" name="vacances_ex_fin[]"></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <strong>Vacances scolaires – Moi (administratrice)</strong>
+                        <label for="nouveau-nombre-vacances-admin">Ajouter une période de vacances scolaires</label>
+                        <select id="nouveau-nombre-vacances-admin" class="ex-period-count">
+                            {% for n in range(7) %}<option value="{{ n }}">{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                        </select>
+                        <div class="ex-period-rows" data-period-group="vacances_admin">
+                            {% for i in range(6) %}
+                            <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" hidden>
+                                <div><label>Du</label><input type="date" name="vacances_admin_debut[]"></div>
+                                <div><label>Au</label><input type="date" name="vacances_admin_fin[]"></div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <div class="members-form-grid">
+                            <div><label>Prochaine garde – Ex-conjoint</label><input type="date" name="prochaine_garde_ex_date"></div>
+                            <div><label>Prochaine garde – Moi (administratrice)</label><input type="date" name="prochaine_garde_admin_date"></div>
+                        </div>
+                    </div>
                     </div>
                 </div>
             </div>
 
             <script>
                 (function () {
+                    function initialiserPeriodesVacances(scope) {
+                        (scope || document).querySelectorAll('.ex-period-count').forEach(function (select) {
+                            function afficher() {
+                                const rows = select.parentElement.querySelectorAll('.ex-period-rows .ex-period-row');
+                                rows.forEach(function (row, index) { const visible = index < Number(select.value || 0); row.hidden = !visible; row.querySelectorAll('input').forEach(function (input) { input.disabled = !visible; }); });
+                            }
+                            select.addEventListener('change', afficher);
+                            afficher();
+                        });
+                    }
                     function initialiserAjoutExConjoint() {
+                        initialiserPeriodesVacances(document);
                         const roleSelect = document.getElementById("role");
                         const partageAgendas = document.getElementById("partage-agendas");
                         const nouveauExGarde = document.getElementById("nouvel-ex-garde");
@@ -365,6 +408,37 @@
                                                     <label for="date-fin-vacances-{{ membre['id'] }}">Au</label>
                                                     <input type="date" id="date-fin-vacances-{{ membre['id'] }}" name="date_fin_vacances_ex" value="{{ vacances_par_ex_conjoint.get(membre['id'], {}).get('date_fin', '') }}">
                                                 </div>
+                                            </div>
+                                        </div>
+                                        {% set params_ex = parametres_ex_conjoints.get(membre['id'], {}) %}
+                                        <div class="ex-holiday-option ex-holiday-independent">
+                                            <strong>Vacances scolaires – {{ membre['prenom'] }}</strong>
+                                            <label for="nombre-vacances-ex-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
+                                            <select id="nombre-vacances-ex-{{ membre['id'] }}" class="ex-period-count">
+                                                {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_ex', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                                            </select>
+                                            <div class="ex-period-rows" data-period-group="vacances_ex">
+                                                {% for i in range(6) %}{% set periode = params_ex.get('vacances_ex', [])[i] if i < (params_ex.get('vacances_ex', [])|length) else {} %}
+                                                <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" {% if i >= (params_ex.get('vacances_ex', [])|length) %}hidden{% endif %}>
+                                                    <div><label>Du</label><input type="date" name="vacances_ex_debut[]" value="{{ periode.get('debut', '') }}"></div>
+                                                    <div><label>Au</label><input type="date" name="vacances_ex_fin[]" value="{{ periode.get('fin', '') }}"></div>
+                                                </div>{% endfor %}
+                                            </div>
+                                            <strong>Vacances scolaires – Moi (administratrice)</strong>
+                                            <label for="nombre-vacances-admin-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
+                                            <select id="nombre-vacances-admin-{{ membre['id'] }}" class="ex-period-count">
+                                                {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_admin', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                                            </select>
+                                            <div class="ex-period-rows" data-period-group="vacances_admin">
+                                                {% for i in range(6) %}{% set periode = params_ex.get('vacances_admin', [])[i] if i < (params_ex.get('vacances_admin', [])|length) else {} %}
+                                                <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" {% if i >= (params_ex.get('vacances_admin', [])|length) %}hidden{% endif %}>
+                                                    <div><label>Du</label><input type="date" name="vacances_admin_debut[]" value="{{ periode.get('debut', '') }}"></div>
+                                                    <div><label>Au</label><input type="date" name="vacances_admin_fin[]" value="{{ periode.get('fin', '') }}"></div>
+                                                </div>{% endfor %}
+                                            </div>
+                                            <div class="members-form-grid">
+                                                <div><label>Prochaine garde – {{ membre['prenom'] }}</label><input type="date" name="prochaine_garde_ex_date" value="{{ params_ex.get('prochaine_garde_ex', '') }}"></div>
+                                                <div><label>Prochaine garde – Moi (administratrice)</label><input type="date" name="prochaine_garde_admin_date" value="{{ params_ex.get('prochaine_garde_admin', '') }}"></div>
                                             </div>
                                         </div>
                                     </div>
