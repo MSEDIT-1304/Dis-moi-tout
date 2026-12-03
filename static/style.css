@@ -5899,3 +5899,32 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
         padding: 5px 8px !important;
     }
 }
+
+
+/* ==========================================================
+   AGENDAS PERSO / PRO — COULEURS UNIQUEMENT DES ÉVÉNEMENTS
+   Garde partagée : vert clair
+   Vacances scolaires : jaune clair
+   PC ET MOBILE — aucun autre style d'agenda modifié.
+   ========================================================== */
+
+/* GARDES PARTAGÉES — vert clair */
+html body .calendar-page .agenda-event-row[class*="garde"],
+html body .calendar-page .fc-event[class*="garde"],
+html body .calendar-page .fc-daygrid-event[class*="garde"],
+html body .calendar-page .fc-timegrid-event[class*="garde"] {
+    background-color: #DDF2D8 !important;
+    border-color: #A8D49D !important;
+    color: #244967 !important;
+}
+
+/* VACANCES SCOLAIRES — jaune clair */
+html body .calendar-page .agenda-event-row.vacances-scolaires,
+html body .calendar-page .agenda-event-row[class*="vacances"],
+html body .calendar-page .fc-event[class*="vacances"],
+html body .calendar-page .fc-daygrid-event[class*="vacances"],
+html body .calendar-page .fc-timegrid-event[class*="vacances"] {
+    background-color: #FFF1C9 !important;
+    border-color: #E8C66F !important;
+    color: #244967 !important;
+}
