@@ -5234,3 +5234,18 @@ html body .shopping-wrap .shopping-history form button,
 html body .shopping-wrap .shopping-history form .shopping-button {
     margin: 0 0 0 6px !important;
 }
+
+
+/* LISTES DE COURSES — AJUSTEMENT PC UNIQUEMENT
+   Décaler légèrement les trois cadres vers la droite et donner
+   un peu plus de largeur à « Listes créées » pour dégager le texte
+   du bouton « Supprimer ». Aucun changement sur mobile. */
+@media (min-width: 769px) {
+    html body .shopping-wrap {
+        grid-template-columns:
+            minmax(185px, 0.90fr)
+            minmax(300px, 1.45fr)
+            minmax(280px, 1.25fr) !important;
+        transform: translateX(18px) !important;
+    }
+}
