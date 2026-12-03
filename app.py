@@ -3218,27 +3218,9 @@ def edit_member_route(membre_id):
                     (famille_id, enfant_id, f"Garde partagée — copie enfant_id={enfant_id}")
                 )
 
-            cursor.execute(
-                "DELETE FROM garde_partagee_vacances WHERE famille_id=? AND ex_conjoint_id=?",
-                (famille_id, membre_id)
-            )
-            # Ne retirer que les événements futurs générés pour les vacances de cet ex-conjoint.
-            cursor.execute(
-                """DELETE FROM evenements
-                   WHERE famille_id=? AND type_evenement='garde_partagee_vacances'
-                     AND date >= date('now','localtime')
-                     AND description LIKE ?""",
-                (famille_id, f"%ex_conjoint_id={membre_id}")
-            )
-            if vacances_scolaires_ex:
-                if not enfants_vacances_valides:
-                    conn.close()
-                    flash("Aucun enfant valide n'a été sélectionné pour les vacances scolaires.")
-                    return redirect(url_for("members"))
-                enregistrer_vacances_garde_partagee(
-                    conn, famille_id, membre_id, enfants_vacances_valides,
-                    date_debut_vacances, date_fin_vacances
-                )
+            # Les anciennes périodes enregistrées dans garde_partagee_vacances
+            # sont conservées intactes. Les nouveaux blocs multi-périodes sont
+            # sauvegardés séparément dans garde_partagee_ex_parametres.
             try:
                 enregistrer_parametres_ex(conn, famille_id, membre_id)
             except ValueError as erreur:
