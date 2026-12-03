@@ -622,30 +622,18 @@ def synchroniser_vacances_ex_conjoint(famille_id, ex_conjoint_id, conn=None):
                 jour = debut
                 while jour <= fin:
                     description = (
-                        f"{marqueur} periode={index} enfant_id={enfant['enfant_id']} cible="
+                        f"{marqueur} periode={index} enfant_id={enfant['enfant_id']}"
                     )
                     titre = "Vacances scolaires"
-                    # Copie dans l'agenda de l'enfant : aucune visibilité pour l'autre parent.
                     cursor.execute(
                         """INSERT INTO evenements
                            (famille_id,membre_id,titre,description,date,heure,heure_fin,
                             calendrier,rappel,type_evenement,created_by_admin_id,
                             statut_validation,valide_par_admin_id,concerne_admin,type_agenda)
-                           VALUES (?,?,?,? ,?,'','', 'Agenda personnel',0,
-                                   'garde_partagee_vacances',?,'accepte',?,0,'membre_perso')""",
-                        (famille_id, enfant["enfant_id"], titre, description + "enfant",
-                         jour.isoformat(), admin_id, admin_id)
-                    )
-                    # Copie dans l'agenda du parent concerné uniquement.
-                    cursor.execute(
-                        """INSERT INTO evenements
-                           (famille_id,membre_id,titre,description,date,heure,heure_fin,
-                            calendrier,rappel,type_evenement,created_by_admin_id,
-                            statut_validation,valide_par_admin_id,concerne_admin,type_agenda)
-                           VALUES (?,?,?,? ,?,'','', 'Agenda personnel',0,
+                           VALUES (?,?,?,?,?,'','', 'Agenda personnel',0,
                                    'garde_partagee_vacances',?,'accepte',?,?,?)""",
-                        (famille_id, destinataire_id, titre, description + cible,
-                         jour.isoformat(), admin_id, admin_id, concerne_admin,
+                        (famille_id, destinataire_id, titre, description, jour.isoformat(),
+                         admin_id, admin_id, concerne_admin,
                          'admin_perso' if cible == 'admin' else 'membre_perso')
                     )
                     jour += timedelta(days=1)
@@ -1831,6 +1819,28 @@ def init_database():
             UNIQUE(famille_id, owner_type, owner_id, target_type, target_id)
         )
     """)
+    # Réinitialisation unique des anciens pseudos : les prénoms redeviennent
+    # les noms par défaut. La fonction de surnoms privés dans la messagerie
+    # reste disponible pour que chaque membre puisse en choisir de nouveaux.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS schema_migrations (
+            migration_key TEXT PRIMARY KEY,
+            applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    migration_key = "reset_legacy_member_pseudos_and_messaging_nicknames_v1"
+    already_applied = cursor.execute(
+        "SELECT 1 FROM schema_migrations WHERE migration_key=?",
+        (migration_key,)
+    ).fetchone()
+    if not already_applied:
+        cursor.execute("UPDATE membres SET pseudo=NULL")
+        cursor.execute("DELETE FROM messagerie_surnoms")
+        cursor.execute(
+            "INSERT INTO schema_migrations (migration_key) VALUES (?)",
+            (migration_key,)
+        )
+
     # Champs facultatifs pour les pièces jointes de la messagerie (migration sans perte).
     message_columns = {
         row["name"] for row in conn.execute("PRAGMA table_info(messages)").fetchall()
@@ -2480,91 +2490,6 @@ def enregistrer_vacances_garde_partagee(conn, famille_id, ex_conjoint_id,
 # CRÉATION DES ÉVÉNEMENTS DE GARDE PARTAGÉE
 # ==========================================================
 
-
-def create_admin_shared_custody_events(famille_id, ex_conjoint_id, enfant_id,
-                                       prochaine_date, frequence, jour_debut,
-                                       heure_debut, jour_fin, heure_fin):
-    """Publie la garde propre à l'administratrice dans son agenda et celui de l'enfant."""
-    marker = f"Garde partagée admin — enfant_id={enfant_id} ex_id={ex_conjoint_id}"
-    nettoyage = get_connection()
-    nettoyage.execute(
-        """DELETE FROM evenements WHERE famille_id=? AND type_evenement='garde_partagee'
-           AND date>=date('now','localtime') AND description LIKE ?""",
-        (famille_id, marker + "%")
-    )
-    nettoyage.commit()
-    nettoyage.close()
-    if not prochaine_date or not frequence:
-        return
-    try:
-        reference = datetime.strptime(prochaine_date, "%Y-%m-%d").date()
-    except (TypeError, ValueError):
-        return
-    intervalles = {"1 semaine sur deux": 14, "Tous les quinze jours": 15,
-                   "Week-end sur deux": 14}
-    intervalle = intervalles.get(frequence)
-    mensuel = frequence == "Tous les mois"
-    if intervalle is None and not mensuel:
-        return
-    jours = {"lundi": 0, "mardi": 1, "mercredi": 2, "jeudi": 3,
-             "vendredi": 4, "samedi": 5, "dimanche": 6}
-    jour_debut = (jour_debut or "vendredi").lower()
-    jour_fin = (jour_fin or "dimanche").lower()
-    if jour_debut not in jours or jour_fin not in jours:
-        return
-    premier = reference + timedelta(days=(jours[jour_debut] - reference.weekday()) % 7)
-    duree = (jours[jour_fin] - jours[jour_debut]) % 7 or 7
-    admin_id = get_family_admin(famille_id)
-    conn = get_connection()
-    cur = conn.cursor()
-    enfant = cur.execute(
-        "SELECT prenom FROM membres WHERE id=? AND famille_id=? AND role='enfant'",
-        (enfant_id, famille_id)).fetchone()
-    if not enfant:
-        conn.close()
-        return
-    marker = f"Garde partagée admin — enfant_id={enfant_id} ex_id={ex_conjoint_id}"
-    # Remplacer uniquement les occurrences futures de ce planning administrateur.
-    cur.execute("""DELETE FROM evenements WHERE famille_id=? AND type_evenement='garde_partagee'
-                   AND date>=date('now','localtime') AND description LIKE ?""",
-                (famille_id, marker + "%"))
-    limite = premier + timedelta(days=365)
-    occurrence = premier
-    while occurrence <= limite:
-        fin = occurrence + timedelta(days=duree)
-        jour = occurrence
-        while jour <= fin:
-            date_str = jour.isoformat()
-            h1 = heure_debut if jour == occurrence else ""
-            h2 = heure_fin if jour == fin else ""
-            titre = f"Garde partagée – Admin"
-            # Événement visible dans l'agenda de l'enfant, jamais dans l'agenda de l'ex.
-            cur.execute("""INSERT INTO evenements
-                (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
-                 type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
-                 concerne_admin,type_agenda)
-                VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,0,'membre_perso')""",
-                (famille_id,enfant_id,titre,marker+" cible=enfant",date_str,h1,h2,admin_id,admin_id))
-            # Copie distincte dans l'agenda personnel de l'administratrice.
-            cur.execute("""INSERT INTO evenements
-                (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
-                 type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
-                 concerne_admin,type_agenda)
-                VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,1,'admin_perso')""",
-                (famille_id,None,titre,marker+" cible=admin",date_str,h1,h2,admin_id,admin_id))
-            jour += timedelta(days=1)
-        if mensuel:
-            import calendar as _calendar
-            mois = occurrence.month % 12 + 1
-            annee = occurrence.year + (1 if occurrence.month == 12 else 0)
-            occurrence = occurrence.replace(year=annee, month=mois,
-                day=min(occurrence.day, _calendar.monthrange(annee, mois)[1]))
-        else:
-            occurrence += timedelta(days=intervalle)
-    conn.commit()
-    conn.close()
-
-
 def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_id=None):
     """Génère les périodes de garde sur 12 mois dans l'agenda de l'enfant
     et dans l'agenda PERSO des ex-conjoints qui lui sont attribués.
@@ -2659,7 +2584,7 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
             if source:
                 cursor.execute(
                     """UPDATE evenements SET titre=?, heure=?, heure_fin=?, calendrier='Agenda personnel',
-                       rappel=0, concerne_admin=0, statut_validation='accepte', type_agenda='membre_perso'
+                       rappel=0, concerne_admin=1, statut_validation='accepte', type_agenda='admin_perso'
                        WHERE id=?""", (*valeurs, source["id"])
                 )
             else:
@@ -2668,7 +2593,7 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
                        (famille_id,membre_id,titre,description,date,heure,heure_fin,calendrier,rappel,
                         type_evenement,created_by_admin_id,statut_validation,valide_par_admin_id,
                         concerne_admin,type_agenda)
-                       VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,0,'membre_perso')""",
+                       VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',?,'accepte',?,1,'admin_perso')""",
                     (famille_id,membre_id,titre,description_source,date_str,heure_jour,heure_fin_jour,admin_id,admin_id)
                 )
 
@@ -6758,30 +6683,6 @@ def calendar():
     sync_conn.close()
     for param_vacances in ex_vacances:
         synchroniser_vacances_ex_conjoint(famille_id, param_vacances["ex_conjoint_id"])
-    # Le planning administrateur est indépendant de celui de l'ex-conjoint.
-    sync_admin = get_connection()
-    params_admin = sync_admin.execute(
-        "SELECT * FROM garde_partagee_ex_parametres WHERE famille_id=?", (famille_id,)
-    ).fetchall()
-    for param_admin in params_admin:
-        ex_id = param_admin["ex_conjoint_id"]
-        enfants_ids = sync_admin.execute(
-            "SELECT enfant_id FROM garde_partagee_attributions WHERE famille_id=? AND ex_conjoint_id=?",
-            (famille_id, ex_id)
-        ).fetchall()
-        for enfant_row in enfants_ids:
-            enfant_id = enfant_row["enfant_id"]
-            planning = sync_admin.execute(
-                "SELECT frequence_garde FROM membres WHERE id=? AND famille_id=?",
-                (enfant_id, famille_id)
-            ).fetchone()
-            create_admin_shared_custody_events(
-                famille_id, ex_id, enfant_id, param_admin["prochaine_garde_admin"],
-                planning["frequence_garde"] if planning else "",
-                param_admin["jour_debut_garde_admin"],
-                param_admin["heure_debut_garde_admin"], param_admin["jour_fin_garde_admin"],
-                param_admin["heure_fin_garde_admin"])
-    sync_admin.close()
     for enfant_garde in enfants_garde:
         create_shared_custody_events(
             famille_id,
@@ -6856,22 +6757,6 @@ def calendar():
                         ev_dict["titre"] = "Vacances scolaires"
                     else:
                         ev_dict["titre"] = "Garde partagée"
-                    # Afficher le parent concerné sans exposer les marqueurs techniques.
-                    if "admin" in description_interne.lower():
-                        ev_dict["titre"] += " – Admin"
-                    elif ev_dict.get("membre_id") and ev_dict.get("role") == "ex-conjoint":
-                        parent_label = (ev_dict.get("pseudo") or ev_dict.get("prenom") or "Ex-conjoint").strip()
-                        ev_dict["titre"] += f" – {parent_label}"
-                    elif ev_dict.get("membre_id") and ev_dict.get("role") == "enfant":
-                        parent_row = cursor.execute(
-                            """SELECT m.pseudo, m.prenom FROM garde_partagee_attributions a
-                               JOIN membres m ON m.id=a.ex_conjoint_id
-                               WHERE a.famille_id=? AND a.enfant_id=? ORDER BY m.id LIMIT 1""",
-                            (famille_id, int(enfant_id_match.group(1)))
-                        ).fetchone()
-                        if parent_row:
-                            parent_label = (parent_row["pseudo"] or parent_row["prenom"] or "Ex-conjoint").strip()
-                            ev_dict["titre"] += f" – {parent_label}"
                     ev_dict["description"] = (enfant_garde["prenom"] or "Enfant").strip()
         owner_type = (ev_dict.get("type_agenda") or "legacy").lower()
         if est_admin:
