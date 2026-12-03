@@ -5385,3 +5385,163 @@ html body .shopping-wrap .shopping-history form .shopping-button {
         box-sizing: border-box !important;
     }
 }
+
+
+/* ==========================================================
+   CORRECTIONS MOBILES CIBLÉES — VACANCES SCOLAIRES
+   Base : dernier CSS transmis le 03/12/2026.
+   PC et toutes les autres pages restent inchangés.
+   ========================================================== */
+@media screen and (max-width: 768px) {
+    /* Introduction : cadre plus compact et texte centré */
+    html body .school-holidays-page .school-holidays-intro {
+        display: block !important;
+        text-align: center !important;
+        padding: 6px 10px !important;
+        margin: 0 auto 8px !important;
+    }
+    html body .school-holidays-page .school-holidays-intro h1 {
+        text-align: center !important;
+        font-size: 18px !important;
+        line-height: 1.1 !important;
+        margin: 0 0 3px !important;
+    }
+    html body .school-holidays-page .school-holidays-intro p {
+        text-align: center !important;
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+    }
+
+    /* Cadre d'import : une seule colonne et cadre réellement centré */
+    html body .school-holidays-page .school-holidays-panels {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        justify-items: center !important;
+        gap: 8px !important;
+        width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card {
+        width: 100% !important;
+        max-width: 520px !important;
+        box-sizing: border-box !important;
+        margin: 0 auto 8px !important;
+        text-align: center !important;
+        padding: 9px 10px !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card h2 {
+        text-align: center !important;
+        margin: 0 0 6px !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+        text-align: center !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form label,
+    html body .school-holidays-page .school-holidays-import-card form select,
+    html body .school-holidays-page .school-holidays-import-card form button {
+        display: block !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+    html body .school-holidays-page .school-holidays-import-card form select {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Nom de la zone/communauté centré au-dessus du calendrier */
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 0 auto !important;
+        text-align: center !important;
+    }
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child > h2,
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child > h3 {
+        display: block !important;
+        width: 100% !important;
+        text-align: center !important;
+        margin: 0 0 5px !important;
+    }
+    html body .school-holidays-page .school-holidays-panels > .school-holidays-card:last-child > p {
+        text-align: center !important;
+        margin: 0 0 6px !important;
+    }
+}
+
+/* ==========================================================
+   CORRECTIONS MOBILES CIBLÉES — GESTION DES COMPTES
+   ========================================================== */
+@media screen and (max-width: 768px) {
+    html body .gestion-comptes-page {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Titre général centré */
+    html body .gestion-comptes-page > .gc-header {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+        text-align: center !important;
+        gap: 7px !important;
+        margin: 0 auto 10px !important;
+    }
+    html body .gestion-comptes-page > .gc-header > div:first-child {
+        width: 100% !important;
+        text-align: center !important;
+    }
+    html body .gestion-comptes-page > .gc-header h1,
+    html body .gestion-comptes-page > .gc-header p {
+        width: 100% !important;
+        text-align: center !important;
+    }
+
+    /* Les deux cadres sont empilés et centrés dans la page */
+    html body .gestion-comptes-page .gc-columns {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        justify-items: center !important;
+        gap: 10px !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+    }
+    html body .gestion-comptes-page .gc-columns > .gc-panel {
+        display: block !important;
+        float: none !important;
+        width: 100% !important;
+        max-width: 620px !important;
+        min-width: 0 !important;
+        margin: 0 auto 10px !important;
+        box-sizing: border-box !important;
+    }
+    html body .gestion-comptes-page .gc-panel > h2 {
+        text-align: center !important;
+    }
+    html body .gestion-comptes-page .gc-panel form {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+    html body .gestion-comptes-page .gc-table-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        overflow-x: auto !important;
+        box-sizing: border-box !important;
+    }
+}
