@@ -554,6 +554,94 @@ def enregistrer_parametres_ex(conn, famille_id, ex_conjoint_id):
          jour_fin_admin, heure_fin_admin)
     )
 
+def synchroniser_vacances_ex_conjoint(famille_id, ex_conjoint_id, conn=None):
+    """Publie les périodes sauvegardées dans les agendas PERSO concernés.
+
+    Les périodes de l'ex-conjoint et celles de l'administratrice sont traitées
+    séparément. Les événements sont identifiés par des marqueurs techniques
+    stables afin que la synchronisation soit idempotente.
+    """
+    fermer_conn = conn is None
+    conn = conn or get_connection()
+    cursor = conn.cursor()
+    param = cursor.execute(
+        """SELECT vacances_ex_json, vacances_admin_json
+           FROM garde_partagee_ex_parametres
+           WHERE famille_id=? AND ex_conjoint_id=?""",
+        (famille_id, ex_conjoint_id)
+    ).fetchone()
+    if not param:
+        if fermer_conn:
+            conn.close()
+        return
+
+    def lire(json_value):
+        try:
+            periodes = json.loads(json_value or "[]")
+        except (TypeError, ValueError):
+            return []
+        valides = []
+        for periode in periodes:
+            try:
+                debut = date.fromisoformat((periode.get("debut") or "").strip())
+                fin = date.fromisoformat((periode.get("fin") or "").strip())
+                if fin >= debut:
+                    valides.append((debut, fin))
+            except (AttributeError, TypeError, ValueError):
+                continue
+        return valides
+
+    enfants = cursor.execute(
+        """SELECT a.enfant_id, m.prenom FROM garde_partagee_attributions a
+           JOIN membres m ON m.id=a.enfant_id AND m.famille_id=a.famille_id
+           WHERE a.famille_id=? AND a.ex_conjoint_id=? AND m.role='enfant'""",
+        (famille_id, ex_conjoint_id)
+    ).fetchall()
+    admin_id = get_family_admin(famille_id)
+    maintenant = date.today().isoformat()
+
+    # Supprime uniquement les occurrences futures générées par cette
+    # synchronisation. Les événements passés et les événements manuels restent intacts.
+    cursor.execute(
+        """DELETE FROM evenements WHERE famille_id=? AND type_evenement='garde_partagee_vacances'
+           AND date>=? AND (description LIKE ? OR description LIKE ?)""",
+        (famille_id, maintenant,
+         f"Vacances ex synchronisées — ex_id={ex_conjoint_id} %",
+         f"Vacances admin synchronisées — ex_id={ex_conjoint_id} %")
+    )
+
+    configurations = (
+        ("ex", lire(param["vacances_ex_json"]), ex_conjoint_id, 0,
+         f"Vacances ex synchronisées — ex_id={ex_conjoint_id}"),
+        ("admin", lire(param["vacances_admin_json"]), None, 1,
+         f"Vacances admin synchronisées — ex_id={ex_conjoint_id}"),
+    )
+    for cible, periodes, destinataire_id, concerne_admin, marqueur in configurations:
+        for index, (debut, fin) in enumerate(periodes, start=1):
+            for enfant in enfants:
+                jour = debut
+                while jour <= fin:
+                    description = (
+                        f"{marqueur} periode={index} enfant_id={enfant['enfant_id']}"
+                    )
+                    titre = "Vacances scolaires"
+                    cursor.execute(
+                        """INSERT INTO evenements
+                           (famille_id,membre_id,titre,description,date,heure,heure_fin,
+                            calendrier,rappel,type_evenement,created_by_admin_id,
+                            statut_validation,valide_par_admin_id,concerne_admin,type_agenda)
+                           VALUES (?,?,?,?,?,'','', 'Agenda personnel',0,
+                                   'garde_partagee_vacances',?,'accepte',?,?,?)""",
+                        (famille_id, destinataire_id, titre, description, jour.isoformat(),
+                         admin_id, admin_id, concerne_admin,
+                         'admin_perso' if cible == 'admin' else 'membre_perso')
+                    )
+                    jour += timedelta(days=1)
+    conn.commit()
+    if fermer_conn:
+        conn.close()
+
+
 # ==========================================================
 # LISTE MEMBRES
 # ==========================================================
@@ -6566,7 +6654,13 @@ def calendar():
            FROM membres WHERE famille_id=? AND role='enfant' AND garde_partagee=1""",
         (famille_id,)
     ).fetchall()
+    ex_vacances = sync_conn.execute(
+        "SELECT ex_conjoint_id FROM garde_partagee_ex_parametres WHERE famille_id=?",
+        (famille_id,)
+    ).fetchall()
     sync_conn.close()
+    for param_vacances in ex_vacances:
+        synchroniser_vacances_ex_conjoint(famille_id, param_vacances["ex_conjoint_id"])
     for enfant_garde in enfants_garde:
         create_shared_custody_events(
             famille_id,
@@ -6698,7 +6792,10 @@ def calendar():
             )
             copie_vacances = (
                 ev_dict.get("type_evenement") == "garde_partagee_vacances"
-                and description_interne.startswith("Vacances garde partagée — copie")
+                and (
+                    description_interne.startswith("Vacances garde partagée — copie")
+                    or description_interne.startswith("Vacances ex synchronisées —")
+                )
             )
             if ev_dict.get("membre_id") == membre_id and (copie_garde or copie_vacances):
                 ev_dict["peut_gerer"] = False
