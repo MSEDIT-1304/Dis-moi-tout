@@ -5414,11 +5414,35 @@ def edit_event(event_id):
             evenement["concerne_admin"] == 1
             or evenement["created_by_admin_id"] == admin_id
         )
+        if not autorise and evenement["membre_id"] is not None:
+            partage = conn.execute(
+                "SELECT role, partage_vers_admin_pro, partage_vers_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (evenement["membre_id"], famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                partage and partage["role"] == "conjoint" and (
+                    (agenda_type == "membre_pro" and partage["partage_vers_admin_pro"] == 1)
+                    or (agenda_type == "membre_perso" and partage["partage_vers_admin_perso"] == 1)
+                )
+            )
     else:
         autorise = (
             evenement["concerne_admin"] == 0
             and evenement["membre_id"] == membre_id
         )
+        if not autorise and evenement["concerne_admin"] == 1:
+            droits = conn.execute(
+                "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (membre_id, famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                droits and droits["role"] == "conjoint" and (
+                    (agenda_type == "admin_pro" and droits["acces_agenda_admin_pro"] == 1)
+                    or (agenda_type == "admin_perso" and droits["acces_agenda_admin_perso"] == 1)
+                )
+            )
 
     if not autorise:
         conn.close()
@@ -5575,11 +5599,35 @@ def delete_event(event_id):
             evenement["concerne_admin"] == 1
             or evenement["created_by_admin_id"] == admin_id
         )
+        if not autorise and evenement["membre_id"] is not None:
+            partage = conn.execute(
+                "SELECT role, partage_vers_admin_pro, partage_vers_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (evenement["membre_id"], famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                partage and partage["role"] == "conjoint" and (
+                    (agenda_type == "membre_pro" and partage["partage_vers_admin_pro"] == 1)
+                    or (agenda_type == "membre_perso" and partage["partage_vers_admin_perso"] == 1)
+                )
+            )
     else:
         autorise = (
             evenement["concerne_admin"] == 0
             and evenement["membre_id"] == membre_id
         )
+        if not autorise and evenement["concerne_admin"] == 1:
+            droits = conn.execute(
+                "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (membre_id, famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                droits and droits["role"] == "conjoint" and (
+                    (agenda_type == "admin_pro" and droits["acces_agenda_admin_pro"] == 1)
+                    or (agenda_type == "admin_perso" and droits["acces_agenda_admin_perso"] == 1)
+                )
+            )
 
     if not autorise:
         conn.close()
@@ -6377,6 +6425,11 @@ def calendar():
     _ensure_recurrence_occurrences(conn, famille_id)
     conn.commit()
     membre = None
+    admin_identite = cursor.execute(
+        "SELECT prenom, nom FROM admin WHERE id=(SELECT admin_id FROM famille WHERE id=?)",
+        (famille_id,)
+    ).fetchone()
+    libelle_admin = " ".join(part for part in ((admin_identite["prenom"] if admin_identite else ""), (admin_identite["nom"] if admin_identite else "")) if part).strip() or "Administrateur"
 
     if not est_admin:
         cursor.execute(
@@ -6391,7 +6444,7 @@ def calendar():
 
     cursor.execute(
         """
-        SELECT e.*, m.prenom, m.nom, m.role,
+        SELECT e.*, m.prenom, m.nom, m.pseudo, m.role,
                m.partage_vers_admin_pro, m.partage_vers_admin_perso
         FROM evenements e
         LEFT JOIN membres m ON e.membre_id = m.id
@@ -6463,6 +6516,9 @@ def calendar():
                     or (owner_type == "membre_perso" and ev_dict.get("partage_vers_admin_perso") == 1)
                 )
             ):
+                nom_conjoint = (ev_dict.get("pseudo") or ev_dict.get("prenom") or "Conjoint").strip()
+                ev_dict["agenda_partage_libelle"] = f"Agenda de {nom_conjoint}"
+                ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
             continue
 
@@ -6500,6 +6556,8 @@ def calendar():
             ) or (
                 owner_type == "admin_perso" and membre["acces_agenda_admin_perso"] == 1
             ):
+                ev_dict["agenda_partage_libelle"] = f"Agenda de {libelle_admin}"
+                ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
 
     # Demandes reçues : chaque destinataire ne voit que les propositions
