@@ -122,11 +122,30 @@
                             <input type="time" id="nouvelle-heure-fin-garde" name="heure_fin_garde" value="19:00">
                         </div>
                     </div>
+                    <strong>Garde partagée – Moi (administratrice)</strong>
+                    <p class="member-custody-note">Même fréquence que l'ex-conjoint ; date de départ et horaires propres à l'administratrice.</p>
+                    <div class="members-form-grid">
+                        <div><label for="nouvelle-date-garde-admin">Prochaine garde – Moi (administratrice)</label><input type="date" id="nouvelle-date-garde-admin" name="prochaine_garde_admin_date"></div>
+                        <div>
+                            <label for="nouveau-jour-debut-garde-admin">Jour de début</label>
+                            <select id="nouveau-jour-debut-garde-admin" name="jour_debut_garde_admin">
+                                {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}<option value="{{ j }}" {% if j == 'vendredi' %}selected{% endif %}>{{ j|capitalize }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div><label for="nouvelle-heure-debut-garde-admin">Heure de début</label><input type="time" id="nouvelle-heure-debut-garde-admin" name="heure_debut_garde_admin" value="18:00"></div>
+                        <div>
+                            <label for="nouveau-jour-fin-garde-admin">Jour de fin</label>
+                            <select id="nouveau-jour-fin-garde-admin" name="jour_fin_garde_admin">
+                                {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}<option value="{{ j }}" {% if j == 'dimanche' %}selected{% endif %}>{{ j|capitalize }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div><label for="nouvelle-heure-fin-garde-admin">Heure de fin</label><input type="time" id="nouvelle-heure-fin-garde-admin" name="heure_fin_garde_admin" value="19:00"></div>
+                    </div>
                     <p class="member-custody-note">Les gardes habituelles sont indépendantes des vacances scolaires. Les deux options peuvent être activées ensemble.</p>
                     <div class="ex-holiday-option ex-holiday-independent">
                         <strong>Vacances scolaires – Ex-conjoint</strong>
                         <label for="nouveau-nombre-vacances-ex">Ajouter une période de vacances scolaires</label>
-                        <select id="nouveau-nombre-vacances-ex" class="ex-period-count">
+                        <select id="nouveau-nombre-vacances-ex" class="ex-period-count" data-period-target="vacances_ex">
                             {% for n in range(7) %}<option value="{{ n }}">{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
                         </select>
                         <div class="ex-period-rows" data-period-group="vacances_ex">
@@ -139,7 +158,7 @@
                         </div>
                         <strong>Vacances scolaires – Moi (administratrice)</strong>
                         <label for="nouveau-nombre-vacances-admin">Ajouter une période de vacances scolaires</label>
-                        <select id="nouveau-nombre-vacances-admin" class="ex-period-count">
+                        <select id="nouveau-nombre-vacances-admin" class="ex-period-count" data-period-target="vacances_admin">
                             {% for n in range(7) %}<option value="{{ n }}">{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
                         </select>
                         <div class="ex-period-rows" data-period-group="vacances_admin">
@@ -149,10 +168,6 @@
                                 <div><label>Au</label><input type="date" name="vacances_admin_fin[]"></div>
                             </div>
                             {% endfor %}
-                        </div>
-                        <div class="members-form-grid">
-                            <div><label>Prochaine garde – Ex-conjoint</label><input type="date" name="prochaine_garde_ex_date"></div>
-                            <div><label>Prochaine garde – Moi (administratrice)</label><input type="date" name="prochaine_garde_admin_date"></div>
                         </div>
                     </div>
                     </div>
@@ -164,9 +179,19 @@
                     function initialiserPeriodesVacances(scope) {
                         (scope || document).querySelectorAll('.ex-period-count').forEach(function (select) {
                             function afficher() {
+                                const groupe = select.getAttribute('data-period-target');
                                 const bloc = select.closest('.ex-holiday-independent');
-                                const rows = bloc ? bloc.querySelectorAll('.ex-period-rows .ex-period-row') : [];
-                                rows.forEach(function (row, index) { const visible = index < Number(select.value || 0); row.hidden = !visible; row.querySelectorAll('input').forEach(function (input) { input.disabled = !visible; }); });
+                                const rowsContainer = bloc && groupe
+                                    ? bloc.querySelector('.ex-period-rows[data-period-group="' + groupe + '"]')
+                                    : null;
+                                const rows = rowsContainer ? rowsContainer.querySelectorAll('.ex-period-row') : [];
+                                rows.forEach(function (row, index) {
+                                    const visible = index < Number(select.value || 0);
+                                    row.hidden = !visible;
+                                    row.querySelectorAll('input').forEach(function (input) {
+                                        input.disabled = !visible;
+                                    });
+                                });
                             }
                             select.addEventListener('change', afficher);
                             afficher();
@@ -372,13 +397,32 @@
                                                     <input type="time" id="heure-fin-garde-ex-{{ membre['id'] }}" name="heure_fin_garde" value="{{ garde_par_ex_conjoint.get(membre['id'], {}).get('heure_fin_garde') or '19:00' }}">
                                                 </div>
                                             </div>
-                                            <p class="member-custody-note">Ce planning habituel est indépendant des vacances scolaires. Les deux options peuvent être utilisées ensemble.</p>
+                                            <strong>Garde partagée – Moi (administratrice)</strong>
+                                            <p class="member-custody-note">Même fréquence que l'ex-conjoint ; date de départ et horaires propres à l'administratrice.</p>
+                                            {% set params_ex = parametres_ex_conjoints.get(membre['id'], {}) %}
+                                            <div class="members-form-grid">
+                                                <div><label>Prochaine garde – Moi (administratrice)</label><input type="date" name="prochaine_garde_admin_date" value="{{ params_ex.get('prochaine_garde_admin', '') }}"></div>
+                                                <div>
+                                                    <label>Jour de début</label>
+                                                    <select name="jour_debut_garde_admin">
+                                                        {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}<option value="{{ j }}" {% if (params_ex.get('jour_debut_garde_admin') or 'vendredi') == j %}selected{% endif %}>{{ j|capitalize }}</option>{% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div><label>Heure de début</label><input type="time" name="heure_debut_garde_admin" value="{{ params_ex.get('heure_debut_garde_admin') or '18:00' }}"></div>
+                                                <div>
+                                                    <label>Jour de fin</label>
+                                                    <select name="jour_fin_garde_admin">
+                                                        {% for j in ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'] %}<option value="{{ j }}" {% if (params_ex.get('jour_fin_garde_admin') or 'dimanche') == j %}selected{% endif %}>{{ j|capitalize }}</option>{% endfor %}
+                                                    </select>
+                                                </div>
+                                                <div><label>Heure de fin</label><input type="time" name="heure_fin_garde_admin" value="{{ params_ex.get('heure_fin_garde_admin') or '19:00' }}"></div>
+                                            </div>
+                                            <p class="member-custody-note">Ce planning utilise la même fréquence que celui de l'ex-conjoint. Les vacances scolaires restent indépendantes.</p>
                                         </div>
-                                        {% set params_ex = parametres_ex_conjoints.get(membre['id'], {}) %}
                                         <div class="ex-holiday-option ex-holiday-independent">
                                             <strong>Vacances scolaires – {{ membre['prenom'] }}</strong>
                                             <label for="nombre-vacances-ex-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
-                                            <select id="nombre-vacances-ex-{{ membre['id'] }}" class="ex-period-count">
+                                            <select id="nombre-vacances-ex-{{ membre['id'] }}" class="ex-period-count" data-period-target="vacances_ex">
                                                 {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_ex', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
                                             </select>
                                             <div class="ex-period-rows" data-period-group="vacances_ex">
@@ -390,7 +434,7 @@
                                             </div>
                                             <strong>Vacances scolaires – Moi (administratrice)</strong>
                                             <label for="nombre-vacances-admin-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
-                                            <select id="nombre-vacances-admin-{{ membre['id'] }}" class="ex-period-count">
+                                            <select id="nombre-vacances-admin-{{ membre['id'] }}" class="ex-period-count" data-period-target="vacances_admin">
                                                 {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_admin', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
                                             </select>
                                             <div class="ex-period-rows" data-period-group="vacances_admin">
@@ -399,10 +443,6 @@
                                                     <div><label>Du</label><input type="date" name="vacances_admin_debut[]" value="{{ periode.get('debut', '') }}"></div>
                                                     <div><label>Au</label><input type="date" name="vacances_admin_fin[]" value="{{ periode.get('fin', '') }}"></div>
                                                 </div>{% endfor %}
-                                            </div>
-                                            <div class="members-form-grid">
-                                                <div><label>Prochaine garde – {{ membre['prenom'] }}</label><input type="date" name="prochaine_garde_ex_date" value="{{ params_ex.get('prochaine_garde_ex', '') }}"></div>
-                                                <div><label>Prochaine garde – Moi (administratrice)</label><input type="date" name="prochaine_garde_admin_date" value="{{ params_ex.get('prochaine_garde_admin', '') }}"></div>
                                             </div>
                                         </div>
                                     </div>
