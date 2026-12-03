@@ -2883,7 +2883,6 @@ def add_member():
 
     prenom = request.form.get("prenom", "").strip()
     nom = request.form.get("nom", "").strip()
-    pseudo = request.form.get("pseudo", "").strip()
     email = request.form.get("email", "").strip().lower()
     role = request.form.get("role", "enfant").strip().lower()
 
@@ -3025,9 +3024,11 @@ def add_member():
     ).fetchone()
     if nouveau_membre:
         nouveau_membre_id = nouveau_membre["id"]
+        # Le pseudo n'est pas attribué par l'administratrice à l'ajout.
+        # Chaque membre choisit ses surnoms privés depuis la messagerie.
         conn_pseudo.execute(
-            "UPDATE membres SET pseudo=?, photo_data=?, photo_mime=?, avatar=NULL WHERE id=? AND famille_id=?",
-            (pseudo or None, photo_data, photo_mime, nouveau_membre_id, famille_id)
+            "UPDATE membres SET photo_data=?, photo_mime=?, avatar=NULL WHERE id=? AND famille_id=?",
+            (photo_data, photo_mime, nouveau_membre_id, famille_id)
         )
         if activer_garde_ex:
             garde_reguliere_active = bool(frequence_garde and prochaine_date_garde)
@@ -4774,7 +4775,7 @@ def messagerie():
             SELECT p.user_type, p.user_id,
                    CASE WHEN p.user_type='admin'
                         THEN (SELECT prenom || ' ' || nom FROM admin WHERE id=p.user_id)
-                        ELSE (SELECT COALESCE(NULLIF(pseudo,''), prenom) FROM membres WHERE id=p.user_id)
+                        ELSE (SELECT prenom FROM membres WHERE id=p.user_id)
                    END AS participant_name
             FROM conversation_participants p
             WHERE p.conversation_id=?
@@ -4802,7 +4803,7 @@ def messagerie():
             SELECT p.user_type, p.user_id,
                    CASE WHEN p.user_type='admin'
                         THEN (SELECT prenom || ' ' || nom FROM admin WHERE id=p.user_id)
-                        ELSE (SELECT COALESCE(NULLIF(pseudo,''), prenom) FROM membres WHERE id=p.user_id)
+                        ELSE (SELECT prenom FROM membres WHERE id=p.user_id)
                    END AS participant_name
             FROM conversation_participants p
             WHERE p.conversation_id=?
@@ -4819,7 +4820,7 @@ def messagerie():
             SELECT m.*,
             CASE WHEN m.sender_type='admin' THEN
                 (SELECT prenom || ' ' || nom FROM admin WHERE id=m.sender_id)
-            ELSE (SELECT COALESCE(NULLIF(pseudo,''), prenom) FROM membres WHERE id=m.sender_id) END AS sender_name,
+            ELSE (SELECT prenom FROM membres WHERE id=m.sender_id) END AS sender_name,
             CASE
                 WHEN m.sender_type='membre' THEN
                     COALESCE((SELECT photo_data IS NOT NULL FROM membres WHERE id=m.sender_id), 0)
@@ -4836,7 +4837,7 @@ def messagerie():
             CASE WHEN rm.sender_type='admin' THEN
                 (SELECT prenom || ' ' || nom FROM admin WHERE id=rm.sender_id)
             WHEN rm.sender_type='membre' THEN
-                (SELECT COALESCE(NULLIF(pseudo,''), prenom) FROM membres WHERE id=rm.sender_id)
+                (SELECT prenom FROM membres WHERE id=rm.sender_id)
             ELSE NULL END AS reply_sender_name
             FROM messages m
             LEFT JOIN messages rm ON rm.id=m.reply_to_message_id AND rm.conversation_id=m.conversation_id
@@ -4892,7 +4893,7 @@ def messagerie():
                   AND target_type='membre' AND target_id=?
             """, (family_id, user_id, member["id"])).fetchone()
             nickname_targets.append({"type": "membre", "id": member["id"],
-                                     "label": member["pseudo"] or member["prenom"],
+                                     "label": member["prenom"],
                                      "surnom": alias["surnom"] if alias else ""})
 
     conn.close()
