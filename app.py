@@ -5288,29 +5288,13 @@ def add_event_page():
         afficher_pro = (membre["role"] or "").lower() == "conjoint"
 
     conn.close()
-    date_initiale = request.args.get("date", "").strip()
-    try:
-        date.fromisoformat(date_initiale)
-    except (TypeError, ValueError):
-        date_initiale = ""
-    agenda_initial = request.args.get("agenda", "perso").strip().lower()
-    if agenda_initial not in {"perso", "pro"}:
-        agenda_initial = "perso"
-    if agenda_initial == "pro" and not afficher_pro:
-        agenda_initial = "perso"
-    vue_initiale = request.args.get("view", "month").strip().lower()
-    if vue_initiale not in {"day", "week", "month"}:
-        vue_initiale = "month"
     return render_template(
         "add_event.html",
         est_admin=est_admin,
         afficher_pro=afficher_pro,
         membres=membres,
         membre_connecte_id=membre_id,
-        destinataire_par_defaut=destinataire_par_defaut,
-        date_initiale=date_initiale,
-        agenda_initial=agenda_initial,
-        vue_initiale=vue_initiale
+        destinataire_par_defaut=destinataire_par_defaut
     )
 
 
