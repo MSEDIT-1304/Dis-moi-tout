@@ -5431,6 +5431,21 @@ def edit_event(event_id):
             evenement["concerne_admin"] == 0
             and evenement["membre_id"] == membre_id
         )
+        # Un rendez-vous attribué par l'administrateur dans l'agenda d'un
+        # membre reste consultable, mais sa modification/suppression exige
+        # l'autorisation explicite d'accès à l'agenda correspondant.
+        if autorise and evenement["created_by_admin_id"] is not None:
+            droits = conn.execute(
+                "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (membre_id, famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                droits and droits["role"] == "conjoint" and (
+                    (agenda_type in {"membre_pro", "admin_pro"} and droits["acces_agenda_admin_pro"] == 1)
+                    or (agenda_type in {"membre_perso", "admin_perso"} and droits["acces_agenda_admin_perso"] == 1)
+                )
+            )
         if not autorise and evenement["concerne_admin"] == 1:
             droits = conn.execute(
                 "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
@@ -5616,6 +5631,21 @@ def delete_event(event_id):
             evenement["concerne_admin"] == 0
             and evenement["membre_id"] == membre_id
         )
+        # Un rendez-vous attribué par l'administrateur dans l'agenda d'un
+        # membre reste consultable, mais sa modification/suppression exige
+        # l'autorisation explicite d'accès à l'agenda correspondant.
+        if autorise and evenement["created_by_admin_id"] is not None:
+            droits = conn.execute(
+                "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
+                (membre_id, famille_id)
+            ).fetchone()
+            agenda_type = (evenement["type_agenda"] or "").lower()
+            autorise = bool(
+                droits and droits["role"] == "conjoint" and (
+                    (agenda_type in {"membre_pro", "admin_pro"} and droits["acces_agenda_admin_pro"] == 1)
+                    or (agenda_type in {"membre_perso", "admin_perso"} and droits["acces_agenda_admin_perso"] == 1)
+                )
+            )
         if not autorise and evenement["concerne_admin"] == 1:
             droits = conn.execute(
                 "SELECT role, acces_agenda_admin_pro, acces_agenda_admin_perso FROM membres WHERE id=? AND famille_id=?",
@@ -6498,6 +6528,15 @@ def calendar():
                 ev_dict.get("concerne_admin") == 0
                 and ev_dict.get("membre_id") == membre_id
             )
+            # Les événements attribués par l'administrateur ne sont
+            # modifiables que si le conjoint a reçu l'accès correspondant.
+            if ev_dict["peut_gerer"] and ev_dict.get("created_by_admin_id") is not None:
+                ev_dict["peut_gerer"] = bool(
+                    membre["role"] == "conjoint" and (
+                        (owner_type in {"membre_pro", "admin_pro"} and membre["acces_agenda_admin_pro"] == 1)
+                        or (owner_type in {"membre_perso", "admin_perso"} and membre["acces_agenda_admin_perso"] == 1)
+                    )
+                )
 
         if est_admin:
             # L'agenda administrateur affiche uniquement les événements
