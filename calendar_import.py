@@ -33,9 +33,7 @@ def save_imported_event(
     calendrier,
     type_agenda="legacy",
     created_by_admin_id=None,
-    created_by_membre_id=None,
-    recurrence_series_id=None,
-    recurrence_index=0
+    created_by_membre_id=None
 ):
     conn = get_connection()
     cursor = conn.cursor()
@@ -53,14 +51,12 @@ def save_imported_event(
             type_agenda,
             created_by_admin_id,
             created_by_membre_id,
-            recurrence_series_id,
-            recurrence_index,
             statut_validation,
             valide_par_admin_id,
             valide_par_membre_id,
             concerne_admin
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         famille_id,
         membre_id,
@@ -73,8 +69,6 @@ def save_imported_event(
         type_agenda,
         created_by_admin_id,
         created_by_membre_id,
-        recurrence_series_id,
-        recurrence_index,
         "accepte",
         created_by_admin_id,
         created_by_membre_id,
@@ -128,36 +122,6 @@ def event_exists(
 
     return result is not None
 
-def update_imported_event_recurrence(
-    famille_id, membre_id, titre, date, heure, calendrier, type_agenda,
-    recurrence_series_id, recurrence_index
-):
-    """Ajoute les métadonnées de série à un événement Google déjà importé."""
-    if not recurrence_series_id:
-        return False
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        UPDATE evenements
-        SET recurrence_series_id = ?, recurrence_index = ?
-        WHERE id = (
-            SELECT id FROM evenements
-            WHERE famille_id = ? AND membre_id IS ?
-              AND titre = ? AND date = ? AND heure = ?
-              AND calendrier = ? AND type_agenda = ?
-            ORDER BY id LIMIT 1
-        )
-        AND (recurrence_series_id IS NULL OR recurrence_series_id = '')
-    """, (
-        recurrence_series_id, recurrence_index,
-        famille_id, membre_id, titre, date, heure, calendrier, type_agenda
-    ))
-    changed = cursor.rowcount > 0
-    conn.commit()
-    conn.close()
-    return changed
-
-
 # ==========================================================
 # IMPORTER UNE LISTE D'ÉVÉNEMENTS
 # ==========================================================
@@ -188,19 +152,10 @@ def import_events(
             skipped += 1
             continue
 
-        recurrence_series_id = event.get("recurrence_series_id")
-        recurrence_index = int(event.get("recurrence_index") or 0)
-
         if event_exists(
             famille_id, membre_id, titre, date, heure, calendrier,
             type_agenda
         ):
-            # Un import précédent peut avoir enregistré les occurrences sans
-            # leur série. On complète alors les métadonnées sans dupliquer.
-            update_imported_event_recurrence(
-                famille_id, membre_id, titre, date, heure, calendrier,
-                type_agenda, recurrence_series_id, recurrence_index
-            )
             skipped += 1
             continue
 
@@ -214,9 +169,7 @@ def import_events(
             calendrier=calendrier,
             type_agenda=type_agenda,
             created_by_admin_id=created_by_admin_id,
-            created_by_membre_id=created_by_membre_id,
-            recurrence_series_id=recurrence_series_id,
-            recurrence_index=recurrence_index
+            created_by_membre_id=created_by_membre_id
         )
         imported += 1
 
