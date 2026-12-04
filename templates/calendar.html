@@ -1061,18 +1061,21 @@ document.addEventListener("DOMContentLoaded", function () {
                 // La couleur choisie pour le rendez-vous s'applique à toute sa bande.
                 const normalizedEventColor = (e.color || "").toLowerCase();
                 const isSharedAgendaEvent = Boolean(e.sharedLabel);
-                const eventColor = isSharedAgendaEvent
-                    ? "#ffffff"
-                    : (e.eventType === "garde_partagee_vacances"
-                        ? "#e2a43b"
-                        : (["#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#d94f9b"].includes(normalizedEventColor)
-                            ? (normalizedEventColor === "#d94f9b" ? "#a52d68" : normalizedEventColor)
-                            : "#4f8fc9"));
+                const isSharedCustodyEvent = e.eventType === "garde_partagee";
+                const eventColor = isSharedCustodyEvent
+                    ? "#A8D98D"
+                    : (isSharedAgendaEvent
+                        ? "#ffffff"
+                        : (e.eventType === "garde_partagee_vacances"
+                            ? "#e2a43b"
+                            : (["#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#d94f9b"].includes(normalizedEventColor)
+                                ? (normalizedEventColor === "#d94f9b" ? "#a52d68" : normalizedEventColor)
+                                : "#4f8fc9")));
                 row.style.setProperty("background-color", eventColor, "important");
                 if (isSharedAgendaEvent) row.style.setProperty("border", "1px solid #b8c2cc", "important");
-                const darkText = eventColor === "#e2a43b" || isSharedAgendaEvent;
+                const darkText = eventColor === "#e2a43b" || eventColor === "#A8D98D" || isSharedAgendaEvent;
                 row.style.setProperty("color", darkText ? "#244967" : "#ffffff", "important");
-                color.style.background = darkText ? "#bd8424" : "rgba(0,0,0,.13)";
+                color.style.background = eventColor === "#A8D98D" ? "#6EAA55" : (darkText ? "#bd8424" : "rgba(0,0,0,.13)");
                 const time = document.createElement("span");
                 time.className = "agenda-event-time";
                 time.textContent = e.time && e.endTime ? `${e.time} – ${e.endTime}` : (e.time || (e.endTime ? `Fin ${e.endTime}` : "—"));
