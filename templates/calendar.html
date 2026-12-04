@@ -1062,10 +1062,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const normalizedEventColor = (e.color || "").toLowerCase();
                 const isSharedAgendaEvent = Boolean(e.sharedLabel);
                 const isSharedCustodyEvent = e.eventType === "garde_partagee";
-                const eventColor = isSharedCustodyEvent
-                    ? "#A8D98D"
-                    : (isSharedAgendaEvent
-                        ? "#ffffff"
+                const eventColor = isSharedAgendaEvent
+                    ? "#ffffff"
+                    : (isSharedCustodyEvent
+                        ? "#A8D98D"
                         : (e.eventType === "garde_partagee_vacances"
                             ? "#e2a43b"
                             : (["#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#d94f9b"].includes(normalizedEventColor)
