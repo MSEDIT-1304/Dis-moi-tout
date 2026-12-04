@@ -60,6 +60,8 @@
               <button type="button" id="voice-cancel" class="calendar-button calendar-small">Annuler</button>
             </div>
             <form id="voice-submit-form" method="POST" action="{{ url_for('add_event') }}" hidden>
+              <input type="hidden" name="return_agenda" value="{{ agenda_initial }}">
+              <input type="hidden" name="return_view" value="{{ vue_initiale }}">
               <input type="hidden" name="titre" id="voice-submit-title">
               <input type="hidden" name="date" id="voice-submit-date">
               <input type="hidden" name="heure" id="voice-submit-time">
@@ -70,6 +72,8 @@
             </form>
           </div>
         <form method="POST" action="{{ url_for('add_event') }}">
+            <input type="hidden" name="return_agenda" value="{{ agenda_initial }}">
+            <input type="hidden" name="return_view" value="{{ vue_initiale }}">
             <div class="calendar-form-grid">
                 <div>
                     <label for="titre">Titre</label>
@@ -106,11 +110,11 @@
                 </div>
                 <div>
                     <label for="date">Du</label>
-                    <input type="date" id="date" name="date" required>
+                    <input type="date" id="date" name="date" value="{{ date_initiale }}" required>
                 </div>
                 <div>
                     <label for="date_fin">Au</label>
-                    <input type="date" id="date_fin" name="date_fin" required>
+                    <input type="date" id="date_fin" name="date_fin" value="{{ date_initiale }}" required>
                 </div>
                 <div>
                     <label for="heure">Heure</label>
@@ -135,9 +139,9 @@
                 <div>
                     <label for="type_agenda">Agenda de destination</label>
                     <select id="type_agenda" name="type_agenda" required>
-                        <option value="perso">PERSO</option>
+                        <option value="perso" {% if agenda_initial == 'perso' %}selected{% endif %}>PERSO</option>
                         {% if afficher_pro %}
-                        <option value="pro">PRO</option>
+                        <option value="pro" {% if agenda_initial == 'pro' %}selected{% endif %}>PRO</option>
                         {% endif %}
                     </select>
                 </div>
