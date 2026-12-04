@@ -5899,23 +5899,3 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
         padding: 5px 8px !important;
     }
 }
-
-/* AGENDA — réduire uniquement la hauteur des bandeaux d'événements */
-html body .calendar-page .agenda-event-row .agenda-event-time {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-}
-html body .calendar-page .agenda-event-row .agenda-event-content {
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-}
-@media (max-width: 650px) {
-    html body .calendar-page .agenda-event-row .agenda-event-time {
-        padding-top: 5px !important;
-        padding-bottom: 5px !important;
-    }
-    html body .calendar-page .agenda-event-row .agenda-event-content {
-        padding-top: 5px !important;
-        padding-bottom: 5px !important;
-    }
-}
