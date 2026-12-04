@@ -6921,6 +6921,14 @@ def calendar():
         # Les descriptions en base conservent les marqueurs techniques nécessaires
         # à la synchronisation des copies. On prépare un libellé propre pour l'écran.
         description_interne = ev_dict.get("description") or ""
+        # Garder les marqueurs techniques avant de transformer la description
+        # en prénom destiné à l’affichage : ils servent au dédoublonnage.
+        if ev_dict.get("type_evenement") == "garde_partagee":
+            enfant_id_interne = re.search(r"enfant_id=(\d+)", description_interne)
+            ev_dict["_garde_enfant_id"] = int(enfant_id_interne.group(1)) if enfant_id_interne else None
+            ev_dict["_garde_chez_admin"] = bool(
+                re.search(r"admin enfant_id=\d+ ex_id=\d+", description_interne)
+            )
         if ev_dict.get("type_evenement") in ("garde_partagee", "garde_partagee_vacances"):
             enfant_id_match = re.search(r"enfant_id=(\d+)", description_interne)
             if enfant_id_match:
@@ -7067,29 +7075,21 @@ def calendar():
                 ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
 
-    # Éviter les doublons visuels de garde : une seule entrée par enfant et
-    # par date dans l'agenda administrateur. Dans l'agenda de l'enfant, si les
-    # deux plannings se chevauchent, la période explicitement prévue chez
-    # l'administratrice est prioritaire pour cette date.
+    # Dédoublonnage fondé sur les marqueurs capturés avant la préparation
+    # des libellés visibles. Admin : une garde par enfant/date.
+    # Enfant : une seule garde par date, avec priorité à la garde admin.
     if est_admin or (membre and membre["role"] == "enfant"):
         gardes_uniques = {}
         for evenement in evenements:
             if evenement.get("type_evenement") != "garde_partagee":
                 continue
-
-            description_garde = evenement.get("description") or ""
-            enfant_match = re.search(r"enfant_id=(\d+)", description_garde)
-            if not enfant_match:
+            enfant_id_garde = evenement.get("_garde_enfant_id")
+            if enfant_id_garde is None:
                 continue
-
-            # Dans l'agenda administrateur, ne dédupliquer que les gardes
-            # qui lui sont destinées. Pour l'enfant, regrouper les deux côtés.
             if est_admin and evenement.get("concerne_admin") != 1:
                 continue
-
-            cle_garde = (int(enfant_match.group(1)), evenement.get("date"))
-            est_chez_admin = bool(re.search(r"admin enfant_id=\d+ ex_id=\d+", description_garde))
-            priorite = 0 if est_chez_admin else 1
+            cle_garde = (enfant_id_garde, evenement.get("date"))
+            priorite = 0 if evenement.get("_garde_chez_admin") else 1
             precedent = gardes_uniques.get(cle_garde)
             if precedent is None or priorite < precedent[0]:
                 gardes_uniques[cle_garde] = (priorite, evenement)
@@ -7098,7 +7098,7 @@ def calendar():
         evenements = [
             evenement for evenement in evenements
             if evenement.get("type_evenement") != "garde_partagee"
-            or not re.search(r"enfant_id=\d+", evenement.get("description") or "")
+            or evenement.get("_garde_enfant_id") is None
             or id(evenement) in gardes_a_garder
         ]
 
