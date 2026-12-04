@@ -7067,6 +7067,41 @@ def calendar():
                 ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
 
+    # Éviter les doublons visuels de garde : une seule entrée par enfant et
+    # par date dans l'agenda administrateur. Dans l'agenda de l'enfant, si les
+    # deux plannings se chevauchent, la période explicitement prévue chez
+    # l'administratrice est prioritaire pour cette date.
+    if est_admin or (membre and membre["role"] == "enfant"):
+        gardes_uniques = {}
+        for evenement in evenements:
+            if evenement.get("type_evenement") != "garde_partagee":
+                continue
+
+            description_garde = evenement.get("description") or ""
+            enfant_match = re.search(r"enfant_id=(\d+)", description_garde)
+            if not enfant_match:
+                continue
+
+            # Dans l'agenda administrateur, ne dédupliquer que les gardes
+            # qui lui sont destinées. Pour l'enfant, regrouper les deux côtés.
+            if est_admin and evenement.get("concerne_admin") != 1:
+                continue
+
+            cle_garde = (int(enfant_match.group(1)), evenement.get("date"))
+            est_chez_admin = bool(re.search(r"admin enfant_id=\d+ ex_id=\d+", description_garde))
+            priorite = 0 if est_chez_admin else 1
+            precedent = gardes_uniques.get(cle_garde)
+            if precedent is None or priorite < precedent[0]:
+                gardes_uniques[cle_garde] = (priorite, evenement)
+
+        gardes_a_garder = {id(item[1]) for item in gardes_uniques.values()}
+        evenements = [
+            evenement for evenement in evenements
+            if evenement.get("type_evenement") != "garde_partagee"
+            or not re.search(r"enfant_id=\d+", evenement.get("description") or "")
+            or id(evenement) in gardes_a_garder
+        ]
+
     # Demandes reçues : chaque destinataire ne voit que les propositions
     # qui concernent son propre agenda.
     if est_admin:
