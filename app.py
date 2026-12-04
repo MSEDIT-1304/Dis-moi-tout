@@ -7078,7 +7078,7 @@ def calendar():
     # Dédoublonnage fondé sur les marqueurs capturés avant la préparation
     # des libellés visibles. Admin : une garde par enfant/date.
     # Enfant : une seule garde par date, avec priorité à la garde admin.
-    if est_admin or (membre and membre["role"] == "enfant"):
+    if est_admin or (membre and membre["role"] in ("enfant", "conjoint")):
         gardes_uniques = {}
         for evenement in evenements:
             if evenement.get("type_evenement") != "garde_partagee":
