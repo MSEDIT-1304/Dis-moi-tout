@@ -5990,30 +5990,30 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list {
         display: flex !important;
         flex-direction: column !important;
-        gap: 2px !important;
+        gap: 0 !important;
         box-sizing: border-box !important;
         width: 100% !important;
         margin: 4px 0 !important;
-        padding: 4px !important;
+        padding: 2px 4px !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice {
         display: flex !important;
         align-items: center !important;
         min-height: 0 !important;
-        padding: 2px 2px !important;
+        padding: 0 2px !important;
         margin: 0 !important;
-        line-height: 1.15 !important;
+        line-height: 1 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice label {
         margin: 0 !important;
         padding: 0 !important;
-        line-height: 1.15 !important;
+        line-height: 1 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list hr {
-        margin: 3px 0 !important;
+        margin: 1px 0 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .messaging-button {
