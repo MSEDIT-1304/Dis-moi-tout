@@ -126,6 +126,32 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_PATH"] = "/"
 
 
+# Association Android (Digital Asset Links) : vérification du domaine pour l'application.
+@app.route("/.well-known/assetlinks.json")
+def android_assetlinks():
+    response = app.response_class(
+        response="""[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "fr.dismoi_tout.twa",
+      "sha256_cert_fingerprints": [
+        "6D:88:C5:8D:C6:9F:B1:57:EB:73:C8:FE:81:91:35:F1:44:52:25:54:17:BE:BC:0B:15:76:30:31:A2:45:71:AB"
+      ]
+    }
+  }
+]
+""",
+        status=200,
+        mimetype="application/json",
+    )
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
 # Service worker à la racine : nécessaire pour couvrir toute l’application.
 @app.route("/service-worker.js")
 def service_worker_file():
