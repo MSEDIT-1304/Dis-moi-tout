@@ -5958,9 +5958,17 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
 
 
 
-/* MESSAGERIE — MOBILE : réduire uniquement les espaces du cadre
-   « Nouvelle conversation ». Le cadre « Vos messages » reste inchangé. */
+/* MESSAGERIE — MOBILE : cadre « Nouvelle conversation »
+   même largeur que « Vos messages » et liste des membres resserrée. */
 @media (max-width: 768px) {
+    html body .messaging-wrap > .messaging-panel {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        align-self: stretch !important;
+    }
+
     html body .messaging-wrap > .messaging-panel:not(.message-area) {
         padding: 8px !important;
     }
@@ -5971,27 +5979,44 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) > form {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
         padding: 6px !important;
         margin: 0 !important;
-        gap: 4px !important;
+        gap: 2px !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list {
-        margin: 5px 0 !important;
-        padding: 5px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        margin: 4px 0 !important;
+        padding: 4px !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice {
-        padding: 4px 2px !important;
+        display: flex !important;
+        align-items: center !important;
+        min-height: 0 !important;
+        padding: 2px 2px !important;
         margin: 0 !important;
-        line-height: 1.25 !important;
+        line-height: 1.15 !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice label {
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 1.15 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list hr {
-        margin: 4px 0 !important;
+        margin: 3px 0 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .messaging-button {
-        margin: 4px 0 0 !important;
+        margin: 3px 0 0 !important;
     }
 }
