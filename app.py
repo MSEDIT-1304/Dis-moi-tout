@@ -3986,6 +3986,16 @@ def liste_courses():
         )
     """)
     conn.execute("""
+        CREATE TABLE IF NOT EXISTS shopping_purchase_drafts (
+            famille_id INTEGER NOT NULL,
+            admin_id INTEGER NOT NULL,
+            request_id INTEGER NOT NULL,
+            articles TEXT NOT NULL DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (famille_id, admin_id)
+        )
+    """)
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS shopping_list_hidden (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             list_id INTEGER NOT NULL,
@@ -4001,7 +4011,7 @@ def liste_courses():
 
         if action == "submit_purchase_request" and not is_admin:
             articles = request.form.get("articles_a_acheter", "").strip()
-            articles = "\\n".join(line.strip()[:250] for line in articles.splitlines() if line.strip())
+            articles = "\n".join(line.strip()[:250] for line in articles.splitlines() if line.strip())
             if articles:
                 conn.execute("""
                     INSERT INTO shopping_purchase_requests (famille_id, membre_id, articles)
@@ -4043,53 +4053,26 @@ def liste_courses():
             conn.close()
             return redirect(url_for("liste_courses"))
 
-        if action == "create_list_from_purchase_request" and is_admin:
+        if action == "stage_purchase_request" and is_admin:
             request_id = request.form.get("request_id", type=int)
             proposal = conn.execute("""
-                SELECT * FROM shopping_purchase_requests
+                SELECT id, articles FROM shopping_purchase_requests
                 WHERE id=? AND famille_id=? AND status='pending'
             """, (request_id, family_id)).fetchone()
-            selected_ids = request.form.getlist("membres")
-            valid_ids = []
-            for raw_id in selected_ids:
-                try:
-                    mid = int(raw_id)
-                except (TypeError, ValueError):
-                    continue
-                if conn.execute(
-                    "SELECT 1 FROM membres WHERE id=? AND famille_id=?", (mid, family_id)
-                ).fetchone() and mid not in valid_ids:
-                    valid_ids.append(mid)
-            if proposal and valid_ids:
+            if proposal:
+                # Prépare les articles dans le formulaire habituel sans créer
+                # de liste, sans choisir de destinataire et sans envoyer de message.
                 conn.execute("""
-                    INSERT INTO shopping_lists (famille_id,created_by_admin_id,titre,message_admin,status)
-                    VALUES (?,?, 'Liste des courses', '', 'pending')
-                """, (family_id, session.get("admin_id")))
-                new_list_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
-                for mid in valid_ids:
-                    conn.execute(
-                        "INSERT INTO shopping_list_recipients (list_id,membre_id) VALUES (?,?)",
-                        (new_list_id, mid)
-                    )
-                for item in proposal["articles"].splitlines():
-                    item = item.strip()
-                    if item:
-                        conn.execute("""
-                            INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
-                            VALUES (?,?,'admin',?)
-                        """, (new_list_id, item[:250], session.get("admin_id")))
-                conn.execute("""
-                    UPDATE shopping_purchase_requests SET status='processed' WHERE id=?
-                """, (request_id,))
+                    INSERT INTO shopping_purchase_drafts
+                        (famille_id, admin_id, request_id, articles, updated_at)
+                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                    ON CONFLICT(famille_id, admin_id) DO UPDATE SET
+                        request_id=excluded.request_id,
+                        articles=excluded.articles,
+                        updated_at=CURRENT_TIMESTAMP
+                """, (family_id, session.get("admin_id"), request_id, proposal["articles"]))
                 conn.commit()
-                for mid in valid_ids:
-                    _shopping_send_internal_message(
-                        conn, family_id, session.get("admin_id"), mid, new_list_id, final=False
-                    )
-                flash("Une nouvelle liste a été créée à partir de la proposition.")
-                conn.close()
-                return redirect(url_for("liste_courses", liste_id=new_list_id))
-            flash("Choisissez au moins un destinataire.")
+                flash("Les articles ont été ajoutés dans « Créer une liste ». Vous pourrez choisir les destinataires et envoyer la liste quand vous le souhaitez.")
             conn.close()
             return redirect(url_for("liste_courses"))
 
@@ -4147,6 +4130,7 @@ def liste_courses():
                 return redirect(url_for("liste_courses"))
             titre = "Liste des courses"
             message_admin = request.form.get("message_admin", "").strip()[:2000]
+            draft_request_id = request.form.get("draft_request_id", type=int)
             conn.execute("""
                 INSERT INTO shopping_lists (famille_id,created_by_admin_id,titre,message_admin,status)
                 VALUES (?,?,?,?,'pending')
@@ -4161,6 +4145,15 @@ def liste_courses():
                         INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
                         VALUES (?,?,'admin',?)
                     """, (new_id, item[:250], session.get("admin_id")))
+            if draft_request_id:
+                conn.execute("""
+                    UPDATE shopping_purchase_requests SET status='processed'
+                    WHERE id=? AND famille_id=? AND status='pending'
+                """, (draft_request_id, family_id))
+                conn.execute("""
+                    DELETE FROM shopping_purchase_drafts
+                    WHERE famille_id=? AND admin_id=? AND request_id=?
+                """, (family_id, session.get("admin_id"), draft_request_id))
             conn.commit()
             for mid in valid_ids:
                 _shopping_send_internal_message(conn, family_id, session.get("admin_id"), mid, new_id, final=False)
@@ -4391,13 +4384,22 @@ def liste_courses():
               )
         """, (list_id, family_id, session.get("admin_id"))).fetchone() if list_id else (lists[0] if lists else None)
         members = conn.execute("SELECT id,prenom,nom,pseudo FROM membres WHERE famille_id=? ORDER BY prenom,nom", (family_id,)).fetchall()
+        purchase_draft = conn.execute("""
+            SELECT d.request_id, d.articles
+            FROM shopping_purchase_drafts d
+            WHERE d.famille_id=? AND d.admin_id=?
+        """, (family_id, session.get("admin_id"))).fetchone()
         purchase_requests = conn.execute("""
             SELECT p.*, m.prenom, m.nom
             FROM shopping_purchase_requests p
             JOIN membres m ON m.id=p.membre_id
             WHERE p.famille_id=? AND p.status='pending'
+              AND NOT EXISTS (
+                  SELECT 1 FROM shopping_purchase_drafts d
+                  WHERE d.famille_id=p.famille_id AND d.admin_id=? AND d.request_id=p.id
+              )
             ORDER BY p.created_at DESC, p.id DESC
-        """, (family_id,)).fetchall()
+        """, (family_id, session.get("admin_id"))).fetchall()
         recipients = conn.execute("""
             SELECT r.*,m.prenom,m.nom,m.pseudo FROM shopping_list_recipients r
             JOIN membres m ON m.id=r.membre_id WHERE r.list_id=? ORDER BY m.prenom,m.nom
@@ -4431,6 +4433,7 @@ def liste_courses():
         members = []
         recipients = []
         purchase_requests = []
+        purchase_draft = None
         pending_count = conn.execute(
             "SELECT COUNT(*) AS n FROM shopping_list_recipients WHERE membre_id=? AND validated=0",
             (member_id,)
@@ -4462,6 +4465,7 @@ def liste_courses():
         members=members,
         recipients=recipients,
         purchase_requests=purchase_requests,
+        purchase_draft=purchase_draft,
         validated_all=validated_all,
         pending_count=pending_count
     )
