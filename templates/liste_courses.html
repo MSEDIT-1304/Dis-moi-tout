@@ -44,14 +44,8 @@
             {% endfor %}
           </ul>
           <form method="post">
-            <input type="hidden" name="action" value="create_list_from_purchase_request">
+            <input type="hidden" name="action" value="stage_purchase_request">
             <input type="hidden" name="request_id" value="{{ proposal.id }}">
-            <strong>Ajouter à une liste de courses — choisir les destinataires</strong>
-            <div class="shopping-checks">
-              {% for member in members %}
-                <label><input type="checkbox" name="membres" value="{{ member.id }}"> {{ member.prenom }} {{ member.nom or '' }}</label>
-              {% endfor %}
-            </div>
             <button class="shopping-button" type="submit">Ajouter à une liste de courses</button>
           </form>
         </div>
@@ -205,11 +199,12 @@
       <h2>Créer une liste</h2>
       <form method="post">
         <input type="hidden" name="action" value="create">
+        {% if purchase_draft %}<input type="hidden" name="draft_request_id" value="{{ purchase_draft.request_id }}">{% endif %}
         <div class="shopping-voice-line">
           <label for="shopping-starting-articles"><strong>Articles de départ</strong></label>
           <button class="shopping-button shopping-voice-button" type="button" data-shopping-voice="multiple" data-target="shopping-starting-articles" aria-label="Dicter les articles de départ">🎤 Vocal</button>
         </div>
-        <textarea id="shopping-starting-articles" class="shopping-field" name="articles" rows="4" placeholder="Un article par ligne"></textarea>
+        <textarea id="shopping-starting-articles" class="shopping-field" name="articles" rows="4" placeholder="Un article par ligne">{{ purchase_draft.articles if purchase_draft else '' }}</textarea>
         <label><strong>Message aux membres (facultatif)</strong></label>
         <textarea class="shopping-field" name="message_admin" rows="2" maxlength="2000" placeholder="Votre message..."></textarea>
         <strong>Destinataires</strong>
