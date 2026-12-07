@@ -6196,3 +6196,23 @@ html body .shopping-wrap .shopping-proposal-delete button {
     display: inline-block !important;
     margin: 0 !important;
 }
+
+
+/* LISTE DE COURSES — formulaires d'action des propositions :
+   fond transparent derrière les boutons, sur PC et mobile. */
+html body .shopping-wrap .shopping-card form.shopping-proposal-actions,
+html body .shopping-wrap .shopping-card form.shopping-proposal-delete {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 6px 0 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html body .shopping-wrap .shopping-card form.shopping-proposal-actions .shopping-button,
+html body .shopping-wrap .shopping-card form.shopping-proposal-delete .shopping-button {
+    margin: 0 !important;
+}
