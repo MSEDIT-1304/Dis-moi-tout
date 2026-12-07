@@ -6123,3 +6123,55 @@ html body .shopping-wrap .shopping-layout main > .shopping-card:has(> p:only-chi
         margin: 0 !important;
     }
 }
+
+/* ==========================================================
+   LISTES DE COURSES — DISPOSITION PC CONFORME AU PLAN
+   PC uniquement : Listes créées | Propositions À acheter | Créer une liste
+   Le mobile conserve intégralement son empilement actuel.
+   ========================================================== */
+@media (min-width: 769px) {
+    html body .shopping-wrap {
+        display: grid !important;
+        grid-template-columns: minmax(185px, .9fr) minmax(300px, 1.45fr) minmax(280px, 1.25fr) !important;
+        align-items: start !important;
+        column-gap: 12px !important;
+        row-gap: 10px !important;
+    }
+    html body .shopping-wrap > h1 {
+        grid-column: 1 / -1 !important;
+        grid-row: 1 !important;
+    }
+    html body .shopping-wrap > .shopping-layout {
+        display: contents !important;
+    }
+    html body .shopping-wrap .shopping-layout > aside.shopping-history {
+        grid-column: 1 !important;
+        grid-row: 2 / span 2 !important;
+        align-self: start !important;
+    }
+    html body .shopping-wrap .shopping-layout > main {
+        display: contents !important;
+    }
+    /* Les propositions occupent la colonne centrale. */
+    html body .shopping-wrap > section.shopping-card:has(> h2:first-child) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+    }
+    /* Le formulaire habituel reste à droite, indépendant. */
+    html body .shopping-wrap > section.shopping-card:has(form input[name="action"][value="create"]) {
+        grid-column: 3 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+    }
+    /* Le détail d'une liste sélectionnée reste sous les propositions au centre. */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card:has(> h2) {
+        grid-column: 2 !important;
+        grid-row: 3 !important;
+        align-self: start !important;
+    }
+    /* Le cadre vide « Créez votre première liste » est supprimé. */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card:has(> p:only-child) {
+        display: none !important;
+    }
+}
