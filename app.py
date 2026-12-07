@@ -3916,6 +3916,39 @@ def liste_courses_compteur():
     return jsonify({"count": count})
 
 
+@app.route("/liste-courses/<int:list_id>/telecharger", methods=["GET"])
+def telecharger_liste_courses(list_id):
+    if not session.get("logged") or session.get("admin_logged") is True:
+        return redirect(url_for("home"))
+    family_id = session.get("famille_id")
+    member_id = session.get("membre_id")
+    conn = get_connection()
+    allowed = conn.execute("""
+        SELECT l.id, l.titre
+        FROM shopping_lists l
+        JOIN shopping_list_recipients r ON r.list_id=l.id
+        WHERE l.id=? AND l.famille_id=? AND r.membre_id=?
+          AND l.assigned_member_id=? AND l.status IN ('assigned','done')
+    """, (list_id, family_id, member_id, member_id)).fetchone()
+    if not allowed:
+        conn.close()
+        return redirect(url_for("liste_courses"))
+    items = conn.execute(
+        "SELECT item_text FROM shopping_list_items WHERE list_id=? ORDER BY id",
+        (list_id,)
+    ).fetchall()
+    conn.close()
+    content = (allowed["titre"] or "Liste des courses") + "\\n\\n"
+    content += "\\n".join(f"- {row['item_text']}" for row in items)
+    buffer = io.BytesIO(content.encode("utf-8-sig"))
+    buffer.seek(0)
+    return send_file(
+        buffer, as_attachment=True,
+        download_name=f"liste_courses_{list_id}.txt",
+        mimetype="text/plain; charset=utf-8"
+    )
+
+
 @app.route("/liste-courses", methods=["GET", "POST"])
 def liste_courses():
     if not session.get("logged"):
@@ -3929,6 +3962,16 @@ def liste_courses():
 
     conn = get_connection()
     conn.execute("""
+        CREATE TABLE IF NOT EXISTS shopping_purchase_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            famille_id INTEGER NOT NULL,
+            membre_id INTEGER NOT NULL,
+            articles TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS shopping_list_hidden (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             list_id INTEGER NOT NULL,
@@ -3941,6 +3984,100 @@ def liste_courses():
 
     if request.method == "POST":
         action = request.form.get("action", "").strip()
+
+        if action == "submit_purchase_request" and not is_admin:
+            articles = request.form.get("articles_a_acheter", "").strip()
+            articles = "\\n".join(line.strip()[:250] for line in articles.splitlines() if line.strip())
+            if articles:
+                conn.execute("""
+                    INSERT INTO shopping_purchase_requests (famille_id, membre_id, articles)
+                    VALUES (?, ?, ?)
+                """, (family_id, member_id, articles))
+                request_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+                admin_row = conn.execute(
+                    "SELECT admin_id FROM famille WHERE id=?", (family_id,)
+                ).fetchone()
+                admin_id_for_message = admin_row["admin_id"] if admin_row else None
+                if admin_id_for_message:
+                    conversation_id = _shopping_direct_conversation(
+                        conn, family_id, admin_id_for_message, member_id
+                    )
+                    member_row = conn.execute(
+                        "SELECT prenom FROM membres WHERE id=? AND famille_id=?",
+                        (member_id, family_id)
+                    ).fetchone()
+                    member_label = member_row["prenom"] if member_row else "Un membre"
+                    conn.execute("""
+                        INSERT INTO messages (conversation_id,sender_type,sender_id,contenu)
+                        VALUES (?, 'membre', ?, ?)
+                    """, (conversation_id, member_id,
+                          f"{member_label} a ajouté une liste À acheter."))
+                    conn.execute(
+                        "DELETE FROM conversation_hidden WHERE conversation_id=?",
+                        (conversation_id,)
+                    )
+                    conn.commit()
+                    try:
+                        send_message_push_notifications(
+                            conn, conversation_id, ("membre", member_id, family_id)
+                        )
+                    except Exception:
+                        app.logger.exception("LISTE_A_ACHETER: erreur notification existante")
+                flash("Votre proposition a été envoyée à l'administrateur.")
+            else:
+                flash("Ajoutez au moins un article.")
+            conn.close()
+            return redirect(url_for("liste_courses"))
+
+        if action == "create_list_from_purchase_request" and is_admin:
+            request_id = request.form.get("request_id", type=int)
+            proposal = conn.execute("""
+                SELECT * FROM shopping_purchase_requests
+                WHERE id=? AND famille_id=? AND status='pending'
+            """, (request_id, family_id)).fetchone()
+            selected_ids = request.form.getlist("membres")
+            valid_ids = []
+            for raw_id in selected_ids:
+                try:
+                    mid = int(raw_id)
+                except (TypeError, ValueError):
+                    continue
+                if conn.execute(
+                    "SELECT 1 FROM membres WHERE id=? AND famille_id=?", (mid, family_id)
+                ).fetchone() and mid not in valid_ids:
+                    valid_ids.append(mid)
+            if proposal and valid_ids:
+                conn.execute("""
+                    INSERT INTO shopping_lists (famille_id,created_by_admin_id,titre,message_admin,status)
+                    VALUES (?,?, 'Liste des courses', '', 'pending')
+                """, (family_id, session.get("admin_id")))
+                new_list_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+                for mid in valid_ids:
+                    conn.execute(
+                        "INSERT INTO shopping_list_recipients (list_id,membre_id) VALUES (?,?)",
+                        (new_list_id, mid)
+                    )
+                for item in proposal["articles"].splitlines():
+                    item = item.strip()
+                    if item:
+                        conn.execute("""
+                            INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
+                            VALUES (?,?,'admin',?)
+                        """, (new_list_id, item[:250], session.get("admin_id")))
+                conn.execute("""
+                    UPDATE shopping_purchase_requests SET status='processed' WHERE id=?
+                """, (request_id,))
+                conn.commit()
+                for mid in valid_ids:
+                    _shopping_send_internal_message(
+                        conn, family_id, session.get("admin_id"), mid, new_list_id, final=False
+                    )
+                flash("Une nouvelle liste a été créée à partir de la proposition.")
+                conn.close()
+                return redirect(url_for("liste_courses", liste_id=new_list_id))
+            flash("Choisissez au moins un destinataire.")
+            conn.close()
+            return redirect(url_for("liste_courses"))
 
         if action == "delete_admin" and is_admin:
             # Seul le créateur de cette liste peut la supprimer.
@@ -4240,6 +4377,13 @@ def liste_courses():
               )
         """, (list_id, family_id, session.get("admin_id"))).fetchone() if list_id else (lists[0] if lists else None)
         members = conn.execute("SELECT id,prenom,nom,pseudo FROM membres WHERE famille_id=? ORDER BY prenom,nom", (family_id,)).fetchall()
+        purchase_requests = conn.execute("""
+            SELECT p.*, m.prenom, m.nom
+            FROM shopping_purchase_requests p
+            JOIN membres m ON m.id=p.membre_id
+            WHERE p.famille_id=? AND p.status='pending'
+            ORDER BY p.created_at DESC, p.id DESC
+        """, (family_id,)).fetchall()
         recipients = conn.execute("""
             SELECT r.*,m.prenom,m.nom,m.pseudo FROM shopping_list_recipients r
             JOIN membres m ON m.id=r.membre_id WHERE r.list_id=? ORDER BY m.prenom,m.nom
@@ -4272,6 +4416,7 @@ def liste_courses():
         """, (list_id, family_id, member_id, member_id)).fetchone() if list_id else (lists[0] if lists else None)
         members = []
         recipients = []
+        purchase_requests = []
         pending_count = conn.execute(
             "SELECT COUNT(*) AS n FROM shopping_list_recipients WHERE membre_id=? AND validated=0",
             (member_id,)
@@ -4302,6 +4447,7 @@ def liste_courses():
         items=items,
         members=members,
         recipients=recipients,
+        purchase_requests=purchase_requests,
         validated_all=validated_all,
         pending_count=pending_count
     )
