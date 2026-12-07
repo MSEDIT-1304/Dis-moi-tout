@@ -43,10 +43,16 @@
               <li>{{ article }}</li>
             {% endfor %}
           </ul>
-          <form method="post">
+          <form method="post" class="shopping-proposal-actions">
             <input type="hidden" name="action" value="stage_purchase_request">
             <input type="hidden" name="request_id" value="{{ proposal.id }}">
             <button class="shopping-button" type="submit">Ajouter à une liste de courses</button>
+          </form>
+          <form method="post" class="shopping-proposal-delete">
+            <input type="hidden" name="action" value="delete_purchase_request">
+            <input type="hidden" name="request_id" value="{{ proposal.id }}">
+            <button class="shopping-button secondary" type="submit"
+                    onclick="return confirm('Supprimer définitivement cette proposition ?')">Supprimer</button>
           </form>
         </div>
       {% endfor %}
