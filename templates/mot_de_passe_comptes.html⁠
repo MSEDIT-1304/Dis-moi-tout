@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Accès à la Gestion des comptes — Dis-moi tout{% endblock %}
+
+{% block content %}
+<style>
+    .gc-password-outer {
+        max-width: 520px;
+        margin: 28px auto;
+        padding: 14px 18px;
+        box-sizing: border-box;
+        background: #7b173f;
+        border: 1px solid #7b173f;
+        border-radius: 7px;
+    }
+    .gc-password-inner {
+        background: #fff;
+        border-radius: 4px;
+        padding: 13px 15px;
+        text-align: center;
+    }
+    .gc-password-inner h2 {
+        margin: 0 0 10px;
+        color: #71304f;
+        font-size: 16px;
+        font-weight: 600;
+    }
+    .gc-password-field {
+        display: flex;
+        align-items: center;
+        max-width: 330px;
+        margin: 0 auto 10px;
+        border: 1px solid #c9c9c9;
+        border-radius: 4px;
+        background: #fff;
+        overflow: hidden;
+    }
+    .gc-password-field input {
+        flex: 1;
+        min-width: 0;
+        height: 34px;
+        padding: 5px 9px;
+        border: 0;
+        outline: none;
+        box-shadow: none;
+        background: transparent;
+        font-size: 14px;
+    }
+    .gc-password-eye {
+        width: 36px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #d63384;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .gc-password-eye svg { width: 18px; height: 18px; }
+    .gc-password-submit {
+        padding: 6px 16px;
+        border: 0;
+        border-radius: 4px;
+        background: #7b173f;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    @media (max-width: 600px) {
+        .gc-password-outer { margin: 18px 10px; padding: 10px; }
+        .gc-password-inner { padding: 12px 9px; }
+    }
+</style>
+
+<section class="gc-password-outer">
+    <div class="gc-password-inner">
+        <h2>Introduire mot de passe de connexion à l'appli</h2>
+        <form method="POST" action="{{ url_for('gestion_comptes_acces') }}" autocomplete="off">
+            <input type="hidden" name="espace" value="{{ espace }}">
+            <div class="gc-password-field">
+                <input type="password" id="gc-password" name="password" placeholder="Mot de passe" required autocomplete="current-password">
+                <button class="gc-password-eye" type="button" id="gc-password-toggle" aria-label="Afficher le mot de passe" title="Afficher le mot de passe">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </div>
+            <button type="submit" class="gc-password-submit">Valider</button>
+        </form>
+    </div>
+</section>
+
+<script>
+(function () {
+    const field = document.getElementById('gc-password');
+    const toggle = document.getElementById('gc-password-toggle');
+    if (!field || !toggle) return;
+    toggle.addEventListener('click', function () {
+        const visible = field.type === 'password';
+        field.type = visible ? 'text' : 'password';
+        toggle.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        toggle.setAttribute('title', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    });
+})();
+</script>
+{% endblock %}
