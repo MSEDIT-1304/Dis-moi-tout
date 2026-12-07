@@ -3906,12 +3906,12 @@ def liste_courses_compteur():
             if not table_exists:
                 return jsonify({"count": 0})
 
-            count = conn.execute("""
-                SELECT COUNT(*) AS n
+            row = conn.execute("""
+                SELECT COUNT(*) AS n, COALESCE(MAX(id), 0) AS latest_id
                 FROM shopping_purchase_requests
                 WHERE famille_id=? AND status='pending'
-            """, (family_id,)).fetchone()["n"]
-            return jsonify({"count": count})
+            """, (family_id,)).fetchone()
+            return jsonify({"count": row["n"], "latest_id": row["latest_id"]})
 
         family_id = session.get("famille_id")
         member_id = session.get("membre_id")
