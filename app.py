@@ -3889,31 +3889,53 @@ def _shopping_send_internal_message(conn, family_id, admin_id, member_id, list_i
 def liste_courses_compteur():
     if not session.get("logged"):
         return jsonify({"count": 0}), 401
-    if session.get("admin_logged") is True:
-        return jsonify({"count": 0})
-
-    family_id = session.get("famille_id")
-    member_id = session.get("membre_id")
-    if not family_id or not member_id:
-        return jsonify({"count": 0}), 403
 
     conn = get_connection()
-    count = conn.execute("""
-        SELECT COUNT(*) AS n
-        FROM shopping_list_recipients r
-        JOIN shopping_lists l ON l.id=r.list_id
-        WHERE l.famille_id=?
-          AND r.membre_id=?
-          AND r.validated=0
-          AND NOT EXISTS (
-              SELECT 1 FROM shopping_list_hidden h
-              WHERE h.list_id=l.id
-                AND h.user_type='membre'
-                AND h.user_id=?
-          )
-    """, (family_id, member_id, member_id)).fetchone()["n"]
-    conn.close()
-    return jsonify({"count": count})
+    try:
+        if session.get("admin_logged") is True:
+            family_id = get_family_id(session.get("admin_id"))
+            if not family_id:
+                return jsonify({"count": 0}), 403
+
+            # Le badge administrateur compte les propositions « À acheter »
+            # encore en attente, y compris celles déjà intégrées au brouillon.
+            table_exists = conn.execute("""
+                SELECT 1 FROM sqlite_master
+                WHERE type='table' AND name='shopping_purchase_requests'
+            """).fetchone()
+            if not table_exists:
+                return jsonify({"count": 0})
+
+            count = conn.execute("""
+                SELECT COUNT(*) AS n
+                FROM shopping_purchase_requests
+                WHERE famille_id=? AND status='pending'
+            """, (family_id,)).fetchone()["n"]
+            return jsonify({"count": count})
+
+        family_id = session.get("famille_id")
+        member_id = session.get("membre_id")
+        if not family_id or not member_id:
+            return jsonify({"count": 0}), 403
+
+        # Compteur membre conservé : listes qui attendent sa validation.
+        count = conn.execute("""
+            SELECT COUNT(*) AS n
+            FROM shopping_list_recipients r
+            JOIN shopping_lists l ON l.id=r.list_id
+            WHERE l.famille_id=?
+              AND r.membre_id=?
+              AND r.validated=0
+              AND NOT EXISTS (
+                  SELECT 1 FROM shopping_list_hidden h
+                  WHERE h.list_id=l.id
+                    AND h.user_type='membre'
+                    AND h.user_id=?
+              )
+        """, (family_id, member_id, member_id)).fetchone()["n"]
+        return jsonify({"count": count})
+    finally:
+        conn.close()
 
 
 @app.route("/liste-courses/<int:list_id>/telecharger", methods=["GET"])
@@ -4085,7 +4107,7 @@ def liste_courses():
                         WHERE famille_id=? AND admin_id=?
                     """, (family_id, session.get("admin_id"))).fetchone()
                     combined_articles = (
-                        (current_draft["articles"].rstrip() + "\\n" if current_draft and current_draft["articles"].strip() else "")
+                        (current_draft["articles"].rstrip() + "\n" if current_draft and current_draft["articles"].strip() else "")
                         + proposal["articles"].strip()
                     )
                     conn.execute("""
@@ -4132,7 +4154,7 @@ def liste_courses():
                     f"SELECT articles FROM shopping_purchase_requests WHERE id IN ({placeholders}) AND famille_id=?",
                     (*remaining_ids, family_id)
                 ).fetchall()
-                remaining_articles = "\\n".join(r["articles"].strip() for r in remaining_rows if r["articles"].strip())
+                remaining_articles = "\n".join(r["articles"].strip() for r in remaining_rows if r["articles"].strip())
                 conn.execute("""
                     UPDATE shopping_purchase_drafts
                     SET articles=?, request_id=?, updated_at=CURRENT_TIMESTAMP
