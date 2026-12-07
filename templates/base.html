@@ -165,28 +165,44 @@
     window.setInterval(updateTaskBadge, 15 * 1000);
 
     // Compteur des listes de courses et détection des nouvelles propositions « À acheter ».
+    // Ce script est dans base.html : il fonctionne sur toutes les pages de l'application.
     const shoppingBadges = document.querySelectorAll(".shopping-unread-badge");
     const isShoppingAdmin = {{ 'true' if session.get("admin_logged") is True else 'false' }};
-    let previousShoppingCount = null;
-    let shoppingFormHasUnsavedChanges = false;
+    let previousLatestPurchaseId = null;
+    let shoppingReloadPending = false;
+    let shoppingCheckInProgress = false;
 
-    // Éviter de perdre une saisie si un formulaire est en cours de rédaction.
-    document.addEventListener("input", function (event) {
-        if (event.target && event.target.matches("input, textarea, select")) {
-            shoppingFormHasUnsavedChanges = true;
+    // Compare les champs à leur valeur initiale : une saisie non envoyée
+    // empêche le rechargement, mais effacer/rétablir le contenu le permet.
+    function shoppingFormHasUnsavedChanges() {
+        const controls = document.querySelectorAll("form input, form textarea, form select");
+        for (const control of controls) {
+            if (control.disabled || control.type === "submit" || control.type === "button" ||
+                control.type === "reset" || control.type === "hidden") continue;
+            if (control.type === "checkbox" || control.type === "radio") {
+                if (control.checked !== control.defaultChecked) return true;
+            } else if (control.tagName === "SELECT") {
+                for (const option of control.options) {
+                    if (option.selected !== option.defaultSelected) return true;
+                }
+            } else if (control.type === "file") {
+                if (control.files && control.files.length) return true;
+            } else if (control.value !== control.defaultValue) {
+                return true;
+            }
         }
-    }, true);
-    document.addEventListener("change", function (event) {
-        if (event.target && event.target.matches("input, textarea, select")) {
-            shoppingFormHasUnsavedChanges = true;
-        }
-    }, true);
-    document.addEventListener("submit", function () {
-        shoppingFormHasUnsavedChanges = false;
-    }, true);
+        return false;
+    }
+
+    function reloadWhenSafe() {
+        if (!shoppingReloadPending || document.visibilityState !== "visible") return;
+        if (shoppingFormHasUnsavedChanges()) return;
+        window.location.reload();
+    }
 
     async function updateShoppingBadge() {
-        if (!shoppingBadges.length) return;
+        if (shoppingCheckInProgress) return;
+        shoppingCheckInProgress = true;
         try {
             const response = await fetch("{{ url_for('liste_courses_compteur') }}", {
                 credentials: "same-origin",
@@ -200,22 +216,35 @@
                 badge.style.display = count > 0 ? "inline-block" : "none";
             });
 
-            // Administrateur : actualiser toute l'application au contrôle suivant
-            // (toutes les 15 secondes) si une nouvelle proposition vient d'arriver.
-            // La première lecture initialise le compteur sans provoquer de rechargement.
-            if (previousShoppingCount !== null && isShoppingAdmin && count > previousShoppingCount) {
-                if (!shoppingFormHasUnsavedChanges && document.visibilityState === "visible") {
-                    window.location.reload();
-                    return;
+            // Le compteur des membres reste strictement le même.
+            // Côté administrateur, on détecte une nouvelle proposition par son ID.
+            if (isShoppingAdmin && data.latest_id !== undefined) {
+                const latestId = Number(data.latest_id || 0);
+                if (previousLatestPurchaseId !== null && latestId > previousLatestPurchaseId) {
+                    shoppingReloadPending = true;
                 }
+                previousLatestPurchaseId = latestId;
+                reloadWhenSafe();
             }
-            previousShoppingCount = count;
         } catch (error) {
             console.warn("Compteur Liste des courses indisponible", error);
+        } finally {
+            shoppingCheckInProgress = false;
         }
     }
+
     updateShoppingBadge();
     window.setInterval(updateShoppingBadge, 15 * 1000);
+
+    // Vérification au retour dans l'application, même depuis une autre page/onglet.
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") {
+            updateShoppingBadge();
+            reloadWhenSafe();
+        }
+    });
+    document.addEventListener("input", reloadWhenSafe, true);
+    document.addEventListener("change", reloadWhenSafe, true);
 
     // Activation volontaire des notifications sur cet appareil.
     const pushButton = document.getElementById("enable-push-notifications");
