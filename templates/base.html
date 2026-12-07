@@ -167,7 +167,7 @@
     // Compteur des listes de courses et détection des nouvelles propositions « À acheter ».
     // Ce script est dans base.html : il fonctionne sur toutes les pages de l'application.
     const shoppingBadges = document.querySelectorAll(".shopping-unread-badge");
-    const isShoppingAdmin = {{ 'true' if session.get("admin_logged") is True else 'false' }};
+    const isShoppingAdmin = {{ 'true' if session.get("admin_logged") else 'false' }};
     let previousLatestPurchaseId = null;
     let shoppingReloadPending = false;
     let shoppingCheckInProgress = false;
