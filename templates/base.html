@@ -164,8 +164,27 @@
     updateTaskBadge();
     window.setInterval(updateTaskBadge, 15 * 1000);
 
-    // Compteur des listes de courses : indépendant des autres badges.
+    // Compteur des listes de courses et détection des nouvelles propositions « À acheter ».
     const shoppingBadges = document.querySelectorAll(".shopping-unread-badge");
+    const isShoppingAdmin = {{ 'true' if session.get("admin_logged") is True else 'false' }};
+    let previousShoppingCount = null;
+    let shoppingFormHasUnsavedChanges = false;
+
+    // Éviter de perdre une saisie si un formulaire est en cours de rédaction.
+    document.addEventListener("input", function (event) {
+        if (event.target && event.target.matches("input, textarea, select")) {
+            shoppingFormHasUnsavedChanges = true;
+        }
+    }, true);
+    document.addEventListener("change", function (event) {
+        if (event.target && event.target.matches("input, textarea, select")) {
+            shoppingFormHasUnsavedChanges = true;
+        }
+    }, true);
+    document.addEventListener("submit", function () {
+        shoppingFormHasUnsavedChanges = false;
+    }, true);
+
     async function updateShoppingBadge() {
         if (!shoppingBadges.length) return;
         try {
@@ -180,6 +199,17 @@
                 badge.textContent = count > 99 ? "99+" : String(count);
                 badge.style.display = count > 0 ? "inline-block" : "none";
             });
+
+            // Administrateur : actualiser toute l'application au contrôle suivant
+            // (toutes les 15 secondes) si une nouvelle proposition vient d'arriver.
+            // La première lecture initialise le compteur sans provoquer de rechargement.
+            if (previousShoppingCount !== null && isShoppingAdmin && count > previousShoppingCount) {
+                if (!shoppingFormHasUnsavedChanges && document.visibilityState === "visible") {
+                    window.location.reload();
+                    return;
+                }
+            }
+            previousShoppingCount = count;
         } catch (error) {
             console.warn("Compteur Liste des courses indisponible", error);
         }
