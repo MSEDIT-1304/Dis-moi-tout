@@ -361,6 +361,60 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 
+
+<script>
+(function () {
+    let deferredInstallPrompt = null;
+    const installButton = document.getElementById("install-app-button");
+    const installStatus = document.getElementById("install-app-status");
+
+    if (!installButton) return;
+
+    function showInstallMessage(message) {
+        if (!installStatus) return;
+        installStatus.textContent = message;
+        installStatus.style.display = "block";
+    }
+
+    window.addEventListener("beforeinstallprompt", function (event) {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        installButton.style.display = "inline-block";
+        installButton.disabled = false;
+    });
+
+    window.addEventListener("appinstalled", function () {
+        deferredInstallPrompt = null;
+        installButton.style.display = "none";
+        showInstallMessage("Dis-moi tout est installée sur cet appareil.");
+    });
+
+    installButton.addEventListener("click", async function () {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+
+            if (choice && choice.outcome === "accepted") {
+                showInstallMessage("Installation de Dis-moi tout lancée.");
+            } else {
+                showInstallMessage("Installation non effectuée. Vous pourrez réessayer depuis ce bouton.");
+            }
+            return;
+        }
+
+        const ua = navigator.userAgent || "";
+        const isIOS = /iphone|ipad|ipod/i.test(ua);
+
+        if (isIOS) {
+            showInstallMessage("Sur iPhone/iPad : touchez Partager dans Safari, puis « Sur l’écran d’accueil ».");
+        } else {
+            showInstallMessage("Si aucune fenêtre ne s'ouvre : ouvrez le menu de votre navigateur, puis choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+        }
+    });
+})();
+</script>
+
 </body>
 </html>
 
