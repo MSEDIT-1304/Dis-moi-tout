@@ -31,6 +31,33 @@
 </style>
 <div class="shopping-wrap">
   <h1>Liste des courses</h1>
+  {% if is_admin and purchase_requests %}
+    <section class="shopping-card">
+      <h2>Propositions « À acheter » des membres</h2>
+      {% for proposal in purchase_requests %}
+        <div class="shopping-card" style="margin:10px 0;background:#fffafd">
+          <strong>{{ proposal.prenom }} {{ proposal.nom or '' }}</strong>
+          <p>Liste proposée par ce membre :</p>
+          <ul class="shopping-list-items">
+            {% for article in proposal.articles.splitlines() %}
+              <li>{{ article }}</li>
+            {% endfor %}
+          </ul>
+          <form method="post">
+            <input type="hidden" name="action" value="create_list_from_purchase_request">
+            <input type="hidden" name="request_id" value="{{ proposal.id }}">
+            <strong>Ajouter à une liste de courses — choisir les destinataires</strong>
+            <div class="shopping-checks">
+              {% for member in members %}
+                <label><input type="checkbox" name="membres" value="{{ member.id }}"> {{ member.prenom }} {{ member.nom or '' }}</label>
+              {% endfor %}
+            </div>
+            <button class="shopping-button" type="submit">Ajouter à une liste de courses</button>
+          </form>
+        </div>
+      {% endfor %}
+    </section>
+  {% endif %}
   <div class="shopping-layout">
     <aside class="shopping-card shopping-history">
       <h3>{% if is_admin %}Listes créées{% else %}Mes listes{% endif %}</h3>
@@ -144,12 +171,15 @@
                 </form>
               </div>
             {% elif active_list.assigned_member_id and active_list.assigned_member_id|int == session.get('membre_id')|int %}
-              <form method="post" style="margin-top:14px">
-                <input type="hidden" name="action" value="done">
-                <input type="hidden" name="liste_id" value="{{ active_list.id }}">
-                <button class="shopping-button secondary" type="submit"
-                        onclick="return confirm('Masquer cette liste uniquement de votre affichage ?')">Fait</button>
-              </form>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+                <a class="shopping-button" href="{{ url_for('telecharger_liste_courses', list_id=active_list.id) }}">Télécharger la liste</a>
+                <form method="post" style="margin:0">
+                  <input type="hidden" name="action" value="done">
+                  <input type="hidden" name="liste_id" value="{{ active_list.id }}">
+                  <button class="shopping-button secondary" type="submit"
+                          onclick="return confirm('Masquer cette liste uniquement de votre affichage ?')">Fait</button>
+                </form>
+              </div>
             {% endif %}
           {% endif %}
         </section>
@@ -158,6 +188,18 @@
       {% endif %}
     </main>
   </div>
+  {% if not is_admin %}
+    <section class="shopping-card">
+      <h2>À acheter</h2>
+      <form method="post">
+        <input type="hidden" name="action" value="submit_purchase_request">
+        <label><strong>Articles à demander (un article par ligne)</strong></label>
+        <textarea class="shopping-field" name="articles_a_acheter" rows="4" maxlength="4000"
+                  placeholder="Un article par ligne" required></textarea>
+        <button class="shopping-button" type="submit">Envoyer à l'administrateur</button>
+      </form>
+    </section>
+  {% endif %}
   {% if is_admin %}
     <section class="shopping-card">
       <h2>Créer une liste</h2>
