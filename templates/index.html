@@ -35,20 +35,22 @@
             Inscrivez-vous
         </a>
 
-        <button type="button" id="install-app-button" class="subscription-button"
-                style="display:inline-block;margin-top:12px;">
-            Installer l'application
-        </button>
-        <p id="install-app-status" role="status" aria-live="polite"
-           style="display:none;margin-top:8px;font-size:14px;"></p>
-
-    <br>
-    <br>
-
         <p class="home-login">
             Déjà inscrit ?
             <a href="{{ url_for('login') }}">Connectez-vous</a>
         </p>
+
+        <div class="install-app-area" style="text-align:center;margin:14px auto 0;">
+            <button type="button" id="install-app-button"
+                    aria-label="Installer l'application Dis-moi tout"
+                    style="display:inline-block;border:0;background:transparent;padding:0;cursor:pointer;line-height:0;">
+                <img src="{{ url_for('static', filename='images/install-app-button.webp') }}"
+                     alt="Télécharger l'application"
+                     style="display:block;width:145px;max-width:42vw;height:auto;">
+            </button>
+            <p id="install-app-status" role="status" aria-live="polite"
+               style="display:none;margin:8px auto 0;font-size:13px;line-height:1.35;"></p>
+        </div>
     </section>
 {% if request.args.get('abonnement') == 'expire' %}
     <section class="subscription-section">
