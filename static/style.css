@@ -6020,3 +6020,106 @@ html body:has(.calendar-page) .calendar-page .proposals-card .proposal-actions b
         margin: 3px 0 0 !important;
     }
 }
+
+
+/* ==========================================================
+   LISTES DE COURSES — POSITIONNEMENT DES CADRES ADMIN
+   PC ET MOBILE — CSS UNIQUEMENT
+   - Masquer le cadre vide « Créez votre première liste »
+   - Sortir visuellement le cadre de choix des destinataires
+     du cadre « Créer une liste »
+   - Conserver « Listes créées » à gauche sur PC
+   ========================================================== */
+
+/* Le cadre vide d'attente n'a plus lieu d'être : les listes
+   créées sont déjà affichées dans « Listes créées ». */
+html body .shopping-wrap .shopping-layout main > .shopping-card:has(> p:only-child) {
+    display: none !important;
+}
+
+@media (min-width: 769px) {
+    /* La grille expose les blocs internes pour pouvoir les placer
+       séparément, sans modifier leur contenu ni leur fonctionnement. */
+    html body .shopping-wrap > .shopping-layout {
+        display: contents !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > aside.shopping-history {
+        grid-column: 1 !important;
+        grid-row: 2 / span 3 !important;
+        align-self: start !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main {
+        display: contents !important;
+    }
+
+    /* Détail de la liste sélectionnée : colonne centrale. */
+    html body .shopping-wrap .shopping-layout > main > .shopping-card:not(:has(form input[name="action"][value="create_list_from_purchase_request"])) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+    }
+
+    /* Le cadre destinataires est indépendant, dans la colonne droite,
+       à la place du cadre vide supprimé. */
+    html body .shopping-wrap .shopping-layout > main > .shopping-card:has(form input[name="action"][value="create_list_from_purchase_request"]) {
+        grid-column: 3 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        margin: 0 0 12px !important;
+    }
+
+    /* Le cadre normal « Créer une liste » reste séparé, sous le cadre
+       destinataires, sans être supprimé. */
+    html body .shopping-wrap > .shopping-card:has(form input[name="action"][value="create"]) {
+        grid-column: 3 !important;
+        grid-row: 3 !important;
+        align-self: start !important;
+    }
+}
+
+/* Sur mobile : les cadres restent en colonne, sans imbrication visuelle.
+   Le cadre destinataires précède « Créer une liste ». */
+@media (max-width: 768px) {
+    html body .shopping-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 9px !important;
+    }
+
+    html body .shopping-wrap > .shopping-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 9px !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > aside.shopping-history {
+        order: 1 !important;
+        width: 100% !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 9px !important;
+        width: 100% !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main > .shopping-card:has(form input[name="action"][value="create_list_from_purchase_request"]) {
+        order: 2 !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main > .shopping-card:not(:has(form input[name="action"][value="create_list_from_purchase_request"])) {
+        order: 1 !important;
+        width: 100% !important;
+    }
+
+    html body .shopping-wrap > .shopping-card:has(form input[name="action"][value="create"]) {
+        order: 3 !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+}
