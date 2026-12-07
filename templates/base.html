@@ -370,26 +370,52 @@ if ("serviceWorker" in navigator) {
 
     if (!installButton) return;
 
+    // Masquer le bouton lorsque le site est ouvert comme application installée.
+    function isRunningInstalled() {
+        return window.matchMedia("(display-mode: standalone)").matches ||
+               window.matchMedia("(display-mode: fullscreen)").matches ||
+               navigator.standalone === true;
+    }
+
+    function updateInstallButtonVisibility() {
+        if (isRunningInstalled()) {
+            installButton.style.display = "none";
+            if (installStatus) installStatus.style.display = "none";
+        } else {
+            installButton.style.display = "inline-block";
+        }
+    }
+
     function showInstallMessage(message) {
         if (!installStatus) return;
         installStatus.textContent = message;
         installStatus.style.display = "block";
     }
 
+    updateInstallButtonVisibility();
+    window.addEventListener("pageshow", updateInstallButtonVisibility);
+    document.addEventListener("visibilitychange", function () {
+        if (!document.hidden) updateInstallButtonVisibility();
+    });
+
     window.addEventListener("beforeinstallprompt", function (event) {
         event.preventDefault();
         deferredInstallPrompt = event;
-        installButton.style.display = "inline-block";
-        installButton.disabled = false;
+        updateInstallButtonVisibility();
     });
 
     window.addEventListener("appinstalled", function () {
         deferredInstallPrompt = null;
         installButton.style.display = "none";
-        showInstallMessage("Dis-moi tout est installée sur cet appareil.");
+        if (installStatus) installStatus.style.display = "none";
     });
 
     installButton.addEventListener("click", async function () {
+        if (isRunningInstalled()) {
+            installButton.style.display = "none";
+            return;
+        }
+
         if (deferredInstallPrompt) {
             deferredInstallPrompt.prompt();
             const choice = await deferredInstallPrompt.userChoice;
@@ -398,7 +424,7 @@ if ("serviceWorker" in navigator) {
             if (choice && choice.outcome === "accepted") {
                 showInstallMessage("Installation de Dis-moi tout lancée.");
             } else {
-                showInstallMessage("Installation non effectuée. Vous pourrez réessayer depuis ce bouton.");
+                showInstallMessage("Installation non effectuée. Vous pourrez réessayer.");
             }
             return;
         }
@@ -409,7 +435,7 @@ if ("serviceWorker" in navigator) {
         if (isIOS) {
             showInstallMessage("Sur iPhone/iPad : touchez Partager dans Safari, puis « Sur l’écran d’accueil ».");
         } else {
-            showInstallMessage("Si aucune fenêtre ne s'ouvre : ouvrez le menu de votre navigateur, puis choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+            showInstallMessage("Ouvrez le menu de votre navigateur, puis choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
         }
     });
 })();
