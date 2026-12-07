@@ -6216,3 +6216,49 @@ html body .shopping-wrap .shopping-card form.shopping-proposal-actions .shopping
 html body .shopping-wrap .shopping-card form.shopping-proposal-delete .shopping-button {
     margin: 0 !important;
 }
+
+
+/* ==========================================================
+   LISTES DE COURSES — CADRE « LISTE À VALIDER » AU MILIEU
+   Correction de position uniquement : le contenu et les actions
+   des listes ne sont pas modifiés.
+   ========================================================== */
+@media (min-width: 769px) {
+    /* La liste active (articles et validation) occupe la colonne centrale. */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card:has(> h2) {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        width: 100% !important;
+    }
+
+    /* Le cadre « À acheter » reste séparé, dans la colonne de droite. */
+    html body .shopping-wrap > section.shopping-card:has(> h2 + form input[name="action"][value="submit_purchase_request"]),
+    html body .shopping-wrap > section.shopping-card:has(form input[name="action"][value="submit_purchase_request"]) {
+        grid-column: 3 !important;
+        grid-row: 2 !important;
+        align-self: start !important;
+        width: 100% !important;
+    }
+}
+
+/* Sur mobile, les deux cadres restent distincts et s'empilent proprement. */
+@media (max-width: 768px) {
+    html body .shopping-wrap > .shopping-layout {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100% !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card:has(> h2),
+    html body .shopping-wrap > section.shopping-card:has(form input[name="action"][value="submit_purchase_request"]) {
+        width: 100% !important;
+        box-sizing: border-box !important;
+        margin: 0 0 9px !important;
+    }
+}
