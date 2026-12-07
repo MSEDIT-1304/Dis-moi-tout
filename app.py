@@ -3955,10 +3955,24 @@ def liste_courses():
         return redirect(url_for("home"))
 
     is_admin = session.get("admin_logged") is True
-    family_id = session.get("famille_id")
     member_id = session.get("membre_id")
+
+    # Utiliser l'identifiant de famille enregistré en base plutôt qu'une
+    # valeur de session potentiellement ancienne : les propositions « À acheter »
+    # doivent être lues dans la même famille que celle du membre expéditeur.
+    if is_admin:
+        family_id = get_family_id(session.get("admin_id"))
+    else:
+        member_conn = get_connection()
+        member_family = member_conn.execute(
+            "SELECT famille_id FROM membres WHERE id=?", (member_id,)
+        ).fetchone()
+        member_conn.close()
+        family_id = member_family["famille_id"] if member_family else None
+
     if not family_id:
         return redirect(url_for("home"))
+    session["famille_id"] = family_id
 
     conn = get_connection()
     conn.execute("""
