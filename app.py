@@ -8225,13 +8225,54 @@ def apple_import():
 # GESTION DES COMPTES — ADMINISTRATEUR UNIQUEMENT
 # ==========================================================
 
+@app.route("/gestion-comptes/acces", methods=["GET", "POST"])
+def gestion_comptes_acces():
+    """Redemande le mot de passe de connexion à l'appli avant chaque accès."""
+    if not admin_required():
+        return redirect(url_for("home"))
+
+    espace = request.form.get("espace", "perso") if request.method == "POST" else request.args.get("espace", "perso")
+    if espace not in ("perso", "pro"):
+        espace = "perso"
+
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        conn = get_connection()
+        admin = conn.execute(
+            "SELECT password FROM admin WHERE id = ?",
+            (session.get("admin_id"),)
+        ).fetchone()
+        conn.close()
+
+        if admin and verify_password(password, admin["password"]):
+            session["gestion_comptes_authorized"] = True
+            return redirect(url_for("gestion_comptes_pro" if espace == "pro" else "gestion_comptes"))
+
+        session.pop("gestion_comptes_authorized", None)
+        flash("Mot de passe de connexion à l'appli incorrect.", "error")
+
+    return render_template("mot_de_passe_comptes.html", espace=espace)
+
+
+@app.before_request
+def retirer_autorisation_gestion_comptes_hors_espace():
+    # Les fichiers statiques ne constituent pas une sortie de page.
+    endpoints_autorises = {"gestion_comptes_acces", "gestion_comptes", "gestion_comptes_pro", "static"}
+    if session.get("gestion_comptes_authorized") and request.endpoint not in endpoints_autorises:
+        session.pop("gestion_comptes_authorized", None)
+
+
 @app.route("/gestion-comptes", methods=["GET", "POST"])
 def gestion_comptes():
+    if not session.get("gestion_comptes_authorized"):
+        return redirect(url_for("gestion_comptes_acces", espace="perso"))
     return gestion_comptes_espace("perso")
 
 
 @app.route("/gestion-comptes/pro", methods=["GET", "POST"])
 def gestion_comptes_pro():
+    if not session.get("gestion_comptes_authorized"):
+        return redirect(url_for("gestion_comptes_acces", espace="pro"))
     return gestion_comptes_espace("pro")
 
 
