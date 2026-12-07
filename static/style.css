@@ -6175,3 +6175,24 @@ html body .shopping-wrap .shopping-layout main > .shopping-card:has(> p:only-chi
         display: none !important;
     }
 }
+
+
+/* LISTES DE COURSES — actions des propositions « À acheter ».
+   Les formulaires restent transparents : aucun cadre blanc autour des boutons. */
+html body .shopping-wrap .shopping-proposal-actions,
+html body .shopping-wrap .shopping-proposal-delete {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    margin: 6px 0 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html body .shopping-wrap .shopping-proposal-actions button,
+html body .shopping-wrap .shopping-proposal-delete button {
+    display: inline-block !important;
+    margin: 0 !important;
+}
