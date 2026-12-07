@@ -3996,6 +3996,21 @@ def liste_courses():
         )
     """)
     conn.execute("""
+        CREATE TABLE IF NOT EXISTS shopping_purchase_draft_requests (
+            famille_id INTEGER NOT NULL,
+            admin_id INTEGER NOT NULL,
+            request_id INTEGER NOT NULL,
+            PRIMARY KEY (famille_id, admin_id, request_id)
+        )
+    """)
+    # Reprise sans perte d'un éventuel brouillon créé avec l'ancienne version.
+    conn.execute("""
+        INSERT OR IGNORE INTO shopping_purchase_draft_requests
+            (famille_id, admin_id, request_id)
+        SELECT famille_id, admin_id, request_id
+        FROM shopping_purchase_drafts
+    """)
+    conn.execute("""
         CREATE TABLE IF NOT EXISTS shopping_list_hidden (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             list_id INTEGER NOT NULL,
@@ -4060,19 +4075,76 @@ def liste_courses():
                 WHERE id=? AND famille_id=? AND status='pending'
             """, (request_id, family_id)).fetchone()
             if proposal:
-                # Prépare les articles dans le formulaire habituel sans créer
-                # de liste, sans choisir de destinataire et sans envoyer de message.
+                already_added = conn.execute("""
+                    SELECT 1 FROM shopping_purchase_draft_requests
+                    WHERE famille_id=? AND admin_id=? AND request_id=?
+                """, (family_id, session.get("admin_id"), request_id)).fetchone()
+                if not already_added:
+                    current_draft = conn.execute("""
+                        SELECT articles FROM shopping_purchase_drafts
+                        WHERE famille_id=? AND admin_id=?
+                    """, (family_id, session.get("admin_id"))).fetchone()
+                    combined_articles = (
+                        (current_draft["articles"].rstrip() + "\\n" if current_draft and current_draft["articles"].strip() else "")
+                        + proposal["articles"].strip()
+                    )
+                    conn.execute("""
+                        INSERT INTO shopping_purchase_drafts
+                            (famille_id, admin_id, request_id, articles, updated_at)
+                        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        ON CONFLICT(famille_id, admin_id) DO UPDATE SET
+                            request_id=excluded.request_id,
+                            articles=excluded.articles,
+                            updated_at=CURRENT_TIMESTAMP
+                    """, (family_id, session.get("admin_id"), request_id, combined_articles))
+                    conn.execute("""
+                        INSERT OR IGNORE INTO shopping_purchase_draft_requests
+                            (famille_id, admin_id, request_id)
+                        VALUES (?, ?, ?)
+                    """, (family_id, session.get("admin_id"), request_id))
+                    conn.commit()
+                    flash("Les articles de cette proposition ont été ajoutés à la liste en préparation.")
+                else:
+                    flash("Cette proposition est déjà ajoutée à la liste en préparation.")
+            conn.close()
+            return redirect(url_for("liste_courses"))
+
+        if action == "delete_purchase_request" and is_admin:
+            request_id = request.form.get("request_id", type=int)
+            conn.execute("""
+                DELETE FROM shopping_purchase_requests
+                WHERE id=? AND famille_id=? AND status='pending'
+            """, (request_id, family_id))
+            conn.execute("""
+                DELETE FROM shopping_purchase_draft_requests
+                WHERE famille_id=? AND admin_id=? AND request_id=?
+            """, (family_id, session.get("admin_id"), request_id))
+            # Si la proposition était déjà intégrée au brouillon, on retire
+            # uniquement ses articles de la liste préparée.
+            draft_links = conn.execute("""
+                SELECT request_id FROM shopping_purchase_draft_requests
+                WHERE famille_id=? AND admin_id=?
+            """, (family_id, session.get("admin_id"))).fetchall()
+            remaining_ids = [r["request_id"] for r in draft_links]
+            if remaining_ids:
+                placeholders = ",".join("?" for _ in remaining_ids)
+                remaining_rows = conn.execute(
+                    f"SELECT articles FROM shopping_purchase_requests WHERE id IN ({placeholders}) AND famille_id=?",
+                    (*remaining_ids, family_id)
+                ).fetchall()
+                remaining_articles = "\\n".join(r["articles"].strip() for r in remaining_rows if r["articles"].strip())
                 conn.execute("""
-                    INSERT INTO shopping_purchase_drafts
-                        (famille_id, admin_id, request_id, articles, updated_at)
-                    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-                    ON CONFLICT(famille_id, admin_id) DO UPDATE SET
-                        request_id=excluded.request_id,
-                        articles=excluded.articles,
-                        updated_at=CURRENT_TIMESTAMP
-                """, (family_id, session.get("admin_id"), request_id, proposal["articles"]))
-                conn.commit()
-                flash("Les articles ont été ajoutés dans « Créer une liste ». Vous pourrez choisir les destinataires et envoyer la liste quand vous le souhaitez.")
+                    UPDATE shopping_purchase_drafts
+                    SET articles=?, request_id=?, updated_at=CURRENT_TIMESTAMP
+                    WHERE famille_id=? AND admin_id=?
+                """, (remaining_articles, remaining_ids[-1], family_id, session.get("admin_id")))
+            else:
+                conn.execute("""
+                    DELETE FROM shopping_purchase_drafts
+                    WHERE famille_id=? AND admin_id=?
+                """, (family_id, session.get("admin_id")))
+            conn.commit()
+            flash("La proposition a été supprimée.")
             conn.close()
             return redirect(url_for("liste_courses"))
 
@@ -4130,7 +4202,6 @@ def liste_courses():
                 return redirect(url_for("liste_courses"))
             titre = "Liste des courses"
             message_admin = request.form.get("message_admin", "").strip()[:2000]
-            draft_request_id = request.form.get("draft_request_id", type=int)
             conn.execute("""
                 INSERT INTO shopping_lists (famille_id,created_by_admin_id,titre,message_admin,status)
                 VALUES (?,?,?,?,'pending')
@@ -4145,15 +4216,25 @@ def liste_courses():
                         INSERT INTO shopping_list_items (list_id,item_text,added_by_type,added_by_id)
                         VALUES (?,?,'admin',?)
                     """, (new_id, item[:250], session.get("admin_id")))
-            if draft_request_id:
+            # Toutes les propositions intégrées à ce brouillon sont traitées
+            # ensemble lorsque la liste habituelle est effectivement envoyée.
+            draft_request_ids = conn.execute("""
+                SELECT request_id FROM shopping_purchase_draft_requests
+                WHERE famille_id=? AND admin_id=?
+            """, (family_id, session.get("admin_id"))).fetchall()
+            for draft_row in draft_request_ids:
                 conn.execute("""
                     UPDATE shopping_purchase_requests SET status='processed'
                     WHERE id=? AND famille_id=? AND status='pending'
-                """, (draft_request_id, family_id))
-                conn.execute("""
-                    DELETE FROM shopping_purchase_drafts
-                    WHERE famille_id=? AND admin_id=? AND request_id=?
-                """, (family_id, session.get("admin_id"), draft_request_id))
+                """, (draft_row["request_id"], family_id))
+            conn.execute("""
+                DELETE FROM shopping_purchase_draft_requests
+                WHERE famille_id=? AND admin_id=?
+            """, (family_id, session.get("admin_id")))
+            conn.execute("""
+                DELETE FROM shopping_purchase_drafts
+                WHERE famille_id=? AND admin_id=?
+            """, (family_id, session.get("admin_id")))
             conn.commit()
             for mid in valid_ids:
                 _shopping_send_internal_message(conn, family_id, session.get("admin_id"), mid, new_id, final=False)
@@ -4395,8 +4476,8 @@ def liste_courses():
             JOIN membres m ON m.id=p.membre_id
             WHERE p.famille_id=? AND p.status='pending'
               AND NOT EXISTS (
-                  SELECT 1 FROM shopping_purchase_drafts d
-                  WHERE d.famille_id=p.famille_id AND d.admin_id=? AND d.request_id=p.id
+                  SELECT 1 FROM shopping_purchase_draft_requests dr
+                  WHERE dr.famille_id=p.famille_id AND dr.admin_id=? AND dr.request_id=p.id
               )
             ORDER BY p.created_at DESC, p.id DESC
         """, (family_id, session.get("admin_id"))).fetchall()
