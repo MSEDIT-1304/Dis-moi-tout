@@ -3897,7 +3897,8 @@ def liste_courses_compteur():
             if not family_id:
                 return jsonify({"count": 0}), 403
 
-            # Compte les propositions « À acheter » en attente pour l'administrateur.
+            # Le badge administrateur compte les propositions « À acheter »
+            # encore en attente, y compris celles déjà intégrées au brouillon.
             table_exists = conn.execute("""
                 SELECT 1 FROM sqlite_master
                 WHERE type='table' AND name='shopping_purchase_requests'
@@ -3917,7 +3918,7 @@ def liste_courses_compteur():
         if not family_id or not member_id:
             return jsonify({"count": 0}), 403
 
-        # Compteur membre existant : listes qui attendent sa validation.
+        # Compteur membre conservé : listes qui attendent sa validation.
         count = conn.execute("""
             SELECT COUNT(*) AS n
             FROM shopping_list_recipients r
