@@ -6312,8 +6312,10 @@ html body .shopping-wrap .shopping-card form.shopping-proposal-delete .shopping-
     }
 }
 
-
-/* PROFIL — LIBELLÉS EN BLANC UNIQUEMENT SUR LA PAGE MODIFIER MON PROFIL */
-html body .profile-edit-page .profile-edit-card label {
+/* MODIFIER MON PROFIL — ADMIN ET MEMBRES
+   Libellés des champs en blanc sur PC et mobile */
+html body .profile-edit-page label,
+html body .profile-edit-page .profile-edit-card label,
+html body .profile-edit-page .profile-edit-card form label {
     color: #FFFFFF !important;
 }
