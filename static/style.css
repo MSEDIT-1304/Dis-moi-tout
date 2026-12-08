@@ -6262,3 +6262,52 @@ html body .shopping-wrap .shopping-card form.shopping-proposal-delete .shopping-
         margin: 0 0 9px !important;
     }
 }
+
+
+/* ==========================================================
+   LISTE DES COURSES — CORRECTION MOBILE CIBLÉE
+   Uniquement les cadres « Modifier la liste » et « Créer une liste ».
+   Empêche les champs de dépasser des formulaires blancs.
+   Aucun changement sur PC ni sur les autres cadres.
+   ========================================================== */
+@media (max-width: 768px) {
+    /* Cadre extérieur : détail / modification de la liste */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card:has(> form input[name="action"][value="edit"]) {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 9px !important;
+    }
+
+    /* Cadre extérieur : création d'une liste */
+    html body .shopping-wrap > section.shopping-card:has(> form input[name="action"][value="create"]) {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 9px !important;
+    }
+
+    /* Formulaires blancs des deux cadres uniquement */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card > form:has(> input[name="action"][value="edit"]),
+    html body .shopping-wrap > section.shopping-card > form:has(> input[name="action"][value="create"]) {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 8px 9px !important;
+        margin: 5px 0 7px !important;
+    }
+
+    /* Champs multilignes : restent strictement dans le cadre blanc */
+    html body .shopping-wrap .shopping-layout > main > section.shopping-card > form:has(> input[name="action"][value="edit"]) textarea,
+    html body .shopping-wrap > section.shopping-card > form:has(> input[name="action"][value="create"]) textarea {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
+}
