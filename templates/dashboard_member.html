@@ -486,20 +486,18 @@
                                     </div>
                                     <script>
                                         (function () {
-                                            // Initialise aussi les selectbox de périodes dans le formulaire MODIFIER.
-                                            // Le script du formulaire AJOUTER est exécuté avant que les fiches membres
-                                            // soient présentes dans le DOM : elles doivent donc être initialisées ici.
-                                            const editForm = document.currentScript.closest("form");
-                                            if (editForm) {
-                                                editForm.querySelectorAll(".ex-period-count").forEach(function (select) {
-                                                    function afficherPeriodes() {
+                                            // Selectbox des périodes de vacances dans chaque formulaire Modifier.
+                                            const formulaireEdition = document.currentScript.closest("form");
+                                            if (formulaireEdition) {
+                                                formulaireEdition.querySelectorAll(".ex-period-count").forEach(function (select) {
+                                                    function actualiserPeriodes() {
                                                         const groupe = select.getAttribute("data-period-target");
                                                         const bloc = select.closest(".ex-holiday-independent");
                                                         const conteneur = bloc && groupe
                                                             ? bloc.querySelector('.ex-period-rows[data-period-group="' + groupe + '"]')
                                                             : null;
-                                                        const lignes = conteneur ? conteneur.querySelectorAll(".ex-period-row") : [];
-                                                        lignes.forEach(function (ligne, index) {
+                                                        if (!conteneur) return;
+                                                        conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
                                                             const visible = index < Number(select.value || 0);
                                                             ligne.hidden = !visible;
                                                             ligne.querySelectorAll("input").forEach(function (champ) {
@@ -507,8 +505,8 @@
                                                             });
                                                         });
                                                     }
-                                                    select.addEventListener("change", afficherPeriodes);
-                                                    afficherPeriodes();
+                                                    select.addEventListener("change", actualiserPeriodes);
+                                                    actualiserPeriodes();
                                                 });
                                             }
 
