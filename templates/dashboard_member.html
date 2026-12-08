@@ -440,7 +440,7 @@
                                     <div id="garde-partagee-{{ membre['id'] }}" class="member-custody-settings" style="display: none;">
                                         <label class="members-checkbox">
                                             <input type="checkbox" name="garde_partagee" value="oui" {% if membre['garde_partagee'] %}checked{% endif %}>
-                                            Activer la garde partagée ou vacances scolaires pour cet enfant
+                                            Activer la garde ou les vacances scolaires pour cet enfant
                                         </label>
                                         <div class="members-form-grid">
                                             <div>
@@ -486,20 +486,24 @@
                                     </div>
                                     <script>
                                         (function () {
-                                            // Selectbox des périodes de vacances dans chaque formulaire Modifier.
+                                            // Même fonctionnement que dans « Ajouter un membre » :
+                                            // chaque selectbox n'affiche que le nombre de périodes choisi.
                                             const formulaireEdition = document.currentScript.closest("form");
                                             if (formulaireEdition) {
                                                 formulaireEdition.querySelectorAll(".ex-period-count").forEach(function (select) {
                                                     function actualiserPeriodes() {
                                                         const groupe = select.getAttribute("data-period-target");
                                                         const bloc = select.closest(".ex-holiday-independent");
-                                                        const conteneur = bloc && groupe
+                                                        const conteneur = bloc
                                                             ? bloc.querySelector('.ex-period-rows[data-period-group="' + groupe + '"]')
                                                             : null;
                                                         if (!conteneur) return;
+
+                                                        const nombre = Math.max(0, Math.min(6, parseInt(select.value, 10) || 0));
                                                         conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
-                                                            const visible = index < Number(select.value || 0);
+                                                            const visible = index < nombre;
                                                             ligne.hidden = !visible;
+                                                            ligne.style.display = visible ? "grid" : "none";
                                                             ligne.querySelectorAll("input").forEach(function (champ) {
                                                                 champ.disabled = !visible;
                                                             });
