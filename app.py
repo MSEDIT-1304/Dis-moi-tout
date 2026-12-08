@@ -2608,12 +2608,15 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
             )
             concerne_admin = 1
             type_agenda = "admin_perso"
+            series_id = f"garde-partagee:{famille_id}:{membre_id}:admin:{ex_id}"
         else:
             # Marqueur historique conservé pour que les anciennes copies
             # de l'ex-conjoint continuent d'être reconnues sans migration.
             description_source = f"Garde partagée — enfant_id={membre_id}"
             concerne_admin = 0
             type_agenda = "membre_perso"
+            premier_ex_id = ex_rows[0]["ex_conjoint_id"] if ex_rows else 0
+            series_id = f"garde-partagee:{famille_id}:{membre_id}:ex:{premier_ex_id}"
 
         limite = premier_debut + timedelta(days=365)
         debut_occurrence = premier_debut
@@ -2637,20 +2640,22 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
                         """UPDATE evenements
                            SET titre=?, heure=?, heure_fin=?, calendrier='Agenda personnel',
                                rappel=0, concerne_admin=?, statut_validation='accepte',
-                               type_agenda=? WHERE id=?""",
-                        (*valeurs, concerne_admin, type_agenda, source["id"])
+                               type_agenda=?, recurrence_series_id=?, recurrence_rule=?,
+                               recurrence_index=0 WHERE id=?""",
+                        (*valeurs, concerne_admin, type_agenda, series_id, frequence, source["id"])
                     )
                 else:
                     cursor.execute(
                         """INSERT INTO evenements
                            (famille_id,membre_id,titre,description,date,heure,heure_fin,
                             calendrier,rappel,type_evenement,created_by_admin_id,
-                            statut_validation,valide_par_admin_id,concerne_admin,type_agenda)
+                            statut_validation,valide_par_admin_id,concerne_admin,type_agenda,
+                            recurrence_series_id,recurrence_rule,recurrence_index)
                            VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',
-                                   ?,'accepte',?,?,?)""",
+                                   ?,'accepte',?,?,?,?,?,0)""",
                         (famille_id, membre_id, titre, description_source, date_str,
                          heure_jour, heure_fin_jour, admin_id, admin_id,
-                         concerne_admin, type_agenda)
+                         concerne_admin, type_agenda, series_id, frequence)
                     )
 
                 # Seules les périodes chez l'ex-conjoint sont copiées dans
@@ -2660,6 +2665,9 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
                         ex_cible_id = ex_row["ex_conjoint_id"]
                         description_copie = (
                             f"Garde partagée — copie enfant_id={membre_id}"
+                        )
+                        series_copie_id = (
+                            f"garde-partagee:{famille_id}:{membre_id}:ex-copie:{ex_cible_id}"
                         )
                         copie = cursor.execute(
                             """SELECT id FROM evenements
@@ -2673,19 +2681,22 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
                                    SET titre=?, heure=?, heure_fin=?,
                                        calendrier='Agenda personnel', rappel=0,
                                        statut_validation='accepte', concerne_admin=0,
-                                       type_agenda='membre_perso' WHERE id=?""",
-                                (*valeurs, copie["id"])
+                                       type_agenda='membre_perso', recurrence_series_id=?,
+                                       recurrence_rule=?, recurrence_index=0 WHERE id=?""",
+                                (*valeurs, series_copie_id, frequence, copie["id"])
                             )
                         else:
                             cursor.execute(
                                 """INSERT INTO evenements
                                    (famille_id,membre_id,titre,description,date,heure,heure_fin,
                                     calendrier,rappel,type_evenement,created_by_admin_id,
-                                    statut_validation,valide_par_admin_id,concerne_admin,type_agenda)
+                                    statut_validation,valide_par_admin_id,concerne_admin,type_agenda,
+                                    recurrence_series_id,recurrence_rule,recurrence_index)
                                    VALUES (?,?,?,?,?,?,?,'Agenda personnel',0,'garde_partagee',
-                                           ?,'accepte',?,0,'membre_perso')""",
+                                           ?,'accepte',?,0,'membre_perso',?,?,0)""",
                                 (famille_id, ex_cible_id, titre, description_copie, date_str,
-                                 heure_jour, heure_fin_jour, admin_id, admin_id)
+                                 heure_jour, heure_fin_jour, admin_id, admin_id,
+                                 series_copie_id, frequence)
                             )
                 jour += timedelta(days=1)
 
@@ -2721,17 +2732,22 @@ def create_shared_custody_events(famille_id, prochaine_date, frequence, membre_i
         enfant["jour_fin_garde"], enfant["heure_fin_garde"], "ex"
     )
 
-    # Périodes chez l'administratrice : date et horaires propres à chaque fiche ex.
-    for ex_row in ex_rows:
-        generer_periode(
-            ex_row["prochaine_garde_admin"],
-            ex_row["jour_debut_garde_admin"] or "vendredi",
-            ex_row["heure_debut_garde_admin"] or "18:00",
-            ex_row["jour_fin_garde_admin"] or "dimanche",
-            ex_row["heure_fin_garde_admin"] or "19:00",
-            "admin",
-            ex_id=ex_row["ex_conjoint_id"]
-        )
+    # Le circuit administratrice est généré uniquement si elle l'a activé.
+    # Le circuit ex-conjoint reste indépendant.
+    admin_garde_active = cursor.execute(
+        "SELECT garde_partagee FROM admin WHERE id=?", (admin_id,)
+    ).fetchone() if admin_id else None
+    if admin_garde_active and admin_garde_active["garde_partagee"]:
+        for ex_row in ex_rows:
+            generer_periode(
+                ex_row["prochaine_garde_admin"],
+                ex_row["jour_debut_garde_admin"] or "vendredi",
+                ex_row["heure_debut_garde_admin"] or "18:00",
+                ex_row["jour_fin_garde_admin"] or "dimanche",
+                ex_row["heure_fin_garde_admin"] or "19:00",
+                "admin",
+                ex_id=ex_row["ex_conjoint_id"]
+            )
 
     conn.commit()
     conn.close()
@@ -6298,9 +6314,85 @@ def delete_event(event_id):
         return _calendar_return_redirect()
 
     if evenement["type_evenement"] == "garde_partagee":
+        scope = request.form.get("series_scope", "single")
+        description_garde = evenement["description"] or ""
+        series_id_garde = evenement["recurrence_series_id"]
+
+        if scope != "all":
+            conn.close()
+            flash("Pour supprimer une garde partagée, sélectionnez « Toute la série ».")
+            return _calendar_return_redirect("perso")
+
+        if description_garde.startswith("Garde partagée — admin "):
+            # Circuit administratrice : enfant + ex-conjoint exacts.
+            if not admin_logged:
+                conn.close()
+                flash("Vous ne pouvez pas supprimer cette série.")
+                return _calendar_return_redirect("perso")
+            cursor.execute(
+                """DELETE FROM evenements
+                   WHERE famille_id=? AND type_evenement='garde_partagee'
+                     AND concerne_admin=1 AND description=?""",
+                (famille_id, description_garde)
+            )
+        elif description_garde.startswith("Garde partagée — copie "):
+            # Copie de l'ex-conjoint : uniquement son propre agenda.
+            if admin_logged or evenement["membre_id"] != membre_id:
+                conn.close()
+                flash("Vous ne pouvez pas supprimer cette série.")
+                return _calendar_return_redirect("perso")
+            cursor.execute(
+                """DELETE FROM evenements
+                   WHERE famille_id=? AND type_evenement='garde_partagee'
+                     AND membre_id=? AND description=?""",
+                (famille_id, membre_id, description_garde)
+            )
+        else:
+            # Source du circuit ex-conjoint, rattachée à l'enfant.
+            if not admin_logged or evenement["created_by_admin_id"] != admin_id:
+                conn.close()
+                flash("Vous ne pouvez pas supprimer cette série.")
+                return _calendar_return_redirect("perso")
+            cursor.execute(
+                """DELETE FROM evenements
+                   WHERE famille_id=? AND type_evenement='garde_partagee'
+                     AND concerne_admin=0 AND description=?""",
+                (famille_id, description_garde)
+            )
+            # Supprimer également la copie de ce circuit chez l'ex-conjoint
+            # associé à cette série, sans toucher aux autres conjoints.
+            morceaux_serie = (series_id_garde or "").split(":")
+            ex_cible_id = int(morceaux_serie[-1]) if (
+                len(morceaux_serie) >= 5
+                and morceaux_serie[-2] == "ex"
+                and morceaux_serie[-1].isdigit()
+            ) else None
+            enfant_match = re.search(r"enfant_id=(\d+)", description_garde)
+            if enfant_match:
+                enfant_id_serie = int(enfant_match.group(1))
+                if not ex_cible_id:
+                    attribution_serie = cursor.execute(
+                        """SELECT ex_conjoint_id FROM garde_partagee_attributions
+                           WHERE famille_id=? AND enfant_id=?
+                           ORDER BY ex_conjoint_id LIMIT 1""",
+                        (famille_id, enfant_id_serie)
+                    ).fetchone()
+                    ex_cible_id = attribution_serie["ex_conjoint_id"] if attribution_serie else None
+                if ex_cible_id:
+                    cursor.execute(
+                        """DELETE FROM evenements
+                           WHERE famille_id=? AND type_evenement='garde_partagee'
+                             AND membre_id=? AND description=?""",
+                        (
+                            famille_id, ex_cible_id,
+                            f"Garde partagée — copie enfant_id={enfant_id_serie}"
+                        )
+                    )
+
+        conn.commit()
         conn.close()
-        flash("Les gardes partagées automatiques ne peuvent pas être supprimées ici.")
-        return _calendar_return_redirect("pro" if (evenement["type_agenda"] or "").endswith("_pro") else "perso")
+        flash("La série de garde partagée a été supprimée.")
+        return _calendar_return_redirect("perso")
 
     # Un utilisateur peut gérer les événements présents dans son propre
     # agenda. Les agendas consultés uniquement par partage restent en lecture seule.
@@ -7910,6 +8002,13 @@ def edit_profile():
         garde_partagee = request.form.get("garde_partagee", "non")
         frequence_garde = request.form.get("frequence_garde", "").strip()
         prochaine_date_garde = request.form.get("prochaine_date_garde", "").strip()
+        ancien_reglage_garde = cursor.execute(
+            "SELECT garde_partagee, frequence_garde, prochaine_date_garde FROM admin WHERE id=?",
+            (admin_id,)
+        ).fetchone()
+        ancienne_garde_active = bool(
+            ancien_reglage_garde and ancien_reglage_garde["garde_partagee"]
+        )
         try:
             photo_data, photo_mime = read_member_photo_upload(request.files.get("photo"))
         except ValueError as error:
@@ -7923,9 +8022,20 @@ def edit_profile():
             flash("Veuillez remplir le prénom et le nom.")
             return redirect(url_for("edit_profile"))
 
+        # Désactiver le circuit sans effacer les paramètres de garde enregistrés.
         if garde_partagee != "oui":
-            frequence_garde = ""
-            prochaine_date_garde = ""
+            if ancien_reglage_garde:
+                frequence_garde = ancien_reglage_garde["frequence_garde"] or ""
+                prochaine_date_garde = ancien_reglage_garde["prochaine_date_garde"] or ""
+        if garde_partagee != "oui" and ancienne_garde_active:
+            cursor.execute(
+                """DELETE FROM evenements
+                   WHERE famille_id=?
+                     AND type_evenement='garde_partagee'
+                     AND concerne_admin=1
+                     AND description LIKE 'Garde partagée — admin enfant_id=% ex_id=%'""",
+                (session.get("famille_id"),)
+            )
 
         cursor.execute(
             """
