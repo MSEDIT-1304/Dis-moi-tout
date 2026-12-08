@@ -223,7 +223,6 @@
                         roleSelect.addEventListener("change", actualiserAffichage);
                         activerGardeEx.addEventListener("change", actualiserAffichage);
                         enfantsGardeEx.forEach(champ => champ.addEventListener("change", actualiserAffichage));
-                        if (vacancesScolaires) vacancesScolaires.addEventListener("change", actualiserAffichage);
 
                         if (frequence && jourDebut && jourFin) {
                             frequence.addEventListener("change", function () {
@@ -484,68 +483,6 @@
                                         </div>
                                         <p class="member-custody-note">Les gardes sont générées pendant un an. « Une semaine sur deux » et « Week-end sur deux » se répètent tous les 14 jours. Les gardes passées sont conservées si le planning est modifié.</p>
                                     </div>
-                                    <script>
-                                        (function () {
-                                            const formulaireEdition = document.currentScript.closest("form");
-                                            if (!formulaireEdition) return;
-
-                                            // Chaque menu pilote uniquement les lignes de son propre groupe
-                                            // dans CE formulaire de membre.
-                                            formulaireEdition.querySelectorAll(".ex-period-count").forEach(function (select) {
-                                                const groupe = select.getAttribute("data-period-target");
-                                                const conteneur = Array.from(
-                                                    formulaireEdition.querySelectorAll(".ex-period-rows")
-                                                ).find(function (element) {
-                                                    return element.getAttribute("data-period-group") === groupe;
-                                                });
-                                                if (!conteneur) return;
-
-                                                function actualiserPeriodes() {
-                                                    const nombre = Math.max(0, Math.min(6, Number(select.value) || 0));
-                                                    conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
-                                                        const visible = index < nombre;
-                                                        ligne.hidden = !visible;
-                                                        ligne.style.display = visible ? "grid" : "none";
-                                                        ligne.querySelectorAll("input").forEach(function (champ) {
-                                                            champ.disabled = !visible;
-                                                        });
-                                                    });
-                                                }
-
-                                                select.addEventListener("change", actualiserPeriodes);
-                                                actualiserPeriodes();
-                                            });
-
-                                            const roleSelect = document.getElementById("role-{{ membre['id'] }}");
-                                            const partageAgendas = document.getElementById("partage-agendas-{{ membre['id'] }}");
-                                            const gardePartagee = document.getElementById("garde-partagee-{{ membre['id'] }}");
-                                            const selectionExConjoint = document.getElementById("ex-garde-selection-{{ membre['id'] }}");
-                                            const frequenceGarde = document.getElementById("frequence-garde-ex-{{ membre['id'] }}");
-                                            const jourDebutGarde = document.getElementById("jour-debut-garde-ex-{{ membre['id'] }}");
-                                            const jourFinGarde = document.getElementById("jour-fin-garde-ex-{{ membre['id'] }}");
-
-                                            if (!roleSelect || !partageAgendas || !gardePartagee || !selectionExConjoint) return;
-
-                                            if (frequenceGarde && jourDebutGarde && jourFinGarde) {
-                                                frequenceGarde.addEventListener("change", function () {
-                                                    if (this.value === "Week-end sur deux") {
-                                                        jourDebutGarde.value = "vendredi";
-                                                        jourFinGarde.value = "dimanche";
-                                                    }
-                                                });
-                                            }
-
-                                            function actualiserOptionsMembre() {
-                                                partageAgendas.style.display =
-                                                    ["conjoint", "ex-conjoint"].includes(roleSelect.value) ? "block" : "none";
-                                                gardePartagee.style.display = roleSelect.value === "enfant" ? "block" : "none";
-                                                selectionExConjoint.style.display = roleSelect.value === "ex-conjoint" ? "block" : "none";
-                                            }
-
-                                            roleSelect.addEventListener("change", actualiserOptionsMembre);
-                                            actualiserOptionsMembre();
-                                        })();
-                                    </script>
                                     <label class="members-checkbox">
                                         <input type="checkbox" name="peut_modifier" value="oui" {% if membre['peut_modifier'] %}checked{% endif %}>
                                         Autoriser ce membre à modifier les informations
@@ -573,6 +510,50 @@
     </section>
 
 </div>
+
+
+<script>
+(function () {
+    function initialiserSelectboxVacancesEdition() {
+        document.querySelectorAll(".member-edit-form").forEach(function (formulaire) {
+            formulaire.querySelectorAll(".ex-period-count").forEach(function (select) {
+                if (select.dataset.periodesInitialisees === "oui") return;
+                select.dataset.periodesInitialisees = "oui";
+
+                function actualiserPeriodes() {
+                    const groupe = select.getAttribute("data-period-target");
+                    const bloc = select.closest(".ex-holiday-independent");
+                    if (!bloc || !groupe) return;
+
+                    const conteneur = bloc.querySelector(
+                        '.ex-period-rows[data-period-group="' + groupe + '"]'
+                    );
+                    if (!conteneur) return;
+
+                    const nombre = Math.max(0, Math.min(6, parseInt(select.value, 10) || 0));
+                    conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
+                        const visible = index < nombre;
+                        ligne.hidden = !visible;
+                        ligne.style.display = visible ? "grid" : "none";
+                        ligne.querySelectorAll("input").forEach(function (champ) {
+                            champ.disabled = !visible;
+                        });
+                    });
+                }
+
+                select.addEventListener("change", actualiserPeriodes);
+                actualiserPeriodes();
+            });
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initialiserSelectboxVacancesEdition);
+    } else {
+        initialiserSelectboxVacancesEdition();
+    }
+})();
+</script>
 
 <style>
 /* Formulaire de garde dans AJOUTER UN MEMBRE : espacement resserré */
