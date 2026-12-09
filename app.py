@@ -7113,9 +7113,9 @@ def vacances_scolaires():
         calendrier_selectionne=calendrier_selectionne
     )
 
-
 @app.route("/calendar")
 def calendar():
+
     if not session.get("logged"):
         return redirect(url_for("home"))
 
@@ -7123,12 +7123,50 @@ def calendar():
     if famille_id is None:
         return redirect(url_for("dashboard"))
 
+    # CONTRÔLE DE L'EXPIRATION DE L'ESSAI OU DE L'ABONNEMENT
+    # Lecture de la date Google Sheets sans modifier aucune donnée.
+
+    admin_abonnement_id = get_family_admin(famille_id)
+
+    conn = get_connection()
+    admin_abonnement = conn.execute(
+        "SELECT email FROM admin WHERE id = ?",
+        (admin_abonnement_id,)
+    ).fetchone()
+    conn.close()
+
+    if admin_abonnement is None:
+        session.clear()
+        flash("Compte administrateur introuvable.")
+        return redirect(url_for("login"))
+
+    statut_abonnement = check_login(admin_abonnement["email"])
+
+    if statut_abonnement != "ok":
+        session.clear()
+
+        if statut_abonnement == "trial_expired":
+            flash(
+                "Votre essai gratuit est terminé. "
+                "Choisissez votre abonnement pour continuer."
+            )
+        elif statut_abonnement == "subscription_expired":
+            flash(
+                "Votre abonnement est expiré. "
+                "Choisissez votre formule pour renouveler votre accès."
+            )
+        else:
+            flash("Votre compte doit être vérifié.")
+
+        return redirect(url_for("login", abonnement="expire"))
+
     est_admin = session.get("admin_logged") is True
     membre_id = session.get("membre_id")
     admin_id = session.get("admin_id")
     # L'identifiant de l'administrateur doit aussi être résolu pour les
     # membres connectés, dont la session ne contient pas admin_id.
     admin_famille_id = get_family_admin(famille_id)
+
 
     # Synchronisation non destructive : crée les copies des dates déjà
     # enregistrées dans les agendas des ex-conjoints attribués, y compris
