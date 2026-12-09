@@ -702,6 +702,15 @@
     font-weight: bold;
 }
 
+/* Libellés du formulaire blanc : réutilise la couleur de texte déjà présente
+   dans la palette, sans modifier les cadres, espacements ou champs. */
+.members-card > form[action*="add_member"] .members-form-grid label,
+.members-card > form[action*="add_member"] > .members-checkbox,
+.members-card > form[action*="add_member"] #partage-agendas label,
+.members-card > form[action*="add_member"] #nouvel-ex-garde label {
+    color: #45647F !important;
+}
+
 .members-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
