@@ -412,39 +412,28 @@
                                         </div>
                                         <div class="ex-holiday-option ex-holiday-independent">
                                             <strong>Vacances scolaires – {{ membre['prenom'] }}</strong>
-                                        
+                                            <label for="nombre-vacances-ex-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
+                                            <select id="nombre-vacances-ex-{{ membre['id'] }}" class="ex-period-count" data-period-target="vacances_ex">
+                                                {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_ex', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                                            </select>
                                             <div class="ex-period-rows" data-period-group="vacances_ex">
-                                                {% for i in range(6) %}
-                                                {% set periode = params_ex.get('vacances_ex', [])[i] if i < (params_ex.get('vacances_ex', [])|length) else {} %}
-                                                <div class="members-form-grid ex-period-row">
-                                                    <div>
-                                                        <label>Du</label>
-                                                        <input type="date" name="vacances_ex_debut[]" value="{{ periode.get('debut', '') }}">
-                                                    </div>
-                                                    <div>
-                                                        <label>Au</label>
-                                                        <input type="date" name="vacances_ex_fin[]" value="{{ periode.get('fin', '') }}">
-                                                    </div>
-                                                </div>
-                                                {% endfor %}
+                                                {% for i in range(6) %}{% set periode = params_ex.get('vacances_ex', [])[i] if i < (params_ex.get('vacances_ex', [])|length) else {} %}
+                                                <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" {% if i >= (params_ex.get('vacances_ex', [])|length) %}hidden{% endif %}>
+                                                    <div><label>Du</label><input type="date" name="vacances_ex_debut[]" value="{{ periode.get('debut', '') }}"></div>
+                                                    <div><label>Au</label><input type="date" name="vacances_ex_fin[]" value="{{ periode.get('fin', '') }}"></div>
+                                                </div>{% endfor %}
                                             </div>
-                                        
                                             <strong>Vacances scolaires – Moi (administratrice)</strong>
-                                        
+                                            <label for="nombre-vacances-admin-{{ membre['id'] }}">Ajouter une période de vacances scolaires</label>
+                                            <select id="nombre-vacances-admin-{{ membre['id'] }}" class="ex-period-count" data-period-target="vacances_admin">
+                                                {% for n in range(7) %}<option value="{{ n }}" {% if n == (params_ex.get('vacances_admin', [])|length) %}selected{% endif %}>{{ n }} période{% if n != 1 %}s{% endif %}</option>{% endfor %}
+                                            </select>
                                             <div class="ex-period-rows" data-period-group="vacances_admin">
-                                                {% for i in range(6) %}
-                                                {% set periode = params_ex.get('vacances_admin', [])[i] if i < (params_ex.get('vacances_admin', [])|length) else {} %}
-                                                <div class="members-form-grid ex-period-row">
-                                                    <div>
-                                                        <label>Du</label>
-                                                        <input type="date" name="vacances_admin_debut[]" value="{{ periode.get('debut', '') }}">
-                                                    </div>
-                                                    <div>
-                                                        <label>Au</label>
-                                                        <input type="date" name="vacances_admin_fin[]" value="{{ periode.get('fin', '') }}">
-                                                    </div>
-                                                </div>
-                                                {% endfor %}
+                                                {% for i in range(6) %}{% set periode = params_ex.get('vacances_admin', [])[i] if i < (params_ex.get('vacances_admin', [])|length) else {} %}
+                                                <div class="members-form-grid ex-period-row" data-period-index="{{ i }}" {% if i >= (params_ex.get('vacances_admin', [])|length) %}hidden{% endif %}>
+                                                    <div><label>Du</label><input type="date" name="vacances_admin_debut[]" value="{{ periode.get('debut', '') }}"></div>
+                                                    <div><label>Au</label><input type="date" name="vacances_admin_fin[]" value="{{ periode.get('fin', '') }}"></div>
+                                                </div>{% endfor %}
                                             </div>
                                         </div>
                                     </div>
@@ -500,6 +489,27 @@
                                             const formulaireEdition = document.currentScript.closest("form");
                                             if (!formulaireEdition) return;
 
+                                            // Chaque menu pilote uniquement les lignes de son propre groupe
+                                            // dans CE formulaire de membre.
+                                            formulaireEdition.querySelectorAll(".ex-period-count").forEach(function (select) {
+                                                const groupe = select.getAttribute("data-period-target");
+                                                const conteneur = Array.from(
+                                                    formulaireEdition.querySelectorAll(".ex-period-rows")
+                                                ).find(function (element) {
+                                                    return element.getAttribute("data-period-group") === groupe;
+                                                });
+                                                if (!conteneur) return;
+
+                                                function actualiserPeriodes() {
+                                                    const nombre = Math.max(0, Math.min(6, Number(select.value) || 0));
+                                                    conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
+                                                        const visible = index < nombre;
+                                                        ligne.hidden = !visible;
+                                                        ligne.style.display = visible ? "grid" : "none";
+                                                        ligne.querySelectorAll("input").forEach(function (champ) {
+                                                            champ.disabled = !visible;
+                                                        });
+                                                    });
                                                 }
 
                                                 select.addEventListener("change", actualiserPeriodes);
