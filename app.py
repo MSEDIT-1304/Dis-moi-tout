@@ -291,9 +291,12 @@ def check_login(username):
 
     if user.empty:
         return "error"
+# Si plusieurs lignes existent pour ce compte,
+# prendre la dernière ligne ajoutée par Make.
+user = user.iloc[-1]
 
     expire_date = pd.to_datetime(
-        user.iloc[0]["expire"],
+        user["expire"],
         errors="coerce"
     )
 
@@ -303,7 +306,7 @@ def check_login(username):
     if expire_date < pd.Timestamp.now():
 
         if (
-            str(user.iloc[0]["trial"])
+            str(user["trial"])
             .strip()
             .upper()
             ==
