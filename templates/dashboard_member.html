@@ -193,7 +193,8 @@
                         });
                     }
                     function initialiserAjoutExConjoint() {
-                        initialiserPeriodesVacances(document);
+                        const formulaireAjout = document.querySelector('form[action*="add_member"]');
+                        if (formulaireAjout) initialiserPeriodesVacances(formulaireAjout);
                         const roleSelect = document.getElementById("role");
                         const partageAgendas = document.getElementById("partage-agendas");
                         const nouveauExGarde = document.getElementById("nouvel-ex-garde");
@@ -572,50 +573,6 @@
     </section>
 
 </div>
-
-
-<script>
-(function () {
-    function initialiserSelectboxVacancesEdition() {
-        document.querySelectorAll(".member-edit-form").forEach(function (formulaire) {
-            formulaire.querySelectorAll(".ex-period-count").forEach(function (select) {
-                if (select.dataset.periodesInitialisees === "oui") return;
-                select.dataset.periodesInitialisees = "oui";
-
-                function actualiserPeriodes() {
-                    const groupe = select.getAttribute("data-period-target");
-                    const bloc = select.closest(".ex-holiday-independent");
-                    if (!bloc || !groupe) return;
-
-                    const conteneur = bloc.querySelector(
-                        '.ex-period-rows[data-period-group="' + groupe + '"]'
-                    );
-                    if (!conteneur) return;
-
-                    const nombre = Math.max(0, Math.min(6, parseInt(select.value, 10) || 0));
-                    conteneur.querySelectorAll(".ex-period-row").forEach(function (ligne, index) {
-                        const visible = index < nombre;
-                        ligne.hidden = !visible;
-                        ligne.style.display = visible ? "grid" : "none";
-                        ligne.querySelectorAll("input").forEach(function (champ) {
-                            champ.disabled = !visible;
-                        });
-                    });
-                }
-
-                select.addEventListener("change", actualiserPeriodes);
-                actualiserPeriodes();
-            });
-        });
-    }
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initialiserSelectboxVacancesEdition);
-    } else {
-        initialiserSelectboxVacancesEdition();
-    }
-})();
-</script>
 
 <style>
 /* Formulaire de garde dans AJOUTER UN MEMBRE : espacement resserré */
