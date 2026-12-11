@@ -119,7 +119,11 @@
             console.warn("Vérification abonnement reportée :", error);
         }
     }
-    window.setInterval(verifySubscription, 5 * 60 * 1000);
+// Vérification immédiate à l'ouverture de chaque page.
+verifySubscription();
+
+// Vérification périodique : on conserve le délai actuel de 5 minutes.
+window.setInterval(verifySubscription, 5 * 60 * 1000);
     const messageBadges = document.querySelectorAll(".message-unread-badge");
     async function updateMessageBadge() {
         if (!messageBadges.length) return;
