@@ -291,9 +291,9 @@ def check_login(username):
 
     if user.empty:
         return "error"
-# Si plusieurs lignes existent pour ce compte,
-# prendre la dernière ligne ajoutée par Make.
-user = user.iloc[-1]
+    # Si plusieurs lignes existent pour ce compte,
+    # prendre la dernière ligne ajoutée par Make.
+    user = user.iloc[-1]
 
     expire_date = pd.to_datetime(
         user["expire"],
