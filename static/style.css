@@ -6319,31 +6319,38 @@ html body .profile-edit-page .profile-edit-card label,
 html body .profile-edit-page .profile-edit-card form label {
     color: #FFFFFF !important;
 }
-/* MESSAGERIE — PC UNIQUEMENT : resserrer les prénoms
-   dans « Nouvelle conversation » (admin et membres). */
+/* MESSAGERIE — PC UNIQUEMENT : liste des destinataires très compacte */
 @media (min-width: 769px) {
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list {
         display: flex !important;
         flex-direction: column !important;
         gap: 0 !important;
+        padding: 4px !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice {
         display: flex !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 5px !important;
         min-height: 0 !important;
         height: auto !important;
-        padding: 2px 3px !important;
+        padding: 0 !important;
         margin: 0 !important;
-        font-size: 13px !important;
-        line-height: 1.1 !important;
+        font-size: 12px !important;
+        line-height: 1 !important;
     }
 
-    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice strong,
-    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice {
-        font-size: 13px !important;
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice strong {
+        font-size: 12px !important;
+        line-height: 1 !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice input[type="checkbox"] {
+        width: 16px !important;
+        height: 16px !important;
+        flex: 0 0 16px !important;
+        margin: 0 3px 0 0 !important;
     }
 
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list hr {
