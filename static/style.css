@@ -6624,3 +6624,40 @@ html body .messaging-wrap .send-form {
         height: auto !important;
     }
 }
+/* =====================================================
+   TOUTE L'APPLICATION — SUPPRESSION DES CADRES BLANCS
+   AUTOUR DES BOUTONS BLEUS — PC ET MOBILE
+   ===================================================== */
+
+/* Supprimer ombres et contours des boutons */
+html body button,
+html body input[type="submit"],
+html body input[type="button"],
+html body a.btn,
+html body .btn {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Supprimer les fonds et bordures des petits conteneurs
+   qui entourent uniquement un bouton */
+html body div:has(> button:only-child),
+html body div:has(> input[type="submit"]:only-child),
+html body div:has(> input[type="button"]:only-child),
+html body div:has(> a.btn:only-child) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* PC et mobile */
+@media (max-width: 800px) {
+    html body button,
+    html body input[type="submit"],
+    html body input[type="button"],
+    html body a.btn,
+    html body .btn {
+        box-shadow: none !important;
+        outline: none !important;
+    }
+}
