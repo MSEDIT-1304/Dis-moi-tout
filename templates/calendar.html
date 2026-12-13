@@ -1042,12 +1042,20 @@ document.addEventListener("DOMContentLoaded", function () {
             const group = document.createElement("section");
             group.className = "agenda-date-group";
 
-            const dateButton = document.createElement("button");
-            dateButton.type = "button";
-            dateButton.className = "agenda-date-heading";
-            dateButton.innerHTML = `<span>${day.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toLocaleUpperCase("fr-FR")}</span><span class="agenda-date-add">+ Ajouter</span>`;
-            dateButton.addEventListener("click", () => showAddForm(key));
-            group.appendChild(dateButton);
+            
+            const dateHeading = document.createElement("div");
+            dateHeading.className = "agenda-date-heading";
+            dateHeading.textContent = day.toLocaleDateString(
+                "fr-FR",
+                {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                }
+            ).toLocaleUpperCase("fr-FR");
+            
+            group.appendChild(dateHeading);
 
             const eventContainer = document.createElement("div");
             eventContainer.className = "agenda-date-events";
