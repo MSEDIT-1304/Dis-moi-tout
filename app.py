@@ -7394,7 +7394,117 @@ def calendar():
                 ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
             continue
+            
+        # AJOUT DES GARDES ET VACANCES DANS L'AGENDA DE L'ENFANT CONCERNE
+        if membre["role"] == "enfant":
+            type_ev = ev_dict.get("type_evenement")
 
+            if type_ev in ("garde_partagee", "garde_partagee_vacances"):
+                enfant_match = re.search(r"enfant_id=(\d+)", description_interne)
+                if not enfant_match or int(enfant_match.group(1)) != membre_id:
+                    continue
+
+                # GARDE ADMIN : elle est déjà rattachée à l'enfant.
+                # On conserve l'événement existant et son libellé Admin.
+                if (
+                    type_ev == "garde_partagee"
+                    and re.search(r"admin enfant_id=\d+ ex_id=\d+", description_interne)
+                ):
+                    ev_dict["description"] = ""
+                    # Laisser poursuivre le traitement normal de cet événement.
+
+                else:
+                    # Identifier exclusivement l'ex-conjoint attribué à cet enfant.
+                    ex_match = re.search(r"ex_id=(\d+)", description_interne)
+
+                    if type_ev == "garde_partagee":
+                        if not description_interne.startswith("Garde partagée — copie"):
+                            continue
+                        ex_conjoint_id = ev_dict.get("membre_id")
+                    else:
+                        if not ex_match:
+                            continue
+                        ex_conjoint_id = int(ex_match.group(1))
+
+                    attribution = cursor.execute(
+                        """SELECT 1 FROM garde_partagee_attributions
+                           WHERE famille_id=? AND enfant_id=? AND ex_conjoint_id=?""",
+                        (famille_id, membre_id, ex_conjoint_id)
+                    ).fetchone()
+
+                    if not attribution:
+                        continue
+
+                    # Déterminer si la date appartient au circuit Admin ou Ex-conjoint.
+                    if type_ev == "garde_partagee":
+                        circuit = "ex-conjoint"
+                    elif description_interne.startswith("Vacances admin synchronisées"):
+                        circuit = "admin"
+                    elif description_interne.startswith("Vacances ex synchronisées"):
+                        circuit = "ex-conjoint"
+                    else:
+                        continue
+
+                    if circuit == "admin":
+                        identite = cursor.execute(
+                            "SELECT prenom FROM admin WHERE id=?",
+                            (admin_famille_id,)
+                        ).fetchone()
+                        type_cible = "admin"
+                        id_cible = admin_famille_id
+                    else:
+                        identite = cursor.execute(
+                            """SELECT prenom FROM membres
+                               WHERE id=? AND famille_id=? AND role='ex-conjoint'""",
+                            (ex_conjoint_id, famille_id)
+                        ).fetchone()
+                        type_cible = "membre"
+                        id_cible = ex_conjoint_id
+
+                    surnom = cursor.execute(
+                        """SELECT surnom FROM messagerie_surnoms
+                           WHERE famille_id=? AND owner_type='membre' AND owner_id=?
+                             AND target_type=? AND target_id=?""",
+                        (famille_id, membre_id, type_cible, id_cible)
+                    ).fetchone()
+
+                    nom_affiche = (
+                        (surnom["surnom"] or "").strip()
+                        if surnom and surnom["surnom"]
+                        else ((identite["prenom"] or "").strip() if identite else "")
+                    )
+
+                    if not nom_affiche:
+                        continue
+
+                    # Copie d'affichage : aucune modification de l'agenda Admin/Ex-conjoint.
+                    copie_enfant = dict(ev_dict)
+                    copie_enfant["membre_id"] = membre_id
+                    copie_enfant["titre"] = (
+                        f"Chez {nom_affiche}"
+                        if type_ev == "garde_partagee"
+                        else f"Vacances chez {nom_affiche}"
+                    )
+                    copie_enfant["description"] = ""
+                    copie_enfant["peut_gerer"] = False
+
+                    cle = (
+                        type_ev,
+                        copie_enfant.get("date"),
+                        circuit,
+                        id_cible
+                    )
+
+                    if not any(
+                        evenement.get("_cle_garde_enfant") == cle
+                        for evenement in evenements
+                    ):
+                        copie_enfant["_cle_garde_enfant"] = cle
+                        copie_enfant["_garde_enfant_id"] = membre_id
+                        copie_enfant["_garde_chez_admin"] = circuit == "admin"
+                        evenements.append(copie_enfant)
+
+                    continue
         # Les dates de garde sont copiées comme événements consultables dans
         # l'agenda PERSO de l'ex-conjoint désigné. Les copies sont identifiées
         # par leur description et ne sont jamais modifiables par celui-ci.
@@ -7452,7 +7562,7 @@ def calendar():
     # Dédoublonnage fondé sur les marqueurs capturés avant la préparation
     # des libellés visibles. Admin : une garde par enfant/date.
     # Enfant : une seule garde par date, avec priorité à la garde admin.
-    if est_admin or (membre and membre["role"] in ("enfant", "conjoint")):
+    if est_admin or (membre and membre["role"] == "conjoint"):
         gardes_uniques = {}
         for evenement in evenements:
             if evenement.get("type_evenement") != "garde_partagee":
