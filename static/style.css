@@ -6319,22 +6319,34 @@ html body .profile-edit-page .profile-edit-card label,
 html body .profile-edit-page .profile-edit-card form label {
     color: #FFFFFF !important;
 }
-/* MESSAGERIE — PC UNIQUEMENT : liste des destinataires plus compacte
-   Admin et membres — ne modifie pas l'affichage mobile. */
+/* MESSAGERIE — PC UNIQUEMENT : resserrer les prénoms
+   dans « Nouvelle conversation » (admin et membres). */
 @media (min-width: 769px) {
+
     html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list {
-        gap: 4px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 0 !important;
     }
 
-    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice {
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
         min-height: 0 !important;
-        padding-top: 3px !important;
-        padding-bottom: 3px !important;
-        line-height: 1.15 !important;
+        height: auto !important;
+        padding: 2px 3px !important;
+        margin: 0 !important;
+        font-size: 13px !important;
+        line-height: 1.1 !important;
     }
 
-    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice label {
-        font-size: 14px !important;
-        line-height: 1.15 !important;
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice strong,
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list .member-choice {
+        font-size: 13px !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list hr {
+        margin: 3px 0 !important;
     }
 }
