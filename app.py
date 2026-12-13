@@ -97,13 +97,13 @@ TRIAL_DAYS = 15
 
 TRIAL_LINK = "https://buy.stripe.com/00w28s2wifc1cmn7PW9fW0g"
 
-# Abonnement mensuel sans prélèvement : 7 € TTC
+# Abonnement mensuel : 7 € TTC
 PRICE_MONTHLY = 7
-STRIPE_LINK_MONTHLY = "https://buy.stripe.com/7sY5kEdaW2pf9abc6c9fW18"
+STRIPE_LINK_MONTHLY = "https://buy.stripe.com/14AeVe2wibZP3PR2vC9fW17"
 
 # Abonnement annuel : 70 € TTC
 PRICE_YEARLY = 70
-STRIPE_LINK_YEARLY = "https://buy.stripe.com/5kQ3cw1se5Br4TV8U09fW19"
+STRIPE_LINK_YEARLY = "https://buy.stripe.com/28E8wQ9YK0h7fyz9Y49fW16"
 
 
 
@@ -4598,8 +4598,8 @@ def current_messaging_identity():
 
 
 def messaging_name_for_viewer(conn, viewer_identity, target_type, target_id, fallback):
-    """Retourne le surnom privé choisi par le membre connecté, sinon le nom habituel."""
-    if viewer_identity and viewer_identity[0] == "membre":
+    """Retourne le surnom privé choisi par la personne connectée, sinon le nom habituel."""
+    if viewer_identity:
         row = conn.execute("""
             SELECT surnom FROM messagerie_surnoms
             WHERE famille_id=? AND owner_type=? AND owner_id=?
@@ -5069,37 +5069,42 @@ def messagerie():
             return redirect(url_for("messagerie", conversation=conversation_id))
 
         elif action == "set_nickname":
-            # Fonction réservée aux membres : leurs surnoms restent personnels.
-            if kind != "membre":
-                conn.close()
-                return redirect(url_for("messagerie"))
+            # Chaque personne enregistre ses propres surnoms, indépendamment des autres.
             target_type = request.form.get("target_type", "").strip()
             target_id = request.form.get("target_id", type=int)
             surnom = request.form.get("surnom", "").strip()[:80]
             valid_target = False
-            if target_type == "admin":
-                family_row = conn.execute("SELECT admin_id FROM famille WHERE id=?", (family_id,)).fetchone()
-                valid_target = bool(family_row and family_row["admin_id"] and target_id == int(family_row["admin_id"]))
-            elif target_type == "membre" and target_id and target_id != user_id:
+
+            if kind == "membre" and target_type == "admin":
+                family_row = conn.execute(
+                    "SELECT admin_id FROM famille WHERE id=?", (family_id,)
+                ).fetchone()
+                valid_target = bool(
+                    family_row and family_row["admin_id"]
+                    and target_id == int(family_row["admin_id"])
+                )
+            elif target_type == "membre" and target_id and not (kind == "membre" and target_id == user_id):
                 valid_target = conn.execute(
-                    "SELECT 1 FROM membres WHERE id=? AND famille_id=?", (target_id, family_id)
+                    "SELECT 1 FROM membres WHERE id=? AND famille_id=?",
+                    (target_id, family_id)
                 ).fetchone() is not None
+
             if valid_target:
                 if surnom:
                     conn.execute("""
                         INSERT INTO messagerie_surnoms
                             (famille_id, owner_type, owner_id, target_type, target_id, surnom)
-                        VALUES (?, 'membre', ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?)
                         ON CONFLICT(famille_id, owner_type, owner_id, target_type, target_id)
                         DO UPDATE SET surnom=excluded.surnom
-                    """, (family_id, user_id, target_type, target_id, surnom))
+                    """, (family_id, kind, user_id, target_type, target_id, surnom))
                     flash("Votre surnom a été enregistré.")
                 else:
                     conn.execute("""
                         DELETE FROM messagerie_surnoms
-                        WHERE famille_id=? AND owner_type='membre' AND owner_id=?
+                        WHERE famille_id=? AND owner_type=? AND owner_id=?
                           AND target_type=? AND target_id=?
-                    """, (family_id, user_id, target_type, target_id))
+                    """, (family_id, kind, user_id, target_type, target_id))
                     flash("Le surnom personnel a été réinitialisé.")
                 conn.commit()
             else:
@@ -5267,27 +5272,29 @@ def messagerie():
         ).fetchone()
 
     nickname_targets = []
-    if kind == "membre":
-        if admin_contact:
-            alias = conn.execute("""
-                SELECT surnom FROM messagerie_surnoms
-                WHERE famille_id=? AND owner_type='membre' AND owner_id=?
-                  AND target_type='admin' AND target_id=?
-            """, (family_id, user_id, admin_contact["id"])).fetchone()
-            nickname_targets.append({"type": "admin", "id": admin_contact["id"],
-                                     "label": "Administratrice — " + admin_contact["prenom"],
-                                     "surnom": alias["surnom"] if alias else ""})
-        for member in members:
-            if member["id"] == user_id:
-                continue
-            alias = conn.execute("""
-                SELECT surnom FROM messagerie_surnoms
-                WHERE famille_id=? AND owner_type='membre' AND owner_id=?
-                  AND target_type='membre' AND target_id=?
-            """, (family_id, user_id, member["id"])).fetchone()
-            nickname_targets.append({"type": "membre", "id": member["id"],
-                                     "label": member["prenom"],
-                                     "surnom": alias["surnom"] if alias else ""})
+    if kind == "membre" and admin_contact:
+        alias = conn.execute("""
+            SELECT surnom FROM messagerie_surnoms
+            WHERE famille_id=? AND owner_type=? AND owner_id=?
+              AND target_type='admin' AND target_id=?
+        """, (family_id, kind, user_id, admin_contact["id"])).fetchone()
+        nickname_targets.append({"type": "admin", "id": admin_contact["id"],
+                                 "label": "Administratrice — " + admin_contact["prenom"],
+                                 "surnom": alias["surnom"] if alias else ""})
+
+    # L'administratrice voit tous les membres de sa famille ; un membre voit
+    # les autres membres. Chaque liste lit uniquement les surnoms de son propriétaire.
+    for member in members:
+        if kind == "membre" and member["id"] == user_id:
+            continue
+        alias = conn.execute("""
+            SELECT surnom FROM messagerie_surnoms
+            WHERE famille_id=? AND owner_type=? AND owner_id=?
+              AND target_type='membre' AND target_id=?
+        """, (family_id, kind, user_id, member["id"])).fetchone()
+        nickname_targets.append({"type": "membre", "id": member["id"],
+                                 "label": member["prenom"],
+                                 "surnom": alias["surnom"] if alias else ""})
 
     conn.close()
     return render_template(
