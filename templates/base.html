@@ -36,7 +36,7 @@
         </div>
 
         <div class="site-name">Dis-moi tout</div>
-        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro", "gestion_comptes_acces"] %}
+        {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro", "gestion_comptes_acces", "donner_pseudo_aux_membres"] %}
             <nav class="header-navigation{% if session.get('admin_logged') %} header-navigation-admin{% else %} header-navigation-member{% endif %}" aria-label="Navigation principale">
                 <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
                 <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
@@ -45,9 +45,15 @@
                     <a href="{{ url_for('gestion_comptes_acces') if not session.get('gestion_comptes_authorized') else (url_for('gestion_comptes_pro') if request.endpoint == 'gestion_comptes_pro' else url_for('gestion_comptes')) }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro', 'gestion_comptes_acces'] else '' }}">Gestion des comptes</a>
                 {% endif %}
                 <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
+                {% if not session.get("admin_logged") %}
+                    <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
+                {% endif %}
                 <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle;"></span></a>
                 <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses <span class="shopping-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;"></span></a>
                 <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
+                {% if session.get("admin_logged") %}
+                    <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
+                {% endif %}
             </nav>
         {% endif %}
     </header>
