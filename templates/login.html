@@ -71,13 +71,24 @@
 
             <form method="POST" action="{{ url_for('member_login') }}">
 
-                <label for="member-identifiant">Votre adresse e-mail ou votre prénom et nom</label>
+                <label for="member-identifiant">
+                    Votre adresse e-mail ou votre prénom et nom
+                </label>
                 <input
                     type="text"
                     id="member-identifiant"
                     name="identifiant"
                     placeholder="E-mail ou Prénom Nom"
                     required
+                >
+
+                <label for="member-date-naissance">
+                    Date de naissance (uniquement si vous n'avez pas d'adresse e-mail)
+                </label>
+                <input
+                    type="date"
+                    id="member-date-naissance"
+                    name="date_naissance"
                 >
                 
                 <label for="member-password">Mot de passe</label>
