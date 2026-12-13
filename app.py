@@ -7730,7 +7730,7 @@ def profile():
 
     admin = None
     membre = None
-
+    ex_conjoint_garde = None
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -7775,13 +7775,30 @@ def profile():
             conn.close()
             session.clear()
             return redirect(url_for("home"))
-
+        # Récupère les ex-conjoints associés à cet enfant
+        if membre["role"] == "enfant":
+            cursor.execute(
+                """
+                SELECT DISTINCT ex.prenom, ex.nom
+                FROM garde_partagee_attributions a
+                JOIN membres ex
+                    ON ex.id = a.ex_conjoint_id
+                    AND ex.famille_id = a.famille_id
+                WHERE a.famille_id = ?
+                  AND a.enfant_id = ?
+                  AND ex.role = 'ex-conjoint'
+                ORDER BY ex.prenom, ex.nom
+                """,
+                (famille_id, membre_id)
+            )
+            ex_conjoint_garde = cursor.fetchall()
     conn.close()
 
     return render_template(
         "profile.html",
         admin=admin,
         membre=membre
+        ex_conjoint_garde=ex_conjoint_garde
     )
 
 # ==========================================================
@@ -8033,6 +8050,7 @@ def edit_profile():
                 admin_id
             )
         )
+    
 
         conn.commit()
         conn.close()
