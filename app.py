@@ -8578,9 +8578,32 @@ def gestion_comptes_acces():
 
 @app.before_request
 def retirer_autorisation_gestion_comptes_hors_espace():
-    # Les fichiers statiques ne constituent pas une sortie de page.
-    endpoints_autorises = {"gestion_comptes_acces", "gestion_comptes", "gestion_comptes_pro", "static"}
-    if session.get("gestion_comptes_authorized") and request.endpoint not in endpoints_autorises:
+    # Ne retirer l'autorisation que lors d'une vraie navigation vers une autre page.
+    # Les requêtes automatiques (compteurs, abonnement, notifications, etc.)
+    # ne doivent pas fermer l'accès à Mes dépenses.
+    navigation_document = (
+        request.method == "GET"
+        and (
+            request.headers.get("Sec-Fetch-Dest") == "document"
+            or (
+                not request.headers.get("Sec-Fetch-Dest")
+                and "text/html" in request.headers.get("Accept", "")
+                and request.headers.get("X-Requested-With") != "XMLHttpRequest"
+            )
+        )
+    )
+
+    endpoints_espace_depenses = {
+        "gestion_comptes_acces",
+        "gestion_comptes",
+        "gestion_comptes_pro",
+    }
+
+    if (
+        session.get("gestion_comptes_authorized")
+        and navigation_document
+        and request.endpoint not in endpoints_espace_depenses
+    ):
         session.pop("gestion_comptes_authorized", None)
 
 
