@@ -2287,14 +2287,15 @@ html body .shopping-wrap .shopping-card .shopping-status.pending {
 }
 
 
-/* GÉRER LES MEMBRES — FORMULAIRE « MODIFIER » : TEXTES BLANCS
-   Le fond bordeaux est conservé. Les libellés situés dans les
-   encadrés blancs gardent leur couleur foncée pour rester lisibles. */
+/* GÉRER LES MEMBRES — FORMULAIRE « MODIFIER » */
 html body .members-dashboard .members-card .member-edit-form > .members-form-grid label,
+html body .members-dashboard .members-card .member-edit-form .member-custody-settings .members-form-grid label {
+    color: #45647F !important;
+}
+
 html body .members-dashboard .members-card .member-edit-form > .members-checkbox,
 html body .members-dashboard .members-card .member-edit-form > .member-agenda-permissions > label,
 html body .members-dashboard .members-card .member-edit-form > .member-custody-settings > label,
-html body .members-dashboard .members-card .member-edit-form .member-custody-settings .members-form-grid label,
 html body .members-dashboard .members-card .member-edit-form .member-custody-note {
     color: #FFFFFF !important;
 }
