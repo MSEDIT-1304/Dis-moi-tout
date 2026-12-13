@@ -68,22 +68,6 @@
       </div>
       <button class="messaging-button" type="submit">Créer la conversation</button>
     </form>
-    {% if nickname_targets %}
-    <div class="nickname-panel" style="margin-top:16px;padding:12px;border:1px solid #ead5e0;border-radius:11px;background:#fffafd">
-      <h3>Les surnoms que je donne</h3>
-      <p style="font-size:13px;color:#666;margin:0 0 8px">Choisissez le nom sous lequel chaque personne apparaîtra dans votre messagerie. Ces surnoms sont privés.</p>
-      {% for target in nickname_targets %}
-      <form method="post" class="nickname-form" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0">
-        <input type="hidden" name="action" value="set_nickname">
-        <input type="hidden" name="target_type" value="{{ target.type }}">
-        <input type="hidden" name="target_id" value="{{ target.id }}">
-        <label style="flex:1 1 100%;font-size:13px;color:#294966">{{ target.label }}</label>
-        <input type="text" name="surnom" maxlength="80" value="{{ target.surnom }}" placeholder="Nom à afficher" style="flex:1 1 140px;min-width:0;border:1px solid #ddd;border-radius:8px;padding:8px;font:inherit">
-        <button type="submit" class="messaging-button">Enregistrer</button>
-      </form>
-      {% endfor %}
-    </div>
-    {% endif %}
   </section>
   <section class="messaging-panel message-area">
     <h2>Vos messages</h2>
