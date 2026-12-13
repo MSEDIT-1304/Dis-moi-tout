@@ -1689,7 +1689,12 @@ def init_database():
         ligne[1]
         for ligne in cursor.fetchall()
     }
-
+    # Date de naissance des membres (utilisée pour l'identification sans e-mail).
+    if "date_naissance" not in colonnes_membres:
+        cursor.execute(
+            "ALTER TABLE membres ADD COLUMN date_naissance TEXT"
+        )
+        colonnes_membres.add("date_naissance")
     
     if "pseudo" not in colonnes_membres:
         cursor.execute("ALTER TABLE membres ADD COLUMN pseudo TEXT")
@@ -3663,15 +3668,35 @@ def member_login():
     conn = get_connection()
     cursor = conn.cursor()
 
-    cursor.execute(
-        """
-        SELECT *
-        FROM membres
-        WHERE LOWER(email) = LOWER(?)
-        OR LOWER(TRIM(prenom || ' ' || nom)) = LOWER(?)
-        """,
-        (identifiant, identifiant)
-    )
+    # Connexion par e-mail OU par prénom + nom + date de naissance
+    # La date de naissance est demandée uniquement si le membre n'a pas d'e-mail.
+    if "@" in identifiant:
+        cursor.execute(
+            """
+            SELECT *
+            FROM membres
+            WHERE LOWER(TRIM(email)) = LOWER(TRIM(?))
+            """,
+            (identifiant,)
+        )
+    else:
+        date_naissance = request.form.get("date_naissance", "").strip()
+
+        if not date_naissance:
+            conn.close()
+            flash("Veuillez saisir votre date de naissance.")
+            return redirect(url_for("login"))
+
+        cursor.execute(
+            """
+            SELECT *
+            FROM membres
+            WHERE COALESCE(TRIM(email), '') = ''
+              AND LOWER(TRIM(prenom || ' ' || nom)) = LOWER(TRIM(?))
+              AND date_naissance = ?
+            """,
+            (identifiant, date_naissance)
+        )
 
     candidats = cursor.fetchall()
 
