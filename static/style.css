@@ -6319,3 +6319,22 @@ html body .profile-edit-page .profile-edit-card label,
 html body .profile-edit-page .profile-edit-card form label {
     color: #FFFFFF !important;
 }
+/* MESSAGERIE — PC UNIQUEMENT : liste des destinataires plus compacte
+   Admin et membres — ne modifie pas l'affichage mobile. */
+@media (min-width: 769px) {
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-list {
+        gap: 4px !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice {
+        min-height: 0 !important;
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+        line-height: 1.15 !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel:not(.message-area) .member-choice label {
+        font-size: 14px !important;
+        line-height: 1.15 !important;
+    }
+}
