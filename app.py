@@ -7376,7 +7376,20 @@ def calendar():
                     or (owner_type == "membre_perso" and ev_dict.get("partage_vers_admin_perso") == 1)
                 )
             ):
-                nom_conjoint = (ev_dict.get("pseudo") or ev_dict.get("prenom") or "Conjoint").strip()
+                # Le pseudo est personnel au destinataire du partage.
+                # Ici, l'administratrice consulte l'agenda du conjoint :
+                # utiliser le surnom qu'ELLE lui a attribué.
+                surnom_conjoint = cursor.execute(
+                    """SELECT surnom FROM messagerie_surnoms
+                       WHERE famille_id=? AND owner_type='admin' AND owner_id=?
+                         AND target_type='membre' AND target_id=?""",
+                    (famille_id, admin_id, ev_dict.get("membre_id"))
+                ).fetchone()
+                nom_conjoint = (
+                    (surnom_conjoint["surnom"] or "").strip()
+                    if surnom_conjoint and surnom_conjoint["surnom"]
+                    else (ev_dict.get("prenom") or "Conjoint").strip()
+                )
                 ev_dict["agenda_partage_libelle"] = f"Agenda de {nom_conjoint}"
                 ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
@@ -7419,7 +7432,20 @@ def calendar():
             ) or (
                 owner_type == "admin_perso" and membre["acces_agenda_admin_perso"] == 1
             ):
-                ev_dict["agenda_partage_libelle"] = f"Agenda de {libelle_admin}"
+                # Le conjoint consulte l'agenda de l'administratrice :
+                # utiliser le surnom qu'IL lui a attribué, sinon son prénom.
+                surnom_admin = cursor.execute(
+                    """SELECT surnom FROM messagerie_surnoms
+                       WHERE famille_id=? AND owner_type='membre' AND owner_id=?
+                         AND target_type='admin' AND target_id=?""",
+                    (famille_id, membre_id, admin_famille_id)
+                ).fetchone()
+                nom_admin_partage = (
+                    (surnom_admin["surnom"] or "").strip()
+                    if surnom_admin and surnom_admin["surnom"]
+                    else (admin_identite["prenom"] if admin_identite else "Administratrice")
+                )
+                ev_dict["agenda_partage_libelle"] = f"Agenda de {nom_admin_partage}"
                 ev_dict["peut_gerer"] = True
                 evenements.append(ev_dict)
 
