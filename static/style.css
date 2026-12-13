@@ -6740,4 +6740,22 @@ html body form:has(input[type="submit"]):not(:has(input:not([type="hidden"]):not
     vertical-align: middle;
 }
 
+/* CORRECTION CIBLEE — CLIC SUR + AJOUTER DANS LES AGENDAS */
+html body .calendar-page .agenda-date-group {
+    position: relative !important;
+    z-index: 2 !important;
+}
+
+html body .calendar-page button.agenda-date-heading {
+    position: relative !important;
+    z-index: 3 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+}
+
+html body .calendar-page button.agenda-date-heading * {
+    pointer-events: none !important;
+}
+
+
 
