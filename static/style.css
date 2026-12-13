@@ -6776,3 +6776,38 @@ html body .calendar-page:has(form[action*="add_event"]) .destinataires-help {
         margin-bottom: -5px !important;
     }
 }
+/* AJOUT ÉVÉNEMENT — CHAMPS PLUS PETITS PC ET MOBILE */
+
+/* PC */
+@media (min-width: 651px) {
+    html body .calendar-page form[action*="add_event"] label {
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+    }
+
+    html body .calendar-page form[action*="add_event"] input:not([type="checkbox"]),
+    html body .calendar-page form[action*="add_event"] select {
+        font-size: 11px !important;
+        height: 27px !important;
+        min-height: 27px !important;
+        padding: 3px 7px !important;
+        margin: 1px 0 2px !important;
+    }
+}
+
+/* MOBILE */
+@media (max-width: 650px) {
+    html body .calendar-page form[action*="add_event"] label {
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+    }
+
+    html body .calendar-page form[action*="add_event"] input:not([type="checkbox"]),
+    html body .calendar-page form[action*="add_event"] select {
+        font-size: 10px !important;
+        height: 25px !important;
+        min-height: 25px !important;
+        padding: 2px 6px !important;
+        margin: 1px 0 2px !important;
+    }
+}
