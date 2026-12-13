@@ -5068,50 +5068,6 @@ def messagerie():
             conn.close()
             return redirect(url_for("messagerie", conversation=conversation_id))
 
-        elif action == "set_nickname":
-            # Chaque personne enregistre ses propres surnoms, indépendamment des autres.
-            target_type = request.form.get("target_type", "").strip()
-            target_id = request.form.get("target_id", type=int)
-            surnom = request.form.get("surnom", "").strip()[:80]
-            valid_target = False
-
-            if kind == "membre" and target_type == "admin":
-                family_row = conn.execute(
-                    "SELECT admin_id FROM famille WHERE id=?", (family_id,)
-                ).fetchone()
-                valid_target = bool(
-                    family_row and family_row["admin_id"]
-                    and target_id == int(family_row["admin_id"])
-                )
-            elif target_type == "membre" and target_id and not (kind == "membre" and target_id == user_id):
-                valid_target = conn.execute(
-                    "SELECT 1 FROM membres WHERE id=? AND famille_id=?",
-                    (target_id, family_id)
-                ).fetchone() is not None
-
-            if valid_target:
-                if surnom:
-                    conn.execute("""
-                        INSERT INTO messagerie_surnoms
-                            (famille_id, owner_type, owner_id, target_type, target_id, surnom)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(famille_id, owner_type, owner_id, target_type, target_id)
-                        DO UPDATE SET surnom=excluded.surnom
-                    """, (family_id, kind, user_id, target_type, target_id, surnom))
-                    flash("Votre surnom a été enregistré.")
-                else:
-                    conn.execute("""
-                        DELETE FROM messagerie_surnoms
-                        WHERE famille_id=? AND owner_type=? AND owner_id=?
-                          AND target_type=? AND target_id=?
-                    """, (family_id, kind, user_id, target_type, target_id))
-                    flash("Le surnom personnel a été réinitialisé.")
-                conn.commit()
-            else:
-                flash("Ce membre n'est pas un destinataire valide.")
-            conn.close()
-            return redirect(url_for("messagerie"))
-
         elif action == "delete_conversation":
             conversation_id = request.form.get("conversation_id", type=int)
             if conversation_id and conversation_is_accessible(conn, conversation_id, identity):
@@ -5310,6 +5266,95 @@ def messagerie():
         current_user_id=user_id,
         nickname_targets=nickname_targets
     )
+
+
+@app.route("/donner-pseudo-aux-membres", methods=["GET", "POST"])
+def donner_pseudo_aux_membres():
+    identity = current_messaging_identity()
+    if identity is None:
+        return redirect(url_for("login"))
+    kind, user_id, family_id = identity
+    conn = get_connection()
+
+    if request.method == "POST":
+        target_type = request.form.get("target_type", "").strip()
+        target_id = request.form.get("target_id", type=int)
+        surnom = request.form.get("surnom", "").strip()[:80]
+        valid_target = False
+
+        if kind == "membre" and target_type == "admin":
+            family_row = conn.execute(
+                "SELECT admin_id FROM famille WHERE id=?", (family_id,)
+            ).fetchone()
+            valid_target = bool(
+                family_row and family_row["admin_id"]
+                and target_id == int(family_row["admin_id"])
+            )
+        elif target_type == "membre" and target_id and not (kind == "membre" and target_id == user_id):
+            valid_target = conn.execute(
+                "SELECT 1 FROM membres WHERE id=? AND famille_id=?",
+                (target_id, family_id)
+            ).fetchone() is not None
+
+        if valid_target:
+            if surnom:
+                conn.execute("""
+                    INSERT INTO messagerie_surnoms
+                        (famille_id, owner_type, owner_id, target_type, target_id, surnom)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(famille_id, owner_type, owner_id, target_type, target_id)
+                    DO UPDATE SET surnom=excluded.surnom
+                """, (family_id, kind, user_id, target_type, target_id, surnom))
+                flash("Votre surnom a été enregistré.")
+            else:
+                conn.execute("""
+                    DELETE FROM messagerie_surnoms
+                    WHERE famille_id=? AND owner_type=? AND owner_id=?
+                      AND target_type=? AND target_id=?
+                """, (family_id, kind, user_id, target_type, target_id))
+                flash("Le surnom personnel a été réinitialisé.")
+            conn.commit()
+        else:
+            flash("Ce membre n'est pas un destinataire valide.")
+        conn.close()
+        return redirect(url_for("donner_pseudo_aux_membres"))
+
+    members = conn.execute(
+        "SELECT id, prenom, nom FROM membres WHERE famille_id=? ORDER BY prenom, nom",
+        (family_id,)
+    ).fetchall()
+    admin_contact = None
+    if kind == "membre":
+        admin_contact = conn.execute(
+            "SELECT id, prenom, nom FROM admin WHERE id=(SELECT admin_id FROM famille WHERE id=?)",
+            (family_id,)
+        ).fetchone()
+
+    nickname_targets = []
+    if kind == "membre" and admin_contact:
+        alias = conn.execute("""
+            SELECT surnom FROM messagerie_surnoms
+            WHERE famille_id=? AND owner_type=? AND owner_id=?
+              AND target_type='admin' AND target_id=?
+        """, (family_id, kind, user_id, admin_contact["id"])).fetchone()
+        nickname_targets.append({"type": "admin", "id": admin_contact["id"],
+                                 "label": "Administratrice — " + admin_contact["prenom"],
+                                 "surnom": alias["surnom"] if alias else ""})
+
+    for member in members:
+        if kind == "membre" and member["id"] == user_id:
+            continue
+        alias = conn.execute("""
+            SELECT surnom FROM messagerie_surnoms
+            WHERE famille_id=? AND owner_type=? AND owner_id=?
+              AND target_type='membre' AND target_id=?
+        """, (family_id, kind, user_id, member["id"])).fetchone()
+        nickname_targets.append({"type": "membre", "id": member["id"],
+                                 "label": member["prenom"],
+                                 "surnom": alias["surnom"] if alias else ""})
+
+    conn.close()
+    return render_template("donner_pseudo_aux_membres.html", nickname_targets=nickname_targets)
 
 
 @app.route("/messagerie/fichier/<int:message_id>")
