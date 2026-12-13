@@ -6563,20 +6563,32 @@ html body .site-header .header-navigation-member > a {
     }
 }
 /* =====================================================
-   MESSAGERIE — SUPPRIMER L'ESPACE VIDE AU-DESSUS DU FORMULAIRE
-   ADMIN ET MEMBRES — PC ET MOBILE
+   MESSAGERIE ADMIN ET MEMBRES
+   SUPPRIMER L'ESPACE VIDE SOUS LES MESSAGES
+   PC ET MOBILE
    ===================================================== */
 
-.conversation-box .message-list:empty {
-    display: none !important;
+html body .messaging-wrap > .messaging-panel.message-area {
+    min-height: 0 !important;
+    height: fit-content !important;
+    align-self: start !important;
 }
 
-.conversation-box:has(.message-list:empty) {
+html body .messaging-wrap .message-list {
+    flex: 0 1 auto !important;
     height: auto !important;
     min-height: 0 !important;
-    max-height: none !important;
+    max-height: 520px !important;
+    overflow-y: auto !important;
 }
 
-.conversation-box:has(.message-list:empty) .send-form {
-    flex: 0 0 auto !important;
+@media (max-width: 700px) {
+    html body .messaging-wrap > .messaging-panel.message-area {
+        min-height: 0 !important;
+        height: fit-content !important;
+    }
+
+    html body .messaging-wrap .message-list {
+        max-height: 400px !important;
+    }
 }
