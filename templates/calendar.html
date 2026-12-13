@@ -955,7 +955,66 @@ html body .calendar-page .agenda-no-events {
         min-width: 0;
     }
 }
+/* MOBILE UNIQUEMENT — disposition de la barre du calendrier */
+@media (max-width: 650px) {
 
+    .calendar-page .calendar-toolbar {
+        display: grid !important;
+        grid-template-columns: 36px minmax(0, 1fr) 36px !important;
+        grid-template-rows: auto auto auto !important;
+        align-items: center !important;
+        gap: 5px !important;
+    }
+
+    .calendar-page .calendar-toolbar-left {
+        display: contents !important;
+    }
+
+    .calendar-page #calendar-prev {
+        grid-column: 1 !important;
+        grid-row: 1 !important;
+    }
+
+    .calendar-page #calendar-period-title {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        justify-self: center !important;
+        text-align: center !important;
+        width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .calendar-page #calendar-next {
+        grid-column: 3 !important;
+        grid-row: 1 !important;
+    }
+
+    .calendar-page #calendar-today {
+        display: none !important;
+    }
+
+    .calendar-page .view-picker {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        justify-self: center !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        margin: 4px 0 !important;
+    }
+
+    .calendar-page .calendar-edit-hint {
+        display: block !important;
+        grid-column: 1 / -1 !important;
+        grid-row: 3 !important;
+        text-align: center !important;
+        color: #000000 !important;
+        background: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 2px 0 5px !important;
+        font-size: 12px !important;
+    }
+}
 </style>
 
 <script>
