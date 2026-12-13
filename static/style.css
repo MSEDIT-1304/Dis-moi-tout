@@ -6756,49 +6756,23 @@ html body .calendar-page button.agenda-date-heading {
 html body .calendar-page button.agenda-date-heading * {
     pointer-events: none !important;
 }
-/* Réorganisation visuelle du formulaire Ajouter un événement */
+/* AJOUT ÉVÉNEMENT — RAPPROCHER DU/AU DES DESTINATAIRES */
+html body .calendar-page:has(form[action*="add_event"]) .destinataires-field {
+    margin-bottom: -8px !important;
+}
 
-/* PC */
-@media (min-width: 651px) {
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#titre) {
-        grid-row: 1;
-        grid-column: 1;
-    }
+html body .calendar-page:has(form[action*="add_event"]) .destinataires-list {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
 
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#date) {
-        grid-row: 2;
-        grid-column: 1;
-    }
-
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#date_fin) {
-        grid-row: 2;
-        grid-column: 2;
-    }
-
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > .destinataires-field {
-        grid-row: 3;
-        grid-column: 1 / -1;
-    }
+html body .calendar-page:has(form[action*="add_event"]) .destinataires-help {
+    margin-bottom: 0 !important;
 }
 
 /* MOBILE */
 @media (max-width: 650px) {
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#titre) {
-        order: 1;
-    }
-
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#date) {
-        order: 2;
-    }
-
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > div:has(#date_fin) {
-        order: 3;
-    }
-
-    html body .calendar-page:has(form[action*="add_event"]) .calendar-form-grid > .destinataires-field {
-        order: 4;
+    html body .calendar-page:has(form[action*="add_event"]) .destinataires-field {
+        margin-bottom: -5px !important;
     }
 }
-
-
-
