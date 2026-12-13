@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Donner un pseudo aux membres — Dis-moi tout{% endblock %}
+{% block content %}
+<div class="nickname-page">
+  <section class="nickname-panel">
+    <h2>Donner un pseudo aux membres</h2>
+    {% if nickname_targets %}
+      <p class="nickname-intro">Choisissez le nom sous lequel chaque personne apparaîtra dans votre application. Ces surnoms sont privés et propres à votre compte.</p>
+      {% for target in nickname_targets %}
+      <form method="post" class="nickname-form">
+        <input type="hidden" name="target_type" value="{{ target.type }}">
+        <input type="hidden" name="target_id" value="{{ target.id }}">
+        <label>{{ target.label }}</label>
+        <input type="text" name="surnom" maxlength="80" value="{{ target.surnom }}" placeholder="Nom à afficher">
+        <button type="submit">Enregistrer</button>
+      </form>
+      {% endfor %}
+    {% else %}
+      <p>Aucun membre à personnaliser pour le moment.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
