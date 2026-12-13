@@ -6661,3 +6661,35 @@ html body div:has(> a.btn:only-child) {
         outline: none !important;
     }
 }
+
+/* =====================================================
+   TOUTES LES PAGES — RETIRER LES CADRES BLANCS
+   AUTOUR DES BOUTONS SEULS — PC ET MOBILE
+   Conserver les formulaires contenant des champs.
+   ===================================================== */
+
+html body form:has(button):not(:has(input:not([type="hidden"]), select, textarea)),
+html body form:has(input[type="submit"]):not(:has(input:not([type="hidden"]):not([type="submit"]), select, textarea)) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+/* Retirer aussi le cadre d'un conteneur
+   qui ne contient que ce formulaire d'action. */
+html body div:has(> form:only-child):not(:has(input, select, textarea)) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* PC et mobile */
+html body form:has(button):not(:has(input:not([type="hidden"]), select, textarea)) button,
+html body form:has(input[type="submit"]):not(:has(input:not([type="hidden"]):not([type="submit"]), select, textarea)) input[type="submit"] {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
