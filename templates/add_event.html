@@ -447,9 +447,10 @@ html body .calendar-page:has(form[action*="add_event"]) form[action*="add_event"
     }
 
     /* Rapprocher Du / Au des cases des membres */
-    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-field {
-       
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .calendar-form-grid > div:has(#date) {
+        margin-top: -60px !important;
     }
+       
 
     html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-list {
         padding: 2px 5px !important;
