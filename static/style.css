@@ -6693,3 +6693,51 @@ html body form:has(input[type="submit"]):not(:has(input:not([type="hidden"]):not
     outline: none !important;
 }
 
+/* =====================================================
+   REMPLACEMENT VISUEL DES BOUTONS SUPPRIMER / EFFACER
+   CSS uniquement — aucune modification du fonctionnement
+   ===================================================== */
+
+/* Bouton de suppression d'un événement */
+#calendar-event-delete,
+
+/* Suppression d'un membre */
+.members-delete,
+
+/* Suppression d'une proposition de courses */
+.shopping-proposal-delete button,
+
+/* Suppression d'une liste de courses */
+.shopping-layout form:has(input[name="action"][value="delete_admin"]) button,
+
+/* Suppression d'une conversation */
+.messaging-button[style*="background:#8b1e4d"],
+
+/* Suppression d'un message */
+.delete-message-button,
+
+/* Suppression d'une mission */
+.task-delete,
+
+/* Suppression du compte */
+.delete-account-button {
+    font-size: 0 !important;
+}
+
+/* Petite corbeille à la place du texte */
+#calendar-event-delete::before,
+.members-delete::before,
+.shopping-proposal-delete button::before,
+.shopping-layout form:has(input[name="action"][value="delete_admin"]) button::before,
+.messaging-button[style*="background:#8b1e4d"]::before,
+.delete-message-button::before,
+.task-delete::before,
+.delete-account-button::before {
+    content: "🗑️";
+    display: inline-block;
+    font-size: 16px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+
