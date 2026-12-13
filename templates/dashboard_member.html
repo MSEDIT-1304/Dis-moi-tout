@@ -30,7 +30,10 @@
                     <input type="email" id="email" name="email">
                 </div>
 
-
+                <div id="date-naissance-ajout-container" style="display:none;">
+                    <label for="date_naissance">Date de naissance</label>
+                    <input type="date" id="date_naissance" name="date_naissance">
+                </div>
                 <div>
                     <label for="role">Catégorie</label>
                     <select id="role" name="role" required>
@@ -307,6 +310,16 @@
                                         <div>
                                             <label for="email-{{ membre['id'] }}">Adresse e-mail</label>
                                             <input type="email" id="email-{{ membre['id'] }}" name="email" value="{{ membre['email'] or '' }}">
+                                        </div>
+                                        <div id="date-naissance-modif-{{ membre['id'] }}"
+                                             style="{% if membre['role'] == 'enfant' %}display:block;{% else %}display:none;{% endif %}">
+                                            <label for="date_naissance-{{ membre['id'] }}">Date de naissance</label>
+                                            <input
+                                                type="date"
+                                                id="date_naissance-{{ membre['id'] }}"
+                                                name="date_naissance"
+                                                value="{{ membre['date_naissance'] or '' }}"
+                                            >
                                         </div>
                                         <div>
                                             <label for="role-{{ membre['id'] }}">Catégorie</label>
