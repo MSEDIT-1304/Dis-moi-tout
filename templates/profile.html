@@ -125,7 +125,16 @@
                     <strong>{{ membre['role'] or 'Membre' }}</strong>
                 </div>
             </div>
-
+            {% if membre['role'] == 'enfant' and ex_conjoint_garde %}
+                {% for ex in ex_conjoint_garde %}
+                    <div class="profile-information">
+                        <div>
+                            <span>Garde et vacances scolaires :</span>
+                            <strong>{{ ex['prenom'] }} {{ ex['nom'] }}</strong>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
         {% endif %}
 
     </section>
