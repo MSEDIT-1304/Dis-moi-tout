@@ -6811,3 +6811,105 @@ html body .calendar-page:has(form[action*="add_event"]) .destinataires-help {
         margin: 1px 0 2px !important;
     }
 }
+
+/* ==========================================
+   PROFIL MEMBRES ET CONJOINTS — FORMAT COMPACT
+   ========================================== */
+
+html body .profile-member-page .profile-card {
+    padding: 12px 18px !important;
+}
+
+/* Photo : choix du fichier et bouton côte à côte */
+html body .profile-member-page .profile-photo-form {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px 8px !important;
+    max-width: 540px !important;
+    margin: 0 auto 5px !important;
+}
+
+/* Intitulé du choix de photo */
+html body .profile-member-page .profile-photo-form > label:first-child {
+    order: 0;
+    flex: 0 0 100%;
+    margin: 0 !important;
+}
+
+/* Champ de sélection du fichier */
+html body .profile-member-page .profile-photo-form input[type="file"] {
+    order: 1;
+    flex: 1 1 180px;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 5px !important;
+    font-size: 12px !important;
+}
+
+/* Bouton enregistrer à côté du fichier */
+html body .profile-member-page .profile-photo-form > button {
+    order: 2;
+    flex: 0 0 auto;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    white-space: nowrap;
+}
+
+/* Nom du fichier */
+html body .profile-member-page .profile-photo-filename {
+    order: 3;
+    flex: 1 1 100%;
+    margin: 0 !important;
+}
+
+/* Recadrage et suppression de photo */
+html body .profile-member-page .photo-crop-panel {
+    order: 4;
+}
+
+html body .profile-member-page .profile-photo-delete {
+    order: 5;
+}
+
+/* Remonter le nom et les informations */
+html body .profile-member-page .profile-card h2 {
+    margin: 4px 0 5px !important;
+}
+
+html body .profile-member-page .profile-information {
+    margin-top: 5px !important;
+}
+
+html body .profile-member-page .profile-information div {
+    padding: 6px 0 !important;
+}
+
+/* Cadre de partage des agendas du conjoint */
+html body .profile-member-page .profile-agenda-sharing-card {
+    margin: 8px 0 !important;
+    padding: 10px 12px !important;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    html body .profile-member-page .profile-card {
+        padding: 12px !important;
+    }
+
+    html body .profile-member-page .profile-photo-form {
+        max-width: 100% !important;
+    }
+
+    html body .profile-member-page .profile-photo-form input[type="file"] {
+        flex: 1 1 130px;
+        font-size: 11px !important;
+    }
+
+    html body .profile-member-page .profile-photo-form > button {
+        padding: 7px 9px !important;
+        font-size: 11px !important;
+    }
+}
+
