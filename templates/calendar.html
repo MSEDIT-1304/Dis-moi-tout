@@ -146,6 +146,7 @@
                 <h2 id="calendar-period-title"></h2>
                 <button type="button" id="calendar-next" class="calendar-button calendar-small">›</button>
             </div>
+            <p class="calendar-edit-hint">Cliquer sur l'événement pour le modifier</p>
             <label class="view-picker">
                 Affichage
                 <select id="calendar-view">
@@ -155,8 +156,6 @@
                 </select>
             </label>
         </div>
-
-        <p class="calendar-edit-hint">Cliquer sur l'événement pour le modifier</p>
 
         <div class="calendar-agenda-list" id="calendar-agenda-list" aria-live="polite"></div>
         <p class="calendar-legend">
@@ -751,7 +750,8 @@ html body .calendar-page .agenda-no-events {
     }
 
     .calendar-page .calendar-edit-hint {
-        display: block;
+        display: block !important;
+        grid-column: 4;
         width: 100%;
         box-sizing: border-box;
         background: #c9def0;
@@ -759,11 +759,11 @@ html body .calendar-page .agenda-no-events {
         border: 1px solid rgba(79,143,201,.18);
         border-radius: 7px;
         padding: 9px 13px;
-        margin: 0 0 12px;
+        margin: 0;
         font-weight: bold;
         font-size: 14px;
+        text-align: center;
     }
-}
 
 .calendar-page .calendar-edit-hint {
     display: none;
