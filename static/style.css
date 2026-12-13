@@ -6562,3 +6562,21 @@ html body .site-header .header-navigation-member > a {
         grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
     }
 }
+/* =====================================================
+   MESSAGERIE — SUPPRIMER L'ESPACE VIDE AU-DESSUS DU FORMULAIRE
+   ADMIN ET MEMBRES — PC ET MOBILE
+   ===================================================== */
+
+.conversation-box .message-list:empty {
+    display: none !important;
+}
+
+.conversation-box:has(.message-list:empty) {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+}
+
+.conversation-box:has(.message-list:empty) .send-form {
+    flex: 0 0 auto !important;
+}
