@@ -6592,3 +6592,35 @@ html body .messaging-wrap .message-list {
         max-height: 400px !important;
     }
 }
+/* MESSAGERIE — SUPPRIMER LE VIDE SOUS LE FORMULAIRE
+   ADMIN ET MEMBRES — PC ET MOBILE */
+
+html body .messaging-wrap .conversation-box {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+}
+
+html body .messaging-wrap > .messaging-panel.message-area {
+    height: auto !important;
+    min-height: 0 !important;
+    padding-bottom: 16px !important;
+}
+
+html body .messaging-wrap .send-form {
+    flex: 0 0 auto !important;
+    margin-bottom: 0 !important;
+}
+
+@media (max-width: 700px) {
+    html body .messaging-wrap .conversation-box {
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
+    html body .messaging-wrap > .messaging-panel.message-area {
+        min-height: 0 !important;
+        height: auto !important;
+    }
+}
