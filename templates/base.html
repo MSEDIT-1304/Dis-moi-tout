@@ -42,7 +42,7 @@
                 <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
                 {% if session.get("admin_logged") %}
                     <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
-                    <a href="{{ url_for('gestion_comptes_acces') if not session.get('gestion_comptes_authorized') else (url_for('gestion_comptes_pro') if request.endpoint == 'gestion_comptes_pro' else url_for('gestion_comptes')) }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro', 'gestion_comptes_acces'] else '' }}">Gestion des comptes</a>
+                    <a href="{{ url_for('gestion_comptes_acces') if not session.get('gestion_comptes_authorized') else (url_for('gestion_comptes_pro') if request.endpoint == 'gestion_comptes_pro' else url_for('gestion_comptes')) }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro', 'gestion_comptes_acces'] else '' }}">Mes dépenses</a>
                 {% endif %}
                 <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
                 {% if not session.get("admin_logged") %}
