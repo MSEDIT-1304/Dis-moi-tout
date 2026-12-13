@@ -6357,3 +6357,20 @@ html body .profile-edit-page .profile-edit-card form label {
         margin: 3px 0 !important;
     }
 }
+/* PROFIL MEMBRE — MÊME LARGEUR QUE LE CADRE ADMIN
+   PC uniquement : le profil membre reprend la largeur du profil admin.
+   Aucun changement sur mobile ni sur les autres éléments. */
+@media (min-width: 769px) {
+    html body .profile-member-page {
+        width: min(100% - 24px, 1050px) !important;
+        max-width: 1050px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+
+    html body .profile-member-page .profile-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
