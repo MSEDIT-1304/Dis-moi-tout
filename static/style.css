@@ -6357,18 +6357,39 @@ html body .profile-edit-page .profile-edit-card form label {
         margin: 3px 0 !important;
     }
 }
-/* PROFIL MEMBRE — MÊMES DIMENSIONS QUE LE PROFIL ADMIN
-   PC et mobile : largeur identique au cadre administrateur. */
-html body .profile-member-page {
-    width: min(100% - 24px, 650px) !important;
-    max-width: 650px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
+/* PROFIL MEMBRE — CADRE PLUS LARGE POUR REDUIRE LA HAUTEUR */
+@media (min-width: 601px) {
+    html body .profile-member-page {
+        width: min(100% - 32px, 900px) !important;
+        max-width: 900px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    html body .profile-member-page .profile-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
 }
 
-html body .profile-member-page .profile-card {
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
+@media (max-width: 600px) {
+    html body .profile-member-page {
+        width: calc(100% - 20px) !important;
+        max-width: none !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
+
+    html body .profile-member-page .profile-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+}
+
+html body .profile-member-page .profile-photo-form label {
+    color: #FFFFFF !important;
 }
