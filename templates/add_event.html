@@ -397,6 +397,70 @@ html body .calendar-page:has(form[action*="add_event"]) form[action*="add_event"
     .calendar-page .calendar-card { padding: 10px 11px !important; }
     .calendar-page .calendar-form-grid { gap: 4px !important; }
 }
+/* AJOUT EVENEMENT — REDUCTION REELLE DES TEXTES ET CHAMPS */
+
+/* PC */
+@media (min-width: 769px) {
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) label {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        margin: 2px 0 !important;
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataire-option {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        margin: 1px 5px 1px 0 !important;
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) input:not([type="checkbox"]),
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) select {
+        font-size: 11px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 3px 7px !important;
+        margin: 1px 0 2px !important;
+    }
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) label {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        margin: 2px 0 !important;
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataire-option {
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        margin: 1px 4px 1px 0 !important;
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) input:not([type="checkbox"]),
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) select {
+        font-size: 11px !important;
+        height: 29px !important;
+        min-height: 29px !important;
+        padding: 3px 7px !important;
+        margin: 1px 0 2px !important;
+    }
+
+    /* Rapprocher Du / Au des cases des membres */
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-field {
+       
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-list {
+        padding: 2px 5px !important;
+        gap: 2px 8px !important;
+        margin: 1px 0 !important;
+    }
+
+    html body .event-entry-page > .calendar-card > form:not(#voice-submit-form) .destinataires-help {
+        margin: 0 !important;
+    }
+}
 
 </style>
 <script>
