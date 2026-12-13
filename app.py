@@ -7797,7 +7797,7 @@ def profile():
     return render_template(
         "profile.html",
         admin=admin,
-        membre=membre
+        membre=membre,
         ex_conjoint_garde=ex_conjoint_garde
     )
 
