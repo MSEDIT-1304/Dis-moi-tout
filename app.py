@@ -7792,6 +7792,8 @@ def calendar():
         """, (famille_id, membre_id, datetime.now(ZoneInfo('Europe/Paris')).replace(tzinfo=None).isoformat())).fetchall()
     notifications_conn.close()
 
+    est_enfant = bool(membre and (membre["role"] or "").lower() == "enfant")
+
     return render_template(
         "calendar.html",
         evenements=evenements,
@@ -8024,15 +8026,22 @@ def delete_account():
 
             cursor.execute(
                 """
-                SELECT id FROM membres
+                SELECT id, role FROM membres
                 WHERE id = ? AND famille_id = ?
                 """,
                 (membre_id, famille_id)
             )
-            if cursor.fetchone() is None:
+            membre_suppression = cursor.fetchone()
+
+            if membre_suppression is None:
                 conn.rollback()
                 session.clear()
                 return redirect(url_for("home"))
+
+            if (membre_suppression["role"] or "").lower() == "enfant":
+                conn.rollback()
+                flash("La suppression du compte n'est pas autorisée pour un compte enfant.")
+                return redirect(url_for("profile"))
 
             # Supprime les événements liés à ce membre, y compris ceux
             # qu'il a créés ou validés pour un autre agenda.
