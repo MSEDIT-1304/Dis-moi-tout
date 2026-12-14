@@ -169,7 +169,7 @@
 
 
 
-    {% if not est_admin %}
+    {% if not est_admin and not est_enfant %}
     <section class="member-account-delete" id="delete-account">
         <a href="#delete-account-form" class="member-delete-link">Supprimer mon compte</a>
         <form id="delete-account-form" method="POST"
