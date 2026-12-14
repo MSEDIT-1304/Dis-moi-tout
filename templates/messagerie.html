@@ -47,6 +47,74 @@
 .reply-composer-preview button{float:right;border:0;background:transparent;color:#8f2458;cursor:pointer;font-size:16px}
 .message.reply-selected{outline:2px solid rgba(165,45,104,.28)}
 @media(max-width:700px){.messaging-wrap{grid-template-columns:1fr;margin:8px auto;gap:10px}.message-area{min-height:350px}.message-list{max-height:400px}.messaging-panel{padding:12px}.conversation-box .send-form{padding:10px}.messaging-button{padding:8px 12px;font-size:13px}}
+
+/* =====================================================
+   NOTIFICATIONS LISTES DE COURSES
+   CADRES ROSES ET BLEUS PLUS COMPACTS
+   PC ET MOBILE — NE PAS TOUCHER AUX AUTRES MESSAGES
+   ===================================================== */
+
+html body .messaging-wrap .message:has(> .message-content > strong) {
+    display: block !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: 6px 10px !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+
+html body .messaging-wrap .message:has(> .message-content > strong) .message-content {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.2 !important;
+}
+
+html body .messaging-wrap .message:has(> .message-content > strong) .message-content strong {
+    display: block !important;
+    margin: 0 0 3px !important;
+    padding: 0 !important;
+    line-height: 1.2 !important;
+}
+
+html body .messaging-wrap .message:has(> .message-content > strong) .message-content p {
+    margin: 2px 0 !important;
+    padding: 0 !important;
+    line-height: 1.25 !important;
+}
+
+html body .messaging-wrap .message:has(> .message-content > strong) .delete-message-form {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 2px 0 0 !important;
+    padding: 0 !important;
+    line-height: 1 !important;
+}
+
+html body .messaging-wrap .message:has(> .message-content > strong) .reply-message-button {
+    display: inline-block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 3px 0 0 !important;
+    padding: 3px 8px !important;
+    line-height: 1.2 !important;
+}
+
+@media (max-width: 700px) {
+    html body .messaging-wrap .message:has(> .message-content > strong) {
+        padding: 6px 8px !important;
+    }
+
+    html body .messaging-wrap .message:has(> .message-content > strong) .message-content p {
+        margin: 2px 0 !important;
+    }
+}
+
 </style>
 <div class="messaging-wrap">
   <section class="messaging-panel">
