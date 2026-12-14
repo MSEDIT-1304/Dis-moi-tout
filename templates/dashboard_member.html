@@ -46,9 +46,12 @@
                 </div>
                 <div>
                     <label for="photo-nouveau">Photo (facultative, 5 Mo max.)</label>
-                    <input type="file" id="photo-nouveau" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="photo-input-cache">
+                    <div class="photo-file-control">
+                        <label for="photo-nouveau" class="photo-file-button">Choisir un fichier</label>
+                        <input type="file" id="photo-nouveau" name="photo"
+                               accept="image/jpeg,image/png,image/webp,image/gif">
+                    </div>
                 </div>
-            </div>
 
             <div id="partage-agendas" style="display: none;">
                 <label class="members-checkbox">
@@ -823,30 +826,30 @@
     border: 1px solid #ccc;
     border-radius: 6px;
     background: white;
-    overflow: hidden;
 }
 
 .photo-file-button {
-    display: inline-block;
-    padding: 4px 8px;
+    display: inline-block !important;
+    margin: 0 !important;
+    padding: 5px 9px;
     background: #efefef;
     border: 1px solid #999;
     border-radius: 3px;
-    color: black;
+    color: black !important;
     font: 14px Arial, sans-serif;
-    white-space: nowrap;
+    cursor: pointer;
 }
 
 .photo-file-control input[type="file"] {
-    position: absolute;
-    inset: 0;
-    width: 100% !important;
-    height: 100% !important;
-    opacity: 0;
-    cursor: pointer;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
     padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
     border: 0 !important;
-    z-index: 2;
 }
 </style>
 
