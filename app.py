@@ -99,11 +99,11 @@ TRIAL_LINK = "https://buy.stripe.com/00w28s2wifc1cmn7PW9fW0g"
 
 # Abonnement mensuel : 7 € TTC
 PRICE_MONTHLY = 7
-STRIPE_LINK_MONTHLY = "https://buy.stripe.com/4gMaEYef0aVL9ab1ry9fW1a"
+STRIPE_LINK_MONTHLY = "https://buy.stripe.com/7sY5kEdaW2pf9abc6c9fW18"
 
 # Abonnement annuel : 70 € TTC
 PRICE_YEARLY = 70
-STRIPE_LINK_YEARLY = "https://buy.stripe.com/28E8wQ9YK0h7fyz9Y49fW16"
+STRIPE_LINK_YEARLY = "https://buy.stripe.com/5kQ3cw1se5Br4TV8U09fW19"
 
 
 
