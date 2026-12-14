@@ -139,8 +139,8 @@
 
     </section>
 
-    <section class="delete-account-card">
-        {% if admin or (membre and (membre['role'] or '')|lower != 'enfant') %}
+    {% if admin or (membre and (membre['role'] or '')|lower != 'enfant') %}
+    <section class="delete-account-card">    
         <h2>Supprimer mon compte</h2>
         {% if admin %}
             <p>Cette action supprimera définitivement votre compte administrateur, toute la famille, les comptes des membres et les données associées.</p>
