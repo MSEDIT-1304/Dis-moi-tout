@@ -2846,6 +2846,7 @@ def create_member(
     prenom,
     nom,
     email,
+    date_naissance="",
     peut_modifier=True,
     role="enfant",
     acces_agenda_admin=False,
@@ -2866,6 +2867,7 @@ def create_member(
             prenom,
             nom,
             email,
+            date_naissance,
             password,
             role,
             peut_modifier,
@@ -2873,13 +2875,14 @@ def create_member(
             acces_agenda_admin_pro,
             acces_agenda_admin_perso
         )
-        VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
         """,
         (
             famille_id,
             prenom,
             nom,
             email,
+            date_naissance,
             role,
             1 if peut_modifier else 0,
             1 if acces_agenda_admin and autorise else 0,
@@ -2887,7 +2890,6 @@ def create_member(
             1 if acces_agenda_admin_perso and autorise else 0
         )
     )
-
     conn.commit()
     conn.close()
 
@@ -3016,6 +3018,7 @@ def add_member():
     prenom = request.form.get("prenom", "").strip()
     nom = request.form.get("nom", "").strip()
     email = request.form.get("email", "").strip().lower()
+    date_naissance = request.form.get("date_naissance", "").strip()
     role = request.form.get("role", "enfant").strip().lower()
 
     peut_modifier = request.form.get("peut_modifier") == "oui"
@@ -3140,6 +3143,7 @@ def add_member():
         prenom=prenom,
         nom=nom,
         email=email,
+        date_naissance=date_naissance,
         peut_modifier=peut_modifier,
         role=role,
         acces_agenda_admin_pro=acces_agenda_admin_pro,
@@ -3225,6 +3229,7 @@ def edit_member_route(membre_id):
     prenom = request.form.get("prenom", "").strip()
     nom = request.form.get("nom", "").strip()
     email = request.form.get("email", "").strip().lower()
+    date_naissance = request.form.get("date_naissance", "").strip()
     role = request.form.get("role", "enfant").strip().lower()
     peut_modifier = 1 if request.form.get("peut_modifier") == "oui" else 0
     # Même règle que lors de l'ajout : les accès PRO/PERSO
@@ -3365,7 +3370,7 @@ def edit_member_route(membre_id):
     cursor.execute(
         """
         UPDATE membres
-        SET prenom = ?, nom = ?, email = ?, role = ?, peut_modifier = ?,
+        SET prenom = ?, nom = ?, email = ?, date_naissance = ?, role = ?, peut_modifier = ?,
             acces_agenda_admin_pro = ?, acces_agenda_admin_perso = ?,
             garde_partagee = ?, frequence_garde = ?, prochaine_date_garde = ?,
             jour_debut_garde = ?, heure_debut_garde = ?, jour_fin_garde = ?, heure_fin_garde = ?,
@@ -3375,7 +3380,7 @@ def edit_member_route(membre_id):
         WHERE id = ? AND famille_id = ?
         """,
         (
-            prenom, nom, email, role, peut_modifier,
+            prenom, nom, email, date_naissance, role, peut_modifier,
             acces_agenda_admin_pro, acces_agenda_admin_perso,
             1 if garde_partagee else 0, frequence_garde, prochaine_date_garde,
             jour_debut_garde, heure_debut_garde, jour_fin_garde, heure_fin_garde,
