@@ -3390,6 +3390,17 @@ def edit_member_route(membre_id):
         )
     )
     modifie = cursor.rowcount > 0
+    # Enregistrement indépendant de la date de naissance
+    # lors de la modification d'un membre.
+    if modifie and date_naissance:
+        cursor.execute(
+            """
+            UPDATE membres
+            SET date_naissance = ?
+            WHERE id = ? AND famille_id = ?
+            """,
+            (date_naissance, membre_id, famille_id)
+        )
 
     if modifie:
         # L'association est gérée depuis la fiche de CHAQUE EX-CONJOINT :
