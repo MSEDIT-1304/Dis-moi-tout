@@ -166,22 +166,6 @@
         </p>
     </section>
 
-
-
-
-    {% if not est_admin and not est_enfant %}
-    <section class="member-account-delete" id="delete-account">
-        <a href="#delete-account-form" class="member-delete-link">Supprimer mon compte</a>
-        <form id="delete-account-form" method="POST"
-              action="{{ url_for('delete_account') }}"
-              onsubmit="return confirm('Confirmez-vous la suppression définitive de votre compte et de vos données ? Cette action est irréversible.');">
-            <label for="delete-account-confirmation">Pour confirmer, saisissez SUPPRIMER :</label>
-            <input id="delete-account-confirmation" name="confirmation"
-                   type="text" autocomplete="off" required>
-            <button type="submit" class="calendar-delete">Confirmer la suppression de mon compte</button>
-        </form>
-    </section>
-    {% endif %}
 </div>
 
 <dialog id="calendar-event-dialog" class="calendar-event-dialog">
