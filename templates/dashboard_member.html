@@ -811,13 +811,42 @@
     .member-actions { width:100%; }
     .member-edit[open] { width:100%; }
 }
-/* Masquer uniquement le texte "Aucun fichier choisi" */
-.photo-input-cache {
-    font-size: 0;
+/* Champ photo : bouton visible, nom de fichier masqué */
+.photo-file-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 49px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+    overflow: hidden;
 }
 
-.photo-input-cache::file-selector-button {
-    font-size: 14px;
+.photo-file-button {
+    display: inline-block;
+    padding: 4px 8px;
+    background: #efefef;
+    border: 1px solid #999;
+    border-radius: 3px;
+    color: black;
+    font: 14px Arial, sans-serif;
+    white-space: nowrap;
+}
+
+.photo-file-control input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    opacity: 0;
+    cursor: pointer;
+    padding: 0 !important;
+    border: 0 !important;
+    z-index: 2;
 }
 </style>
 
