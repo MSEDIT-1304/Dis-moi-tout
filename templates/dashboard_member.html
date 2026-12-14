@@ -46,7 +46,7 @@
                 </div>
                 <div>
                     <label for="photo-nouveau">Photo (facultative, 5 Mo max.)</label>
-                    <input type="file" id="photo-nouveau" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+                    <input type="file" id="photo-nouveau" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" class="photo-input-cache">
                 </div>
             </div>
 
@@ -810,6 +810,14 @@
     }
     .member-actions { width:100%; }
     .member-edit[open] { width:100%; }
+}
+/* Masquer uniquement le texte "Aucun fichier choisi" */
+.photo-input-cache {
+    font-size: 0;
+}
+
+.photo-input-cache::file-selector-button {
+    font-size: 14px;
 }
 </style>
 
