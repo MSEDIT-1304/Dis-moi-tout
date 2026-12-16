@@ -8780,7 +8780,14 @@ def gestion_comptes_acces():
     return render_template("mot_de_passe_comptes.html", espace=espace)
 
 
-
+@app.route("/gestion-comptes/verrouiller", methods=["POST"])
+def gestion_comptes_verrouiller():
+    """Verrouille explicitement les deux espaces de gestion des comptes."""
+    if not admin_required():
+        return redirect(url_for("home"))
+    session.pop("gestion_comptes_authorized", None)
+    return redirect(url_for("calendar"))
+    
 @app.route("/gestion-comptes", methods=["GET", "POST"])
 def gestion_comptes():
     if not session.get("gestion_comptes_authorized"):
