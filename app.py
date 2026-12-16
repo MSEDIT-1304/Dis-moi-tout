@@ -8842,6 +8842,19 @@ def gestion_comptes_espace(espace):
 
     if request.method == "POST":
         action = request.form.get("action", "mouvement")
+
+        if action == "modifier_mouvement":
+            mouvement_id = request.form.get("mouvement_id", type=int)
+            mouvement_existant = conn.execute("""
+                SELECT id, prochaine_occurrence
+                FROM gestion_comptes_mouvements
+                WHERE id = ? AND admin_id = ? AND espace = ?
+            """, (mouvement_id, admin_id, espace)).fetchone() if mouvement_id else None
+
+            if not mouvement_existant:
+                conn.close()
+                flash("Ce mouvement est introuvable.", "error")
+                return redirect(url_for(endpoint))
         if action == "ajouter_categorie":
             nom = request.form.get("nom_categorie", "").strip()[:60]
             couleur = request.form.get("couleur_categorie", "#A52D68").strip()
@@ -8918,18 +8931,43 @@ def gestion_comptes_espace(espace):
             flash("Vérifiez le type, le libellé, la catégorie, le montant et la date.", "error")
             return redirect(url_for(endpoint))
 
-        prochaine = _date_recurrence_suivante(date_operation, frequence) if frequence else None
-        conn.execute("""
-            INSERT INTO gestion_comptes_mouvements
-                (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes,
-                 espace, frequence, prochaine_occurrence)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (admin_id, type_mouvement, libelle, categorie, montant, date_operation,
-              notes, espace, frequence, prochaine))
+        
+        
+        if action == "modifier_mouvement":
+            if mouvement_existant["prochaine_occurrence"] is None:
+                prochaine = None
+            else:
+                prochaine = _date_recurrence_suivante(date_operation, frequence) if frequence else None
+
+            conn.execute("""
+                UPDATE gestion_comptes_mouvements
+                SET type_mouvement = ?, libelle = ?, categorie = ?, montant = ?,
+                    date_operation = ?, notes = ?, frequence = ?, prochaine_occurrence = ?
+                WHERE id = ? AND admin_id = ? AND espace = ?
+            """, (
+                type_mouvement, libelle, categorie, montant, date_operation,
+                notes, frequence, prochaine, mouvement_id, admin_id, espace
+            ))
+            message = "Mouvement modifié."
+
+        else:
+            prochaine = _date_recurrence_suivante(date_operation, frequence) if frequence else None
+
+            conn.execute("""
+                INSERT INTO gestion_comptes_mouvements
+                    (admin_id, type_mouvement, libelle, categorie, montant, date_operation, notes,
+                     espace, frequence, prochaine_occurrence)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                admin_id, type_mouvement, libelle, categorie, montant,
+                date_operation, notes, espace, frequence, prochaine
+            ))
+            message = "Mouvement enregistré."
+
         conn.commit()
         conn.close()
-        flash("Mouvement enregistré.", "success")
-        return redirect(url_for(endpoint))
+        flash(message, "success")
+        return redirect(url_for(endpoint, mois=request.form.get("mois", datetime.now().strftime("%Y-%m"))))
 
     # Génération à l'ouverture des échéances récurrentes arrivées à terme.
     # Chaque occurrence est créée une seule fois et conserve la règle de répétition.
