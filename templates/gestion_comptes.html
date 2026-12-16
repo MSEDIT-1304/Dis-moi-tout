@@ -26,6 +26,8 @@
 .gestion-comptes-page .gc-month input { width:auto; }
 .gestion-comptes-page .gc-button { border:0; border-radius:9px; padding:10px 16px; background:#A52D68; color:#fff; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
 .gestion-comptes-page .gc-button:hover { background:#84204f; }
+.gestion-comptes-page .gc-lock-wrap { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.gestion-comptes-page .gc-lock-note { color:#79546a; font-size:11px; text-align:center; }
 .gestion-comptes-page .gc-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:22px; }
 .gestion-comptes-page .gc-card, .gestion-comptes-page .gc-panel { background:#fff8fb; border:1px solid #d99ab8; border-radius:14px; padding:17px; box-shadow:0 2px 8px rgba(100,30,65,.05); }
 .gestion-comptes-page .gc-card span { display:block; font-size:14px; color:#79546a; }
@@ -78,6 +80,12 @@
             <input id="gc-mois" type="month" name="mois" value="{{ mois }}">
                 <button class="gc-button" type="submit">Afficher</button>
             </form>
+            <div class="gc-lock-wrap">
+                <form method="POST" action="{{ url_for('gestion_comptes_verrouiller') }}">
+                    <button class="gc-button gc-lock-button" type="submit">🔒 Verrouiller l’accès</button>
+                </form>
+                <small class="gc-lock-note">Le mot de passe vous sera demandé à la prochaine ouverture.</small>
+            </div>
         </div>
     </header>
 
