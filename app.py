@@ -8780,13 +8780,6 @@ def gestion_comptes_acces():
     return render_template("mot_de_passe_comptes.html", espace=espace)
 
 
-@app.before_request
-def retirer_autorisation_gestion_comptes_hors_espace():
-    # Les fichiers statiques ne constituent pas une sortie de page.
-    endpoints_autorises = {"gestion_comptes_acces", "gestion_comptes", "gestion_comptes_pro", "static"}
-    if session.get("gestion_comptes_authorized") and request.endpoint not in endpoints_autorises:
-        session.pop("gestion_comptes_authorized", None)
-
 
 @app.route("/gestion-comptes", methods=["GET", "POST"])
 def gestion_comptes():
