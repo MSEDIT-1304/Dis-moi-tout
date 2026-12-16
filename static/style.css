@@ -7018,5 +7018,10 @@ html body .messaging-wrap .message:has(.message-content > strong) .reply-message
         padding: 7px 8px !important;
     }
 }
-
+/* GESTION DES MEMBRES — TITRE PLUS PETIT SUR PC */
+@media (min-width: 769px) {
+    html body .members-dashboard > .members-header h1 {
+        font-size: 23px !important;
+    }
+}
 
