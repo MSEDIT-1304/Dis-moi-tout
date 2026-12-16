@@ -3048,7 +3048,7 @@ def add_member():
             flash(str(erreur))
             return redirect(url_for("members"))
 
-    roles_autorises = ["enfant", "conjoint", "ex-conjoint", "grands-parents-autre"]
+    roles_autorises = ["enfant", "conjoint", "ex-conjoint", "parents", "grands-parents", "autre"]
 
     if role not in roles_autorises:
         flash("Catégorie de membre invalide.")
@@ -3245,7 +3245,7 @@ def edit_member_route(membre_id):
         flash("Veuillez renseigner le prénom et le nom.")
         return redirect(url_for("members"))
 
-    if role not in ("enfant", "conjoint", "ex-conjoint", "grands-parents-autre"):
+    if role not in ("enfant", "conjoint", "ex-conjoint", "parents", "grands-parents", "autre"):
         flash("Catégorie de membre invalide.")
         return redirect(url_for("members"))
 
