@@ -174,7 +174,17 @@
                     <thead><tr><th>Date</th><th>Mouvement</th><th>Catégorie</th><th>Montant</th></tr></thead>
                     <tbody>
                     {% for mouvement in mouvements %}
-                        <tr class="gc-history-row" {% if mouvement['categorie'] and couleurs_categories.get(mouvement['categorie']) %}style="background-color:{{ couleurs_categories.get(mouvement['categorie']) }}"{% endif %}>
+                        <tr class="gc-history-row gc-editable-row"
+                            data-id="{{ mouvement['id'] }}"
+                            data-type="{{ mouvement['type_mouvement'] }}"
+                            data-date="{{ mouvement['date_operation'] }}"
+                            data-libelle="{{ mouvement['libelle']|e }}"
+                            data-categorie="{{ (mouvement['categorie'] or '')|e }}"
+                            data-montant="{{ mouvement['montant'] }}"
+                            data-frequence="{{ mouvement['frequence'] or '' }}"
+                            data-notes="{{ (mouvement['notes'] or '')|e }}"
+                            title="Cliquer pour modifier ce mouvement"
+                            {% if mouvement['categorie'] and couleurs_categories.get(mouvement['categorie']) %}style="background-color:{{ couleurs_categories.get(mouvement['categorie']) }}"{% endif %}>
                             <td>{{ mouvement['date_operation'][8:10] }}/{{ mouvement['date_operation'][5:7] }}/{{ mouvement['date_operation'][:4] }}</td>
                             <td><span class="gc-kind {{ mouvement['type_mouvement'] }}">{{ 'Recette' if mouvement['type_mouvement'] == 'recette' else 'Dépense' }}</span><br><strong>{{ mouvement['libelle'] }}</strong>{% if mouvement['frequence'] %}<br><small class="gc-repeat-label">↻ {{ {'mensuel':'Mensuel','trimestriel':'Trimestriel','six_mois':'Tous les 6 mois','annuel':'Annuel'}.get(mouvement['frequence'], '') }}</small>{% endif %}{% if mouvement['notes'] %}<br><small>{{ mouvement['notes'] }}</small>{% endif %}</td>
                             <td>{{ mouvement['categorie'] or '—' }}</td>
@@ -188,6 +198,165 @@
                 <p class="gc-empty">Aucun mouvement enregistré pour ce mois.</p>
             {% endif %}
         </section>
+        </div>
+</div>
+
+<!-- Fenêtre de modification d'un mouvement -->
+<div id="gc-edit-modal" hidden>
+    <div class="gc-edit-box">
+        <button type="button" id="gc-edit-close" class="gc-edit-close">×</button>
+        <h2>Modifier le mouvement</h2>
+
+        <form method="POST" action="{{ url_for(endpoint) }}" id="gc-edit-form">
+            <input type="hidden" name="action" value="modifier_mouvement">
+            <input type="hidden" name="mouvement_id" id="gc-edit-id">
+            <input type="hidden" name="mois" value="{{ mois }}">
+
+            <div class="gc-form-grid">
+                <div class="gc-field">
+                    <label for="gc-edit-type">Type</label>
+                    <select id="gc-edit-type" name="type_mouvement" required>
+                        <option value="depense">Dépense</option>
+                        <option value="recette">Recette</option>
+                    </select>
+                </div>
+
+                <div class="gc-field">
+                    <label for="gc-edit-date">Date</label>
+                    <input id="gc-edit-date" type="date" name="date_operation" required>
+                </div>
+
+                <div class="gc-field gc-full">
+                    <label for="gc-edit-libelle">Libellé</label>
+                    <input id="gc-edit-libelle" type="text" name="libelle" maxlength="160" required>
+                </div>
+
+                <div class="gc-field">
+                    <label for="gc-edit-categorie">Catégorie</label>
+                    <select id="gc-edit-categorie" name="categorie">
+                        <option value="">Choisir…</option>
+                        {% for categorie_item in categories %}
+                        <option value="{{ categorie_item['nom'] }}">{{ categorie_item['nom'] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="gc-field">
+                    <label for="gc-edit-montant">Montant (€)</label>
+                    <input id="gc-edit-montant" type="number" name="montant" min="0.01" step="0.01" required>
+                </div>
+
+                <div class="gc-field gc-full gc-repeat">
+                    <label for="gc-edit-frequence">Répéter ce mouvement</label>
+                    <select id="gc-edit-frequence" name="frequence">
+                        <option value="">Ne pas répéter</option>
+                        <option value="mensuel">Chaque mois</option>
+                        <option value="trimestriel">Chaque trimestre</option>
+                        <option value="six_mois">Tous les 6 mois</option>
+                        <option value="annuel">Chaque année</option>
+                    </select>
+                </div>
+
+                <div class="gc-field gc-full">
+                    <label for="gc-edit-notes">Note (facultatif)</label>
+                    <textarea id="gc-edit-notes" name="notes" maxlength="1000"></textarea>
+                </div>
+            </div>
+
+            <button type="submit" class="gc-button gc-edit-save" title="Enregistrer">💾</button>
+        </form>
     </div>
 </div>
+
+<style>
+#gc-edit-modal[hidden] {
+    display: none !important;
+}
+#gc-edit-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(0,0,0,.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+#gc-edit-modal .gc-edit-box {
+    position: relative;
+    background: #fff8fb;
+    border: 1px solid #d99ab8;
+    border-radius: 14px;
+    padding: 20px;
+    width: 100%;
+    max-width: 540px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+#gc-edit-modal h2 {
+    color: #8B2457;
+    margin: 0 35px 18px 0;
+}
+#gc-edit-modal .gc-edit-close {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    border: 0;
+    background: none;
+    color: #8B2457;
+    font-size: 28px;
+    cursor: pointer;
+}
+#gc-edit-modal .gc-edit-save {
+    display: block;
+    width: auto;
+    min-width: 48px;
+    margin: 14px 0 0 auto;
+    font-size: 20px;
+}
+.gestion-comptes-page tr.gc-editable-row {
+    cursor: pointer;
+}
+</style>
+
+<script>
+(function () {
+    const modal = document.getElementById("gc-edit-modal");
+    const closeButton = document.getElementById("gc-edit-close");
+
+    if (!modal || !closeButton) return;
+
+    document.querySelectorAll(".gc-editable-row").forEach(function (row) {
+        row.addEventListener("click", function () {
+            document.getElementById("gc-edit-id").value = row.dataset.id;
+            document.getElementById("gc-edit-type").value = row.dataset.type;
+            document.getElementById("gc-edit-date").value = row.dataset.date;
+            document.getElementById("gc-edit-libelle").value = row.dataset.libelle;
+            document.getElementById("gc-edit-categorie").value = row.dataset.categorie;
+            document.getElementById("gc-edit-montant").value = row.dataset.montant;
+            document.getElementById("gc-edit-frequence").value = row.dataset.frequence;
+            document.getElementById("gc-edit-notes").value = row.dataset.notes;
+
+            modal.hidden = false;
+        });
+    });
+
+    closeButton.addEventListener("click", function () {
+        modal.hidden = true;
+    });
+
+    modal.addEventListener("click", function (event) {
+        if (event.target === modal) {
+            modal.hidden = true;
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            modal.hidden = true;
+        }
+    });
+})();
+</script>
+
 {% endblock %}
