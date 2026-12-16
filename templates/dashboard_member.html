@@ -46,9 +46,11 @@
                     <label for="role">Catégorie</label>
                     <select id="role" name="role" required>
                         <option value="enfant">Enfant</option>
-                        <option value="conjoint">Conjoint</option>
                         <option value="ex-conjoint">Ex-conjoint</option>
-                        <option value="grands-parents-autre">Grands-parents / Autre</option>
+                        <option value="conjoint">Conjoint</option>
+                        <option value="parents">Parents</option>
+                        <option value="grands-parents">Grands-parents</option>
+                        <option value="autre">Autre</option>
                     </select>
                 </div>
                 <div>
@@ -336,9 +338,11 @@
                                             <label for="role-{{ membre['id'] }}">Catégorie</label>
                                             <select id="role-{{ membre['id'] }}" name="role" required>
                                                 <option value="enfant" {% if membre['role'] == 'enfant' %}selected{% endif %}>Enfant</option>
-                                                <option value="conjoint" {% if membre['role'] == 'conjoint' %}selected{% endif %}>Conjoint</option>
                                                 <option value="ex-conjoint" {% if membre['role'] == 'ex-conjoint' %}selected{% endif %}>Ex-conjoint</option>
-                                                <option value="grands-parents-autre" {% if membre['role'] == 'grands-parents-autre' %}selected{% endif %}>Grands-parents / Autre</option>
+                                                <option value="conjoint" {% if membre['role'] == 'conjoint' %}selected{% endif %}>Conjoint</option>
+                                                <option value="parents" {% if membre['role'] == 'parents' %}selected{% endif %}>Parents</option>
+                                                <option value="grands-parents" {% if membre['role'] == 'grands-parents' %}selected{% endif %}>Grands-parents</option>
+                                                <option value="autre" {% if membre['role'] == 'autre' or membre['role'] == 'grands-parents-autre' %}selected{% endif %}>Autre</option>
                                             </select>
                                         </div>
                                     </div>
