@@ -7221,3 +7221,56 @@ html body .tasks-page-enfant .tasks-calendar-shell {
         padding: 3px !important;
     }
 }
+/* TÂCHES — FORMULAIRE ATTRIBUTION PLUS COMPACT
+   TOUS LES UTILISATEURS — PC ET MOBILE */
+
+html body .tasks-page .tasks-assignment {
+    padding: 10px 12px !important;
+}
+
+html body .tasks-page .tasks-assignment > h2 {
+    margin-bottom: 6px !important;
+}
+
+html body .tasks-page .tasks-assignment .tasks-form {
+    padding: 7px !important;
+    margin: 0 !important;
+}
+
+html body .tasks-page .tasks-assignment .task-entry {
+    padding-bottom: 5px !important;
+    margin-bottom: 5px !important;
+}
+
+html body .tasks-page .tasks-assignment .tasks-field {
+    margin-bottom: 3px !important;
+}
+
+html body .tasks-page .tasks-assignment label {
+    margin-bottom: 2px !important;
+    line-height: 1.15 !important;
+}
+
+html body .tasks-page .tasks-assignment input:not([type="checkbox"]),
+html body .tasks-page .tasks-assignment select {
+    min-height: 28px !important;
+    padding: 4px 7px !important;
+    margin: 2px 0 4px !important;
+}
+
+html body .tasks-page .tasks-assignment textarea {
+    min-height: 34px !important;
+    height: auto !important;
+    padding: 4px 7px !important;
+    margin: 2px 0 4px !important;
+}
+
+html body .tasks-page .tasks-assignment .task-weekdays {
+    gap: 4px !important;
+    margin-top: 2px !important;
+}
+
+html body .tasks-page .tasks-assignment .tasks-form > button {
+    margin-top: 3px !important;
+    padding: 6px 10px !important;
+}
