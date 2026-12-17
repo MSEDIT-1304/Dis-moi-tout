@@ -61,32 +61,56 @@
         {% if recipients %}
         <section class="tasks-card tasks-assignment">
             <h2>Attribuer une mission</h2>
-            <form method="POST" class="tasks-form">
+            <form method="POST" class="tasks-form" id="tasks-assignment-form">
                 <input type="hidden" name="action" value="create">
-                <div class="tasks-form-grid">
-                    <div class="tasks-field tasks-field-title">
-                        <label for="task-title">Mission</label>
-                        <input id="task-title" name="titre" maxlength="120" required placeholder="Ex. Ranger sa chambre">
-                    </div>
-                    <div class="tasks-field">
-                        <label for="task-recipient">Attribuer à</label>
-                        <select id="task-recipient" name="destinataire_id" required>
-                            {% for person in recipients %}
-                            <option value="{{ person.id }}" data-type="{{ person.type }}">{{ person.label }}</option>
-                            {% endfor %}
-                        </select>
-                        <input type="hidden" id="task-recipient-type" name="destinataire_type" value="{{ recipients[0].type }}">
-                    </div>
-                    <div class="tasks-field">
-                        <label for="task-date">Date limite</label>
-                        <input id="task-date" type="date" name="date_echeance">
+            
+                <div class="tasks-field">
+                    <label for="task-recipient">Attribuer à</label>
+                    <select id="task-recipient" name="destinataire_id" required>
+                        {% for person in recipients %}
+                        <option value="{{ person.id }}" data-type="{{ person.type }}">{{ person.label }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="hidden" id="task-recipient-type" name="destinataire_type" value="{{ recipients[0].type }}">
+                </div>
+            
+                <div id="task-entries">
+                    <div class="task-entry">
+                        <div class="tasks-field tasks-field-title">
+                            <label>Mission</label>
+                            <input name="task_titre[]" maxlength="120" required placeholder="Ex. Ranger sa chambre">
+            
+                            <div class="task-weekdays">
+                                {% for jour, label in [('lun','Lun.'),('mar','Mar.'),('mer','Mer.'),('jeu','Jeu.'),('ven','Ven.'),('sam','Sam.'),('dim','Dim.')] %}
+                                <label><input type="checkbox" name="task_days_0" value="{{ jour }}"> {{ label }}</label>
+                                {% endfor %}
+                            </div>
+                        </div>
+            
+                        <div class="tasks-field">
+                            <label>Répétition</label>
+                            <select name="task_frequency[]" class="task-frequency">
+                                <option value="none">Une seule fois</option>
+                                <option value="weekly">Toutes les semaines</option>
+                                <option value="biweekly">Une semaine sur deux</option>
+                                <option value="monthly">1 fois par mois</option>
+                            </select>
+                        </div>
+            
+                        <div class="tasks-field task-date-field">
+                            <label>Date limite / premier jour</label>
+                            <input type="date" name="task_date[]">
+                        </div>
+            
+                        <div class="tasks-field tasks-field-description">
+                            <label>Précisions (facultatif)</label>
+                            <textarea name="task_description[]" rows="2" maxlength="1000" placeholder="Précisions utiles..."></textarea>
+                        </div>
                     </div>
                 </div>
-                <div class="tasks-field tasks-field-description">
-                    <label for="task-description">Précisions (facultatif)</label>
-                    <textarea id="task-description" name="description" rows="2" maxlength="1000" placeholder="Précisions utiles..."></textarea>
-                </div>
-                <button type="submit">Ajouter la mission</button>
+            
+                <button type="button" id="add-task-entry">+ Ajouter une tâche</button>
+                <button type="submit">Enregistrer les tâches</button>
             </form>
         </section>
         {% endif %}
@@ -104,6 +128,43 @@
 }
 .tasks-page .task-delete:hover { background: #8FB8DE; }
 .tasks-page .task-check { display: inline-block; font-weight: 700; }
+.task-weekdays {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 7px;
+    margin-top: 5px;
+    white-space: nowrap;
+}
+
+.task-weekdays label {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 11px;
+    font-weight: normal;
+    margin: 0;
+}
+
+.task-weekdays input {
+    width: 12px;
+    height: 12px;
+    margin: 0;
+}
+
+.task-entry {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(139,36,87,.2);
+}
+
+.task-entry .task-date-field {
+    display: none;
+}
+
+.task-entry .task-date-field.visible {
+    display: block;
+}
 </style>
 
 <script>
