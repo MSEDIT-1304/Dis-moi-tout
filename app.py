@@ -1970,7 +1970,20 @@ def init_database():
         CREATE INDEX IF NOT EXISTS idx_taches_destinataire
         ON taches(famille_id, destinataire_type, destinataire_id, terminee)
     """)
+    # Tâches répétitives : ajout de colonnes sans toucher aux missions existantes.
+    colonnes_taches = {
+        row[1] for row in cursor.execute("PRAGMA table_info(taches)").fetchall()
+    }
 
+    for colonne, definition in {
+        "frequence": "TEXT DEFAULT 'none'",
+        "jours_repetition": "TEXT DEFAULT ''",
+        "date_debut_repetition": "TEXT"
+    }.items():
+        if colonne not in colonnes_taches:
+            cursor.execute(
+                f"ALTER TABLE taches ADD COLUMN {colonne} {definition}"
+            )
     # Gestion des comptes : mouvements privés à l'administrateur connecté.
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS gestion_comptes_mouvements (
@@ -6900,20 +6913,91 @@ def taches_missions():
 
         if action == "complete":
             task_id = request.form.get("task_id", type=int)
+
             task = conn.execute("""
-                SELECT id FROM taches
+                SELECT * FROM taches
                 WHERE id=? AND famille_id=?
                   AND destinataire_type=? AND destinataire_id=?
                   AND terminee=0
             """, (task_id, family_id, kind, user_id)).fetchone()
+
             if task:
-                conn.execute("""
-                    UPDATE taches SET terminee=1, completed_at=CURRENT_TIMESTAMP
-                    WHERE id=? AND famille_id=? AND terminee=0
-                """, (task_id, family_id))
-                conn.commit()
-                send_task_push_notification(conn, task_id, "completed")
-                flash("Mission validée !")
+                frequence = task["frequence"] or "none"
+
+                if frequence == "none":
+                    conn.execute("""
+                        UPDATE taches
+                        SET terminee=1, completed_at=CURRENT_TIMESTAMP
+                        WHERE id=? AND famille_id=? AND terminee=0
+                    """, (task_id, family_id))
+                    conn.commit()
+                    send_task_push_notification(conn, task_id, "completed")
+                    flash("Mission validée !")
+
+                else:
+                    jours = json.loads(task["jours_repetition"] or "[]")
+                    echeance_actuelle = task["date_echeance"]
+
+                    if frequence == "monthly":
+                        date_actuelle = date.fromisoformat(
+                            echeance_actuelle or date.today().isoformat()
+                        )
+                        mois = date_actuelle.month + 1
+                        annee = date_actuelle.year
+                        if mois > 12:
+                            mois = 1
+                            annee += 1
+                        jour = min(
+                            date_actuelle.day,
+                            pycal.monthrange(annee, mois)[1]
+                        )
+                        prochaine = date(annee, mois, jour)
+
+                    else:
+                        jours_semaine = {
+                            "lun": 0, "mar": 1, "mer": 2,
+                            "jeu": 3, "ven": 4, "sam": 5, "dim": 6
+                        }
+                        indices = sorted(
+                            jours_semaine[j]
+                            for j in jours if j in jours_semaine
+                        )
+
+                        actuelle = date.fromisoformat(
+                            echeance_actuelle or date.today().isoformat()
+                        )
+                        prochaine = None
+
+                        for decalage in range(1, 22):
+                            candidate = actuelle + timedelta(days=decalage)
+                            if candidate.weekday() not in indices:
+                                continue
+
+                            if frequence == "biweekly":
+                                debut = task["date_debut_repetition"]
+                                if debut:
+                                    ancre = date.fromisoformat(debut)
+                                    semaines = (candidate - ancre).days // 7
+                                    if semaines % 2 != 0:
+                                        continue
+
+                            prochaine = candidate
+                            break
+
+                    if prochaine:
+                        conn.execute("""
+                            UPDATE taches
+                            SET date_echeance=?,
+                                terminee=0,
+                                completed_at=NULL
+                            WHERE id=? AND famille_id=?
+                        """, (prochaine.isoformat(), task_id, family_id))
+                        conn.commit()
+                        send_task_push_notification(conn, task_id, "completed")
+                        flash("Mission validée ! Prochaine échéance enregistrée.")
+                    else:
+                        flash("Impossible de calculer la prochaine échéance.")
+
             conn.close()
             return redirect(url_for("taches_missions"))
 
@@ -6934,16 +7018,17 @@ def taches_missions():
             conn.close()
             return redirect(url_for("taches_missions"))
 
-        titre = request.form.get("titre", "").strip()[:120]
-        description = request.form.get("description", "").strip()[:1000]
-        echeance = request.form.get("date_echeance", "").strip() or None
         target_type = request.form.get("destinataire_type", "").strip()
         target_id = request.form.get("destinataire_id", type=int)
         target = None
+
         if target_type == "admin":
-            fam = conn.execute("SELECT admin_id FROM famille WHERE id=?", (family_id,)).fetchone()
+            fam = conn.execute(
+                "SELECT admin_id FROM famille WHERE id=?", (family_id,)
+            ).fetchone()
             if fam and int(fam["admin_id"]) == target_id:
                 target = ("admin", target_id)
+
         elif target_type == "membre":
             target = conn.execute("""
                 SELECT id, role, garde_partagee
@@ -6953,7 +7038,7 @@ def taches_missions():
                 target = ("membre", target_id, target["role"], target["garde_partagee"])
 
         allowed = False
-        if target and titre:
+        if target:
             if kind == "admin":
                 allowed = (target[0] == "admin" and target[1] == user_id) or (
                     target[0] == "membre" and target[2] in ("enfant", "conjoint")
@@ -6964,33 +7049,103 @@ def taches_missions():
                     (user_id, family_id)
                 ).fetchone()
                 my_role = me["role"] if me else ""
+
                 if my_role == "conjoint":
                     allowed = (target[0] == "admin") or (
                         target[0] == "membre" and target[2] == "enfant"
                     )
                 elif my_role == "ex-conjoint":
-                    allowed = target[0] == "membre" and target[2] == "enfant" and bool(target[3])
-                elif my_role == "enfant":
-                    allowed = False
+                    allowed = (
+                        target[0] == "membre"
+                        and target[2] == "enfant"
+                        and bool(target[3])
+                    )
+
+        titres = request.form.getlist("task_titre[]")
+
+        # Compatibilité avec l'ancien formulaire à mission unique.
+        if not titres:
+            titres = [request.form.get("titre", "")]
+
+        frequences = request.form.getlist("task_frequency[]")
+        dates = request.form.getlist("task_date[]")
+        descriptions = request.form.getlist("task_description[]")
+
+        missions_creees = 0
 
         if allowed:
-            conn.execute("""
-                INSERT INTO taches
-                (famille_id,titre,description,date_echeance,assignateur_type,assignateur_id,
-                 destinataire_type,destinataire_id)
-                VALUES (?,?,?,?,?,?,?,?)
-            """, (family_id, titre, description, echeance, kind, user_id, target[0], target[1]))
-            new_task_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+            for i, titre in enumerate(titres):
+                titre = titre.strip()[:120]
+                if not titre:
+                    continue
 
+                frequence = (
+                    frequences[i] if i < len(frequences) else "none"
+                )
+                if frequence not in ("none", "weekly", "biweekly", "monthly"):
+                    frequence = "none"
 
-            conn.commit()
-            send_task_push_notification(conn, new_task_id, "assigned")
-            flash("Mission ajoutée.")
+                description = (
+                    descriptions[i].strip()[:1000]
+                    if i < len(descriptions) else ""
+                )
+
+                date_saisie = dates[i].strip() if i < len(dates) else ""
+                jours = request.form.getlist(f"task_days_{i}")
+
+                jours_valides = {
+                    "lun", "mar", "mer", "jeu", "ven", "sam", "dim"
+                }
+                jours = [j for j in jours if j in jours_valides]
+                jours_json = json.dumps(jours, ensure_ascii=False)
+
+                if frequence in ("weekly", "biweekly") and not jours:
+                    continue
+
+                if frequence == "monthly" and not date_saisie:
+                    continue
+
+                echeance = date_saisie or None
+                date_debut = (
+                    date_saisie if frequence == "monthly"
+                    else date.today().isoformat() if frequence == "biweekly"
+                    else None
+                )
+
+                conn.execute("""
+                    INSERT INTO taches (
+                        famille_id, titre, description, date_echeance,
+                        assignateur_type, assignateur_id,
+                        destinataire_type, destinataire_id,
+                        frequence, jours_repetition, date_debut_repetition
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    family_id, titre, description, echeance,
+                    kind, user_id, target[0], target[1],
+                    frequence, jours_json, date_debut
+                ))
+
+                new_task_id = conn.execute(
+                    "SELECT last_insert_rowid()"
+                ).fetchone()[0]
+
+                conn.commit()
+                send_task_push_notification(conn, new_task_id, "assigned")
+                missions_creees += 1
+
+            if missions_creees:
+                flash(
+                    "Mission ajoutée." if missions_creees == 1
+                    else f"{missions_creees} missions ajoutées."
+                )
+            else:
+                flash("Aucune mission valide à enregistrer.")
         else:
             flash("Vous n'avez pas l'autorisation d'attribuer cette mission à ce destinataire.")
+
         conn.close()
         return redirect(url_for("taches_missions"))
-
     # Informations de la famille et destinataires autorisés.
     admin_row = conn.execute(
         "SELECT id, prenom FROM admin WHERE id=(SELECT admin_id FROM famille WHERE id=?)",
