@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Tâches & Missions — Dis-moi tout{% endblock %}
 {% block content %}
-<div class="tasks-page">
+<div class="tasks-page{% if current_kind == 'membre' and current_role == 'enfant' %} tasks-page-enfant{% endif %}">
     <header class="tasks-header">
         <h1>Tâches &amp; Missions</h1>
         <p>Les missions de la famille, simplement.</p>
