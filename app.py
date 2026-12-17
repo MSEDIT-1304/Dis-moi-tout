@@ -6898,6 +6898,35 @@ def send_task_push_notification(conn, task_id, event):
 
 
 
+def format_task_schedule(task):
+    """Texte affiché dans la colonne Échéance, sans modifier le fonctionnement des missions."""
+    frequence = (task["frequence"] or "none").strip()
+    jours_labels = {
+        "lun": "Lun.", "mar": "Mar.", "mer": "Mer.",
+        "jeu": "Jeu.", "ven": "Ven.", "sam": "Sam.", "dim": "Dim."
+    }
+    try:
+        jours = json.loads(task["jours_repetition"] or "[]")
+    except (TypeError, ValueError):
+        jours = []
+    jours_texte = " / ".join(jours_labels[j] for j in jours if j in jours_labels)
+
+    if frequence in ("weekly", "biweekly") and jours_texte:
+        if frequence == "biweekly":
+            debut = task["date_debut_repetition"] or task["date_echeance"] or ""
+            date_texte = ""
+            if debut:
+                try:
+                    date_texte = date.fromisoformat(str(debut)[:10]).strftime("%d/%m/%Y")
+                except ValueError:
+                    date_texte = str(debut)
+            return f"{jours_texte} — Une semaine sur deux" + (f" — à partir du {date_texte}" if date_texte else "")
+        return f"{jours_texte} — Toutes les semaines"
+
+    valeur = task["date_echeance"] or ""
+    return valeur.replace("-", "/") if valeur else "—"
+
+
 @app.route("/taches", methods=["GET", "POST"])
 def taches_missions():
     identity = task_identity()
@@ -7038,13 +7067,14 @@ def taches_missions():
                 if frequence in ("weekly", "biweekly") and not jours:
                     continue
 
-                if frequence == "monthly" and not date_saisie:
+                if frequence in ("monthly", "biweekly") and not date_saisie:
                     continue
 
+                # Pour une alternance une semaine sur deux, la date choisie
+                # est le repère de la première semaine de réalisation.
                 echeance = date_saisie or None
                 date_debut = (
-                    date_saisie if frequence == "monthly"
-                    else date.today().isoformat() if frequence == "biweekly"
+                    date_saisie if frequence in ("monthly", "biweekly")
                     else None
                 )
 
@@ -7137,7 +7167,9 @@ def taches_missions():
         recipient = task_person_name(conn,family_id,row["destinataire_type"],row["destinataire_id"],kind,user_id)
         tasks.append({
             "id":row["id"],"titre":row["titre"],"description":row["description"],
-            "date_echeance":row["date_echeance"],"terminee":row["terminee"],
+            "date_echeance":row["date_echeance"],
+            "echeance_affichee":format_task_schedule(row),
+            "terminee":row["terminee"],
             "assignateur":sender,"destinataire":recipient,
             "est_destinataire":row["destinataire_type"]==kind and row["destinataire_id"]==user_id,
             "est_assignateur":row["assignateur_type"]==kind and row["assignateur_id"]==user_id
@@ -7182,6 +7214,7 @@ def taches_actualiser():
             "titre": row["titre"],
             "description": row["description"] or "",
             "date_echeance": row["date_echeance"] or "",
+            "echeance_affichee": format_task_schedule(row),
             "assignateur": task_person_name(conn, family_id, row["assignateur_type"], row["assignateur_id"], kind, user_id),
             "destinataire": task_person_name(conn, family_id, row["destinataire_type"], row["destinataire_id"], kind, user_id),
             "est_destinataire": row["destinataire_type"] == kind and row["destinataire_id"] == user_id,
