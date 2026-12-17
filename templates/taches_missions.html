@@ -7,55 +7,33 @@
         <p>Les missions de la famille, simplement.</p>
     </header>
 
-
-
     <div class="tasks-columns">
         <section class="tasks-card tasks-board">
-            <h2>Mes tableaux de missions</h2>
-            <div class="tasks-table-wrap" id="tasks-table-wrap" {% if not tasks %}style="display:none"{% endif %}>
-                <table class="tasks-table">
-                    <thead>
-                        <tr>
-                            <th>Mission</th>
-                            <th>Attribuée par</th>
-                            <th>Pour</th>
-                            <th>Échéance</th>
-                            <th>État</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tasks-table-body">
-                    {% for task in tasks %}
-                        <tr class="{{ 'task-done' if task.terminee else '' }}">
-                            <td><strong>{{ task.titre }}</strong>{% if task.description %}<small>{{ task.description }}</small>{% endif %}</td>
-                            <td>{{ task.assignateur }}</td>
-                            <td>{{ task.destinataire }}</td>
-                            <td>{{ task.echeance_affichee }}</td>
-                            <td>
-                                {% if task.terminee %}
-                                    <span class="task-check" title="Mission effectuée">Validée ✓</span>
-                                    {% if task.est_assignateur %}
-                                    <form method="POST" class="task-delete-form" onsubmit="return confirm('Supprimer définitivement cette mission de votre tableau ?');">
-                                        <input type="hidden" name="action" value="delete">
-                                        <input type="hidden" name="task_id" value="{{ task.id }}">
-                                        <button type="submit" class="task-delete">Supprimer</button>
-                                    </form>
-                                    {% endif %}
-                                {% elif task.est_destinataire %}
-                                    <form method="POST" class="task-complete-form">
-                                        <input type="hidden" name="action" value="complete">
-                                        <input type="hidden" name="task_id" value="{{ task.id }}">
-                                        <button type="submit" class="task-validate">Valider ✓</button>
-                                    </form>
-                                {% else %}
-                                    <span class="task-pending">En attente</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+            <h2>Mes tâches</h2>
+            <div class="tasks-calendar-shell" id="tasks-calendar"
+                 data-tasks='{{ tasks|tojson|forceescape }}'
+                 data-start="{{ calendar_start }}"
+                 data-end="{{ calendar_end }}">
+                <div class="tasks-calendar-toolbar">
+                    <button type="button" id="tasks-calendar-prev" aria-label="Mois précédent">‹</button>
+                    <h2 id="tasks-calendar-title"></h2>
+                    <button type="button" id="tasks-calendar-next" aria-label="Mois suivant">›</button>
+                    <div class="tasks-calendar-views">
+                        <button type="button" id="tasks-view-month" class="active">Mois</button>
+                        <button type="button" id="tasks-view-week">Semaine</button>
+                    </div>
+                </div>
+                <div id="tasks-calendar-weekdays" class="tasks-calendar-grid">
+                    <span class="tasks-calendar-weekday">Lun</span>
+                    <span class="tasks-calendar-weekday">Mar</span>
+                    <span class="tasks-calendar-weekday">Mer</span>
+                    <span class="tasks-calendar-weekday">Jeu</span>
+                    <span class="tasks-calendar-weekday">Ven</span>
+                    <span class="tasks-calendar-weekday">Sam</span>
+                    <span class="tasks-calendar-weekday">Dim</span>
+                </div>
+                <div id="tasks-calendar-days" class="tasks-calendar-grid" aria-live="polite"></div>
             </div>
-            {% if not tasks %}<p class="tasks-empty" id="tasks-empty">Aucune mission pour le moment.</p>{% endif %}
         </section>
 
         {% if recipients %}
@@ -63,7 +41,6 @@
             <h2>Attribuer une mission</h2>
             <form method="POST" class="tasks-form" id="tasks-assignment-form">
                 <input type="hidden" name="action" value="create">
-            
                 <div class="tasks-field">
                     <label for="task-recipient">Attribuer à</label>
                     <select id="task-recipient" name="destinataire_id" required>
@@ -73,20 +50,17 @@
                     </select>
                     <input type="hidden" id="task-recipient-type" name="destinataire_type" value="{{ recipients[0].type }}">
                 </div>
-            
                 <div id="task-entries">
                     <div class="task-entry">
                         <div class="tasks-field tasks-field-title">
                             <label>Mission</label>
                             <input name="task_titre[]" maxlength="120" required placeholder="Ex. Ranger sa chambre">
-            
                             <div class="task-weekdays">
                                 {% for jour, label in [('lun','Lun.'),('mar','Mar.'),('mer','Mer.'),('jeu','Jeu.'),('ven','Ven.'),('sam','Sam.'),('dim','Dim.')] %}
                                 <label><input type="checkbox" name="task_days_0" value="{{ jour }}"> {{ label }}</label>
                                 {% endfor %}
                             </div>
                         </div>
-            
                         <div class="tasks-field">
                             <label>Répétition</label>
                             <select name="task_frequency[]" class="task-frequency">
@@ -96,19 +70,16 @@
                                 <option value="monthly">1 fois par mois</option>
                             </select>
                         </div>
-            
                         <div class="tasks-field task-date-field">
-                            <label>Date limite / premier jour</label>
-                            <input type="date" name="task_date[]">
+                            <label>Date de début / première réalisation</label>
+                            <input type="date" name="task_date[]" required>
                         </div>
-            
                         <div class="tasks-field tasks-field-description">
                             <label>Précisions (facultatif)</label>
                             <textarea name="task_description[]" rows="2" maxlength="1000" placeholder="Précisions utiles..."></textarea>
                         </div>
                     </div>
                 </div>
-            
                 <button type="button" id="add-task-entry">+ Ajouter une tâche</button>
                 <button type="submit">Enregistrer les tâches</button>
             </form>
@@ -116,58 +87,6 @@
         {% endif %}
     </div>
 </div>
-
-<style>
-.tasks-delete-form, .task-delete-form { margin-top: 5px; }
-.tasks-page .task-delete {
-    padding: 5px 9px;
-    font-size: 12px;
-    border-radius: 7px;
-    background: #A9CBEA;
-    color: #244967;
-}
-.tasks-page .task-delete:hover { background: #8FB8DE; }
-.tasks-page .task-check { display: inline-block; font-weight: 700; }
-.task-weekdays {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 7px;
-    margin-top: 5px;
-    white-space: nowrap;
-}
-
-.task-weekdays label {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 11px;
-    font-weight: normal;
-    color: #244967;
-    margin: 0;
-        
-}
-
-.task-weekdays input {
-    width: 12px;
-    height: 12px;
-    margin: 0;
-}
-
-.task-entry {
-    padding-bottom: 12px;
-    margin-bottom: 12px;
-    border-bottom: 1px solid rgba(139,36,87,.2);
-}
-
-.task-entry .task-date-field {
-    display: none;
-}
-
-.task-entry .task-date-field.visible {
-    display: block;
-}
-</style>
 
 <script>
 (function () {
@@ -180,170 +99,178 @@
         select.addEventListener("change", syncRecipientType);
         syncRecipientType();
     }
-    // Ajouter plusieurs missions dans le même formulaire.
+
     const entries = document.getElementById("task-entries");
     const addTaskButton = document.getElementById("add-task-entry");
-
     if (entries && addTaskButton) {
         let taskIndex = entries.querySelectorAll(".task-entry").length;
-
         function configureTaskEntry(entry) {
             const frequency = entry.querySelector(".task-frequency");
-            const dateField = entry.querySelector(".task-date-field");
-            const dateInput = dateField.querySelector('input[type="date"]');
-            const dateLabel = dateField.querySelector("label");
-
+            const dateInput = entry.querySelector('.task-date-field input[type="date"]');
+            const dateLabel = entry.querySelector(".task-date-field label");
             function updateDateField() {
-                const monthly = frequency.value === "monthly";
-                const oneTime = frequency.value === "none";
-
-                const biweekly = frequency.value === "biweekly";
-                dateField.classList.toggle("visible", monthly || oneTime || biweekly);
-                dateInput.required = monthly || biweekly;
-                dateLabel.textContent = biweekly
-                    ? "Date de la première semaine"
-                    : monthly
-                        ? "Date de début"
-                        : "Date limite";
+                dateInput.required = true;
+                dateLabel.textContent = frequency.value === "none"
+                    ? "Date de réalisation"
+                    : "Date de début / première réalisation";
             }
-
             frequency.addEventListener("change", updateDateField);
             updateDateField();
         }
-
         entries.querySelectorAll(".task-entry").forEach(configureTaskEntry);
-
         addTaskButton.addEventListener("click", function () {
-            const original = entries.querySelector(".task-entry");
-            const newEntry = original.cloneNode(true);
+            const newEntry = entries.querySelector(".task-entry").cloneNode(true);
             const index = taskIndex++;
-
-            newEntry.querySelectorAll('input[type="text"], input[type="date"], textarea')
-                .forEach(input => {
-                    input.value = "";
-                    input.required = input.name === "task_titre[]";
-                });
-
-            newEntry.querySelectorAll('input[type="checkbox"]')
-                .forEach(checkbox => {
-                    checkbox.checked = false;
-                    checkbox.name = "task_days_" + index;
-                });
-
-            newEntry.querySelectorAll("select").forEach(select => {
-                select.selectedIndex = 0;
+            newEntry.querySelectorAll('input:not([type]), input[type="text"], input[type="date"], textarea').forEach(input => {
+                input.value = "";
+                input.required = input.name === "task_titre[]" || input.type === "date";
             });
-
+            newEntry.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
+                checkbox.checked = false;
+                checkbox.name = "task_days_" + index;
+            });
+            newEntry.querySelectorAll("select").forEach(item => item.selectedIndex = 0);
             entries.appendChild(newEntry);
             configureTaskEntry(newEntry);
         });
     }
 
-    const body = document.getElementById("tasks-table-body");
+    const root = document.getElementById("tasks-calendar");
+    if (!root) return;
+    let tasks = JSON.parse(root.dataset.tasks || "[]");
+    const daysContainer = document.getElementById("tasks-calendar-days");
+    const title = document.getElementById("tasks-calendar-title");
+    const weekdays = document.getElementById("tasks-calendar-weekdays");
+    const monthButton = document.getElementById("tasks-view-month");
+    const weekButton = document.getElementById("tasks-view-week");
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
-    if (!body || !refreshUrl) return;
+    let view = "month";
+    let current = new Date();
+    const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 
-    function cell(text, strong) {
-        const td = document.createElement("td");
-        if (strong) {
-            const b = document.createElement("strong");
-            b.textContent = text || "";
-            td.appendChild(b);
-        } else {
-            td.textContent = text || "";
-        }
-        return td;
+    function dateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
     }
-
-    function renderTasks(tasks) {
-        const wrap = document.getElementById("tasks-table-wrap");
-        let empty = document.getElementById("tasks-empty");
-        if (!tasks.length) {
-            if (wrap) wrap.style.display = "none";
-            if (!empty && wrap) {
-                empty = document.createElement("p");
-                empty.id = "tasks-empty";
-                empty.className = "tasks-empty";
-                empty.textContent = "Aucune mission pour le moment.";
-                wrap.parentNode.insertBefore(empty, wrap.nextSibling);
-            }
-            return;
-        }
-        if (wrap) wrap.style.display = "";
-        if (empty) empty.remove();
-        body.replaceChildren();
+    function makeDay(d, outside) {
+        const cell = document.createElement("div");
+        cell.className = "tasks-calendar-day" + (outside ? " is-outside" : "");
+        const number = document.createElement("span");
+        number.className = "tasks-day-number";
+        number.textContent = d.getDate();
+        cell.appendChild(number);
+        const key = dateKey(d);
         tasks.forEach(task => {
-            const tr = document.createElement("tr");
-            const mission = cell(task.titre, true);
-            if (task.description) {
-                const small = document.createElement("small");
-                small.textContent = task.description;
-                mission.appendChild(small);
-            }
-            tr.appendChild(mission);
-            tr.appendChild(cell(task.assignateur));
-            tr.appendChild(cell(task.destinataire));
-            tr.appendChild(cell(task.echeance_affichee || (task.date_echeance ? task.date_echeance.replaceAll("-", "/") : "—")));
-            const state = document.createElement("td");
-            if (task.terminee) {
-                const done = document.createElement("span");
-                done.className = "task-check";
-                done.title = "Mission effectuée";
-                done.textContent = "Validée ✓";
-                state.appendChild(done);
-
-                if (task.est_assignateur) {
-                    const form = document.createElement("form");
-                    form.method = "POST";
-                    form.className = "task-delete-form";
-                    form.addEventListener("submit", function (event) {
-                        if (!window.confirm("Supprimer définitivement cette mission de votre tableau ?")) {
-                            event.preventDefault();
-                        }
-                    });
-                    const action = document.createElement("input");
-                    action.type = "hidden"; action.name = "action"; action.value = "delete";
-                    const id = document.createElement("input");
-                    id.type = "hidden"; id.name = "task_id"; id.value = task.id;
-                    const button = document.createElement("button");
-                    button.type = "submit"; button.className = "task-delete"; button.textContent = "Supprimer";
-                    form.append(action, id, button);
-                    state.appendChild(form);
-                }
-            } else if (task.est_destinataire) {
+            const occurrence = (task.occurrences || []).find(item => item.date === key);
+            if (!occurrence) return;
+            const item = document.createElement("div");
+            item.className = "tasks-calendar-item" + (occurrence.validated ? " is-validated" : "");
+            const name = document.createElement("span");
+            name.className = "tasks-calendar-task-name";
+            name.textContent = task.titre;
+            item.appendChild(name);
+            if (occurrence.validated) {
+                const check = document.createElement("span");
+                check.className = "tasks-occurrence-check";
+                check.textContent = "V";
+                check.title = "Réalisation validée";
+                item.appendChild(check);
+            } else if (occurrence.can_validate) {
                 const form = document.createElement("form");
                 form.method = "POST";
-                form.className = "task-complete-form";
+                form.className = "tasks-occurrence-form";
                 const action = document.createElement("input");
                 action.type = "hidden"; action.name = "action"; action.value = "complete";
                 const id = document.createElement("input");
                 id.type = "hidden"; id.name = "task_id"; id.value = task.id;
+                const date = document.createElement("input");
+                date.type = "hidden"; date.name = "occurrence_date"; date.value = key;
                 const button = document.createElement("button");
-                button.type = "submit"; button.className = "task-validate"; button.textContent = "Valider ✓";
-                form.append(action, id, button);
-                state.appendChild(form);
-            } else {
-                const pending = document.createElement("span");
-                pending.className = "task-pending";
-                pending.textContent = "En attente";
-                state.appendChild(pending);
+                button.type = "submit"; button.className = "tasks-occurrence-ok";
+                button.textContent = "OK"; button.title = "Valider cette réalisation";
+                form.append(action, id, date, button);
+                item.appendChild(form);
             }
-            tr.appendChild(state);
-            body.appendChild(tr);
+            cell.appendChild(item);
         });
+        return cell;
     }
-
-    async function refreshTasks() {
-        try {
-            const response = await fetch(refreshUrl, {credentials: "same-origin", cache: "no-store"});
-            if (!response.ok) return;
-            const data = await response.json();
-            if (data.success && Array.isArray(data.tasks)) renderTasks(data.tasks);
-        } catch (error) {
-            console.debug("Actualisation des missions reportée", error);
+    function render() {
+        daysContainer.replaceChildren();
+        if (view === "month") {
+            title.textContent = `${monthNames[current.getMonth()]} ${current.getFullYear()}`;
+            weekdays.style.display = "grid";
+            daysContainer.className = "tasks-calendar-grid";
+            const first = new Date(current.getFullYear(), current.getMonth(), 1);
+            const start = new Date(first);
+            start.setDate(first.getDate() - ((first.getDay()+6)%7));
+            const end = new Date(start); end.setDate(start.getDate()+41);
+            for (let i=0;i<42;i++) {
+                const d = new Date(start); d.setDate(start.getDate()+i);
+                daysContainer.appendChild(makeDay(d, d.getMonth() !== current.getMonth()));
+            }
+            refresh(start, end);
+        } else {
+            const monday = new Date(current);
+            monday.setDate(current.getDate()-((current.getDay()+6)%7));
+            const sunday = new Date(monday); sunday.setDate(monday.getDate()+6);
+            title.textContent = `${monday.getDate()} ${monthNames[monday.getMonth()]} – ${sunday.getDate()} ${monthNames[sunday.getMonth()]} ${sunday.getFullYear()}`;
+            weekdays.style.display = "grid";
+            daysContainer.className = "tasks-week-view";
+            for (let i=0;i<7;i++) {
+                const d = new Date(monday); d.setDate(monday.getDate()+i);
+                daysContainer.appendChild(makeDay(d, false));
+            }
+            refresh(monday, sunday);
         }
     }
-    window.setInterval(refreshTasks, 5000);
+    async function refresh(start, end) {
+        try {
+            const url = `${refreshUrl}?start=${dateKey(start)}&end=${dateKey(end)}`;
+            const response = await fetch(url, {credentials:"same-origin", cache:"no-store"});
+            if (!response.ok) return;
+            const data = await response.json();
+            if (data.success && Array.isArray(data.tasks)) {
+                tasks = data.tasks;
+                // Re-render only the current view after fresh validation states arrive.
+                renderWithoutRefresh();
+            }
+        } catch (error) {
+            console.debug("Actualisation des tâches reportée", error);
+        }
+    }
+    function renderWithoutRefresh() {
+        daysContainer.replaceChildren();
+        if (view === "month") {
+            const first = new Date(current.getFullYear(), current.getMonth(), 1);
+            const start = new Date(first); start.setDate(first.getDate()-((first.getDay()+6)%7));
+            for (let i=0;i<42;i++) { const d=new Date(start); d.setDate(start.getDate()+i); daysContainer.appendChild(makeDay(d,d.getMonth()!==current.getMonth())); }
+        } else {
+            const monday=new Date(current); monday.setDate(current.getDate()-((current.getDay()+6)%7));
+            for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(monday.getDate()+i);daysContainer.appendChild(makeDay(d,false));}
+        }
+    }
+    document.getElementById("tasks-calendar-prev").addEventListener("click", function(){ if(view==="month") { current.setDate(1); current.setMonth(current.getMonth()-1); } else current.setDate(current.getDate()-7); render(); });
+    document.getElementById("tasks-calendar-next").addEventListener("click", function(){ if(view==="month") { current.setDate(1); current.setMonth(current.getMonth()+1); } else current.setDate(current.getDate()+7); render(); });
+    monthButton.addEventListener("click", function(){view="month";monthButton.classList.add("active");weekButton.classList.remove("active");render();});
+    weekButton.addEventListener("click", function(){view="week";weekButton.classList.add("active");monthButton.classList.remove("active");render();});
+    render();
+    // Conserve l'actualisation automatique existante toutes les 5 secondes.
+    window.setInterval(function () {
+        let start, end;
+        if (view === "month") {
+            const first = new Date(current.getFullYear(), current.getMonth(), 1);
+            start = new Date(first);
+            start.setDate(first.getDate() - ((first.getDay()+6)%7));
+            end = new Date(start);
+            end.setDate(start.getDate()+41);
+        } else {
+            start = new Date(current);
+            start.setDate(current.getDate()-((current.getDay()+6)%7));
+            end = new Date(start);
+            end.setDate(start.getDate()+6);
+        }
+        refresh(start, end);
+    }, 5000);
 })();
 </script>
-{% endblock %}}
+{% endblock %}
