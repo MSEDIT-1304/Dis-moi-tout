@@ -6923,80 +6923,97 @@ def taches_missions():
 
             if task:
                 frequence = task["frequence"] or "none"
+                prochaine = None
 
-                if frequence == "none":
+                if frequence == "monthly":
+                    actuelle = date.fromisoformat(
+                        task["date_echeance"] or date.today().isoformat()
+                    )
+                    mois = actuelle.month + 1
+                    annee = actuelle.year
+                    if mois > 12:
+                        mois = 1
+                        annee += 1
+
+                    jour = min(
+                        actuelle.day,
+                        pycal.monthrange(annee, mois)[1]
+                    )
+                    prochaine = date(annee, mois, jour)
+
+                elif frequence in ("weekly", "biweekly"):
+                    jours = json.loads(task["jours_repetition"] or "[]")
+                    jours_semaine = {
+                        "lun": 0, "mar": 1, "mer": 2,
+                        "jeu": 3, "ven": 4, "sam": 5, "dim": 6
+                    }
+                    indices = sorted(
+                        jours_semaine[j]
+                        for j in jours if j in jours_semaine
+                    )
+
+                    actuelle = date.fromisoformat(
+                        task["date_echeance"] or date.today().isoformat()
+                    )
+
+                    for decalage in range(1, 22):
+                        candidate = actuelle + timedelta(days=decalage)
+
+                        if candidate.weekday() not in indices:
+                            continue
+
+                        if frequence == "biweekly":
+                            debut = task["date_debut_repetition"]
+                            if debut:
+                                ancre = date.fromisoformat(debut)
+                                semaines = (candidate - ancre).days // 7
+                                if semaines % 2 != 0:
+                                    continue
+
+                        prochaine = candidate
+                        break
+
+                if frequence != "none" and prochaine is None:
+                    flash("Impossible de calculer la prochaine échéance.")
+
+                else:
+                    # L'occurrence validée reste définitivement terminée.
                     conn.execute("""
                         UPDATE taches
                         SET terminee=1, completed_at=CURRENT_TIMESTAMP
                         WHERE id=? AND famille_id=? AND terminee=0
                     """, (task_id, family_id))
-                    conn.commit()
-                    send_task_push_notification(conn, task_id, "completed")
-                    flash("Mission validée !")
 
-                else:
-                    jours = json.loads(task["jours_repetition"] or "[]")
-                    echeance_actuelle = task["date_echeance"]
-
-                    if frequence == "monthly":
-                        date_actuelle = date.fromisoformat(
-                            echeance_actuelle or date.today().isoformat()
-                        )
-                        mois = date_actuelle.month + 1
-                        annee = date_actuelle.year
-                        if mois > 12:
-                            mois = 1
-                            annee += 1
-                        jour = min(
-                            date_actuelle.day,
-                            pycal.monthrange(annee, mois)[1]
-                        )
-                        prochaine = date(annee, mois, jour)
-
-                    else:
-                        jours_semaine = {
-                            "lun": 0, "mar": 1, "mer": 2,
-                            "jeu": 3, "ven": 4, "sam": 5, "dim": 6
-                        }
-                        indices = sorted(
-                            jours_semaine[j]
-                            for j in jours if j in jours_semaine
-                        )
-
-                        actuelle = date.fromisoformat(
-                            echeance_actuelle or date.today().isoformat()
-                        )
-                        prochaine = None
-
-                        for decalage in range(1, 22):
-                            candidate = actuelle + timedelta(days=decalage)
-                            if candidate.weekday() not in indices:
-                                continue
-
-                            if frequence == "biweekly":
-                                debut = task["date_debut_repetition"]
-                                if debut:
-                                    ancre = date.fromisoformat(debut)
-                                    semaines = (candidate - ancre).days // 7
-                                    if semaines % 2 != 0:
-                                        continue
-
-                            prochaine = candidate
-                            break
-
+                    # La prochaine occurrence est enregistrée séparément.
                     if prochaine:
                         conn.execute("""
-                            UPDATE taches
-                            SET date_echeance=?,
-                                terminee=0,
-                                completed_at=NULL
-                            WHERE id=? AND famille_id=?
-                        """, (prochaine.isoformat(), task_id, family_id))
-                        conn.commit()
-                        send_task_push_notification(conn, task_id, "completed")
-                        flash("Mission validée ! Prochaine échéance enregistrée.")
-                    else:
-                        flash("Impossible de calculer la prochaine échéance.")
+                            INSERT INTO taches (
+                                famille_id, titre, description, date_echeance,
+                                assignateur_type, assignateur_id,
+                                destinataire_type, destinataire_id,
+                                frequence, jours_repetition,
+                                date_debut_repetition
+                            )
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            family_id,
+                            task["titre"],
+                            task["description"],
+                            prochaine.isoformat(),
+                            task["assignateur_type"],
+                            task["assignateur_id"],
+                            task["destinataire_type"],
+                            task["destinataire_id"],
+                            task["frequence"],
+                            task["jours_repetition"],
+                            task["date_debut_repetition"]
+                        ))
+
+                    conn.commit()
+
+                    # Notification existante conservée.
+                    send_task_push_notification(conn, task_id, "completed")
+                    flash("Mission validée !")
 
             conn.close()
             return redirect(url_for("taches_missions"))
