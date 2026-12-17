@@ -29,7 +29,7 @@
                             <td><strong>{{ task.titre }}</strong>{% if task.description %}<small>{{ task.description }}</small>{% endif %}</td>
                             <td>{{ task.assignateur }}</td>
                             <td>{{ task.destinataire }}</td>
-                            <td>{{ task.date_echeance|replace('-', '/') if task.date_echeance else '—' }}</td>
+                            <td>{{ task.echeance_affichee }}</td>
                             <td>
                                 {% if task.terminee %}
                                     <span class="task-check" title="Mission effectuée">Validée ✓</span>
@@ -197,11 +197,14 @@
                 const monthly = frequency.value === "monthly";
                 const oneTime = frequency.value === "none";
 
-                dateField.classList.toggle("visible", monthly || oneTime);
-                dateInput.required = monthly;
-                dateLabel.textContent = monthly
-                    ? "Date de début"
-                    : "Date limite";
+                const biweekly = frequency.value === "biweekly";
+                dateField.classList.toggle("visible", monthly || oneTime || biweekly);
+                dateInput.required = monthly || biweekly;
+                dateLabel.textContent = biweekly
+                    ? "Date de la première semaine"
+                    : monthly
+                        ? "Date de début"
+                        : "Date limite";
             }
 
             frequency.addEventListener("change", updateDateField);
@@ -280,7 +283,7 @@
             tr.appendChild(mission);
             tr.appendChild(cell(task.assignateur));
             tr.appendChild(cell(task.destinataire));
-            tr.appendChild(cell(task.date_echeance ? task.date_echeance.replaceAll("-", "/") : "—"));
+            tr.appendChild(cell(task.echeance_affichee || (task.date_echeance ? task.date_echeance.replaceAll("-", "/") : "—")));
             const state = document.createElement("td");
             if (task.terminee) {
                 const done = document.createElement("span");
