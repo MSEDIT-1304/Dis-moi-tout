@@ -9,7 +9,7 @@
 
     <div class="tasks-columns">
         <section class="tasks-card tasks-board">
-            <h2>Mes tâches</h2>
+            <h2>Mes tâches{% if not recipients %} <span>— Cliquer sur OK pour valider</span>{% endif %}</h2>
             <div class="tasks-calendar-shell" id="tasks-calendar"
                  data-tasks='{{ tasks|tojson|forceescape }}'
                  data-start="{{ calendar_start }}"
