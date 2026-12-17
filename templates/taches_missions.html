@@ -32,7 +32,7 @@
                             <td>{{ task.date_echeance|replace('-', '/') if task.date_echeance else '—' }}</td>
                             <td>
                                 {% if task.terminee %}
-                                    <span class="task-check" title="Mission effectuée">Effectuée ✓</span>
+                                    <span class="task-check" title="Mission effectuée">Validée ✓</span>
                                     {% if task.est_assignateur %}
                                     <form method="POST" class="task-delete-form" onsubmit="return confirm('Supprimer définitivement cette mission de votre tableau ?');">
                                         <input type="hidden" name="action" value="delete">
@@ -286,7 +286,7 @@
                 const done = document.createElement("span");
                 done.className = "task-check";
                 done.title = "Mission effectuée";
-                done.textContent = "Effectuée ✓";
+                done.textContent = "Validée ✓";
                 state.appendChild(done);
 
                 if (task.est_assignateur) {
