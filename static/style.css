@@ -7185,4 +7185,79 @@ html body .tasks-page .task-entry {
     html body .tasks-page .tasks-calendar-item { font-size: 9px; padding: 2px; gap: 2px; }
     html body .tasks-page .tasks-occurrence-ok { min-width: 19px !important; width: 19px !important; height: 19px !important; line-height: 19px !important; }
 }
+/* ==================================================
+   TÂCHES DES MEMBRES — CALENDRIER PLUS LARGE
+   PC ET MOBILE
+   ================================================== */
 
+/* Élargir la zone de contenu de la page */
+html body .page-content:has(.tasks-page) {
+    width: calc(100% - 28px) !important;
+    max-width: 1500px !important;
+    box-sizing: border-box !important;
+}
+
+/* Le calendrier occupe toute la largeur disponible */
+html body .page-content:has(.tasks-page) .tasks-page {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+
+/* MEMBRES : supprimer la colonne vide du formulaire absent */
+html body .tasks-page .tasks-columns:not(:has(.tasks-assignment)) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+}
+
+html body .tasks-page .tasks-columns:not(:has(.tasks-assignment)) > .tasks-board {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+
+/* Calendrier sur toute la largeur */
+html body .tasks-page:not(:has(.tasks-assignment)) .tasks-calendar-shell {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    html body .page-content:has(.tasks-page) {
+        width: 100% !important;
+        max-width: none !important;
+        padding: 5px !important;
+        margin: 8px auto !important;
+    }
+
+    html body .page-content:has(.tasks-page) .tasks-page {
+        width: 100% !important;
+        padding: 3px !important;
+    }
+
+    html body .tasks-page .tasks-columns:not(:has(.tasks-assignment)) {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 5px !important;
+    }
+}
+
+/* MEMBRES — indication de validation à côté du titre */
+html body .tasks-page:not(:has(.tasks-assignment))
+.tasks-calendar-toolbar h2::after {
+    content: " — Cliquer sur OK pour valider";
+    display: inline;
+    margin-left: 7px;
+    font-size: 13px;
+    font-weight: normal;
+    color: #45647F;
+}
+
+@media (max-width: 600px) {
+    html body .tasks-page:not(:has(.tasks-assignment))
+    .tasks-calendar-toolbar h2::after {
+        font-size: 11px;
+    }
+}
