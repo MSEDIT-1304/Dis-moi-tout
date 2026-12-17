@@ -7261,3 +7261,38 @@ html body .tasks-page:not(:has(.tasks-assignment))
         font-size: 11px;
     }
 }
+/* TÂCHES — CALENDRIER ENFANT UNIQUEMENT */
+
+html body .tasks-page-enfant .tasks-columns {
+    display: block !important;
+    width: 100% !important;
+}
+
+html body .tasks-page-enfant .tasks-board {
+    width: 850px !important;
+    max-width: 100% !important;
+    margin: 0 auto 14px !important;
+}
+
+html body .tasks-page-enfant .tasks-calendar-shell {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+@media (min-width: 769px) {
+    html body .tasks-page-enfant .tasks-calendar-day {
+        min-height: 58px !important;
+        padding: 4px !important;
+    }
+}
+
+@media (max-width: 768px) {
+    html body .tasks-page-enfant .tasks-board {
+        width: 100% !important;
+    }
+
+    html body .tasks-page-enfant .tasks-calendar-day {
+        min-height: 45px !important;
+        padding: 3px !important;
+    }
+}
