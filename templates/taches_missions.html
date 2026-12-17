@@ -180,6 +180,61 @@
         select.addEventListener("change", syncRecipientType);
         syncRecipientType();
     }
+    // Ajouter plusieurs missions dans le même formulaire.
+    const entries = document.getElementById("task-entries");
+    const addTaskButton = document.getElementById("add-task-entry");
+
+    if (entries && addTaskButton) {
+        let taskIndex = entries.querySelectorAll(".task-entry").length;
+
+        function configureTaskEntry(entry) {
+            const frequency = entry.querySelector(".task-frequency");
+            const dateField = entry.querySelector(".task-date-field");
+            const dateInput = dateField.querySelector('input[type="date"]');
+            const dateLabel = dateField.querySelector("label");
+
+            function updateDateField() {
+                const monthly = frequency.value === "monthly";
+                const oneTime = frequency.value === "none";
+
+                dateField.classList.toggle("visible", monthly || oneTime);
+                dateInput.required = monthly;
+                dateLabel.textContent = monthly
+                    ? "Date de début"
+                    : "Date limite";
+            }
+
+            frequency.addEventListener("change", updateDateField);
+            updateDateField();
+        }
+
+        entries.querySelectorAll(".task-entry").forEach(configureTaskEntry);
+
+        addTaskButton.addEventListener("click", function () {
+            const original = entries.querySelector(".task-entry");
+            const newEntry = original.cloneNode(true);
+            const index = taskIndex++;
+
+            newEntry.querySelectorAll('input[type="text"], input[type="date"], textarea')
+                .forEach(input => {
+                    input.value = "";
+                    input.required = input.name === "task_titre[]";
+                });
+
+            newEntry.querySelectorAll('input[type="checkbox"]')
+                .forEach(checkbox => {
+                    checkbox.checked = false;
+                    checkbox.name = "task_days_" + index;
+                });
+
+            newEntry.querySelectorAll("select").forEach(select => {
+                select.selectedIndex = 0;
+            });
+
+            entries.appendChild(newEntry);
+            configureTaskEntry(newEntry);
+        });
+    }
 
     const body = document.getElementById("tasks-table-body");
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
