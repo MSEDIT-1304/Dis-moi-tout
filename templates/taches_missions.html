@@ -172,58 +172,231 @@
     function makeDay(d, outside) {
         const cell = document.createElement("div");
         cell.className = "tasks-calendar-day" + (outside ? " is-outside" : "");
+
         const number = document.createElement("span");
         number.className = "tasks-day-number";
         number.textContent = d.getDate();
         cell.appendChild(number);
+
         const key = dateKey(d);
+        const isChild = currentKind === "membre" && currentRole === "enfant";
+
         tasks.forEach(task => {
             const occurrence = (task.occurrences || []).find(item => item.date === key);
             if (!occurrence) return;
-            // Dans le calendrier admin, une réalisation validée n'est plus affichée.
-            // Le calendrier de l'enfant conserve son V vert.
+
+            // Conserve l'affichage actuel : les réalisations validées
+            // ne sont plus affichées dans le calendrier administrateur.
             if (currentKind === "admin" && occurrence.validated) return;
+
             const item = document.createElement("div");
             item.className = "tasks-calendar-item" + (occurrence.validated ? " is-validated" : "");
+
             const name = document.createElement("span");
             name.className = "tasks-calendar-task-name";
             name.textContent = task.titre;
-            
-            // Afficher le pseudo ou le prénom du destinataire
-            // uniquement dans le calendrier de la personne qui attribue.
-            if (currentRole !== "enfant" && task.est_assignateur && task.destinataire) {
-                const recipient = document.createElement("span");
-                recipient.className = "tasks-calendar-recipient";
-                recipient.textContent = " — " + task.destinataire;
-                name.appendChild(recipient);
+
+            // Nom du destinataire visible uniquement chez la personne
+            // qui a attribué la mission. Les enfants ne sont pas modifiés.
+            if (!isChild && task.est_assignateur && task.destinataire) {
+                name.textContent += " — " + task.destinataire;
             }
-            
+
             item.appendChild(name);
+
+            // MODIFIER / SUPPRIMER : uniquement ses propres missions.
+            if (!isChild && task.est_assignateur) {
+                const actions = document.createElement("div");
+                actions.className = "tasks-calendar-actions";
+
+                const editButton = document.createElement("button");
+                editButton.type = "button";
+                editButton.textContent = "Modifier";
+
+                const deleteForm = document.createElement("form");
+                deleteForm.method = "POST";
+                deleteForm.className = "tasks-delete-form";
+
+                const deleteAction = document.createElement("input");
+                deleteAction.type = "hidden";
+                deleteAction.name = "action";
+                deleteAction.value = "delete";
+
+                const deleteId = document.createElement("input");
+                deleteId.type = "hidden";
+                deleteId.name = "task_id";
+                deleteId.value = task.id;
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "submit";
+                deleteButton.textContent = "Supprimer";
+
+                deleteForm.append(deleteAction, deleteId, deleteButton);
+
+                deleteForm.addEventListener("submit", function(event) {
+                    if (!window.confirm("Supprimer cette mission et toutes ses répétitions ?")) {
+                        event.preventDefault();
+                    }
+                });
+
+                actions.append(editButton, deleteForm);
+                item.appendChild(actions);
+
+                // Formulaire de modification prérempli.
+                const editForm = document.createElement("form");
+                editForm.method = "POST";
+                editForm.className = "tasks-edit-form";
+                editForm.hidden = true;
+
+                function hiddenField(fieldName, value) {
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = fieldName;
+                    input.value = value;
+                    editForm.appendChild(input);
+                }
+
+                hiddenField("action", "edit");
+                hiddenField("task_id", task.id);
+
+                function addEditField(labelText, control) {
+                    const label = document.createElement("label");
+                    label.appendChild(document.createTextNode(labelText));
+                    label.appendChild(control);
+                    editForm.appendChild(label);
+                }
+
+                const titleInput = document.createElement("input");
+                titleInput.type = "text";
+                titleInput.name = "edit_titre";
+                titleInput.maxLength = 120;
+                titleInput.required = true;
+                titleInput.value = task.titre || "";
+                addEditField("Mission", titleInput);
+
+                const descriptionInput = document.createElement("textarea");
+                descriptionInput.name = "edit_description";
+                descriptionInput.maxLength = 1000;
+                descriptionInput.rows = 2;
+                descriptionInput.value = task.description || "";
+                addEditField("Précisions", descriptionInput);
+
+                const dateInput = document.createElement("input");
+                dateInput.type = "date";
+                dateInput.name = "edit_date";
+                dateInput.required = true;
+                dateInput.value = task.date_debut_repetition || task.date_echeance || "";
+                addEditField("Date de début / première réalisation", dateInput);
+
+                const frequencySelect = document.createElement("select");
+                frequencySelect.name = "edit_frequency";
+
+                [
+                    ["none", "Une seule fois"],
+                    ["weekly", "Toutes les semaines"],
+                    ["biweekly", "Une semaine sur deux"],
+                    ["monthly", "1 fois par mois"]
+                ].forEach(([value, label]) => {
+                    const option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = label;
+                    frequencySelect.appendChild(option);
+                });
+
+                frequencySelect.value = task.frequence || "none";
+                addEditField("Répétition", frequencySelect);
+
+                const daysContainerEdit = document.createElement("div");
+                daysContainerEdit.className = "tasks-edit-days";
+
+                const selectedDays = Array.isArray(task.jours_repetition)
+                    ? task.jours_repetition
+                    : [];
+
+                [
+                    ["lun", "Lun."],
+                    ["mar", "Mar."],
+                    ["mer", "Mer."],
+                    ["jeu", "Jeu."],
+                    ["ven", "Ven."],
+                    ["sam", "Sam."],
+                    ["dim", "Dim."]
+                ].forEach(([value, labelText]) => {
+                    const label = document.createElement("label");
+                    const checkbox = document.createElement("input");
+
+                    checkbox.type = "checkbox";
+                    checkbox.name = "edit_days";
+                    checkbox.value = value;
+                    checkbox.checked = selectedDays.includes(value);
+
+                    label.append(checkbox, document.createTextNode(" " + labelText));
+                    daysContainerEdit.appendChild(label);
+                });
+
+                addEditField("Jours de répétition", daysContainerEdit);
+
+                const saveButton = document.createElement("button");
+                saveButton.type = "submit";
+                saveButton.textContent = "Enregistrer";
+
+                const cancelButton = document.createElement("button");
+                cancelButton.type = "button";
+                cancelButton.textContent = "Annuler";
+                cancelButton.addEventListener("click", function() {
+                    editForm.hidden = true;
+                });
+
+                editForm.append(saveButton, cancelButton);
+                item.appendChild(editForm);
+
+                editButton.addEventListener("click", function() {
+                    editForm.hidden = !editForm.hidden;
+                });
+            }
+
             if (occurrence.validated) {
                 const check = document.createElement("span");
                 check.className = "tasks-occurrence-check";
                 check.textContent = "V";
                 check.title = "Réalisation validée";
                 item.appendChild(check);
+
             } else if (occurrence.can_validate) {
                 const form = document.createElement("form");
                 form.method = "POST";
                 form.className = "tasks-occurrence-form";
+
                 const action = document.createElement("input");
-                action.type = "hidden"; action.name = "action"; action.value = "complete";
+                action.type = "hidden";
+                action.name = "action";
+                action.value = "complete";
+
                 const id = document.createElement("input");
-                id.type = "hidden"; id.name = "task_id"; id.value = task.id;
+                id.type = "hidden";
+                id.name = "task_id";
+                id.value = task.id;
+
                 const date = document.createElement("input");
-                date.type = "hidden"; date.name = "occurrence_date"; date.value = key;
+                date.type = "hidden";
+                date.name = "occurrence_date";
+                date.value = key;
+
                 const button = document.createElement("button");
-                button.type = "submit"; button.className = "tasks-occurrence-ok";
-                button.textContent = "OK"; button.title = "Valider cette réalisation";
+                button.type = "submit";
+                button.className = "tasks-occurrence-ok";
+                button.textContent = "OK";
+                button.title = "Valider cette réalisation";
+
                 form.append(action, id, date, button);
                 item.appendChild(form);
             }
+
             cell.appendChild(item);
         });
+
         return cell;
+    }
     }
     function render() {
         daysContainer.replaceChildren();
@@ -255,6 +428,9 @@
         }
     }
     async function refresh(start, end) {
+        // Ne pas fermer le formulaire pendant que l'utilisateur modifie une tâche.
+        if (daysContainer.querySelector(".tasks-edit-form:not([hidden])")) return;
+        
         try {
             const url = `${refreshUrl}?start=${dateKey(start)}&end=${dateKey(end)}`;
             const response = await fetch(url, {credentials:"same-origin", cache:"no-store"});
