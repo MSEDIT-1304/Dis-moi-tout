@@ -7274,3 +7274,108 @@ html body .tasks-page .tasks-assignment .tasks-form > button {
     margin-top: 3px !important;
     padding: 6px 10px !important;
 }
+/* ======================================================
+   TÂCHES & MISSIONS — CALENDRIER AGRANDI
+   ADMINISTRATRICE ET MEMBRES ADULTES UNIQUEMENT
+   ====================================================== */
+
+/* Élargir et centrer la page */
+html body .page-content:has(.tasks-page:not(.tasks-page-enfant)) {
+    width: 100% !important;
+    max-width: 1320px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) {
+    width: 100% !important;
+    max-width: 1280px !important;
+}
+
+/* Calendrier sur toute la largeur */
+html body .tasks-page:not(.tasks-page-enfant) .tasks-columns {
+    display: block !important;
+    width: 100% !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) .tasks-board {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 14px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) .tasks-calendar-shell {
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+/* Cases plus grandes et extensibles */
+html body .tasks-page:not(.tasks-page-enfant) .tasks-calendar-day {
+    min-height: 112px !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 7px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) .tasks-calendar-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) .tasks-week-view .tasks-calendar-day {
+    min-height: 160px !important;
+}
+
+/* Bouton Ajouter une tâche */
+html body .tasks-page:not(.tasks-page-enfant) .tasks-assignment {
+    width: 100% !important;
+    padding: 10px 12px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) .tasks-assignment-toggle {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 !important;
+    padding: 9px 16px !important;
+    background: #A9CBEA !important;
+    color: #244967 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) #tasks-assignment-panel[hidden] {
+    display: none !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant) #tasks-assignment-panel {
+    margin-top: 10px !important;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    html body .page-content:has(.tasks-page:not(.tasks-page-enfant)) {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant) {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant) .tasks-calendar-day {
+        min-height: 88px !important;
+        padding: 4px !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant) .tasks-week-view .tasks-calendar-day {
+        min-height: 120px !important;
+    }
+}
