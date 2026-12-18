@@ -160,6 +160,7 @@
     const weekButton = document.getElementById("tasks-view-week");
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
     const currentKind = {{ current_kind|tojson }};
+    const currentRole = {{ (current_role or "")|tojson }};
     let view = "week";
     let current = new Date();
     const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -186,6 +187,16 @@
             const name = document.createElement("span");
             name.className = "tasks-calendar-task-name";
             name.textContent = task.titre;
+            
+            // Afficher le pseudo ou le prénom du destinataire
+            // uniquement dans le calendrier de la personne qui attribue.
+            if (currentRole !== "enfant" && task.est_assignateur && task.destinataire) {
+                const recipient = document.createElement("span");
+                recipient.className = "tasks-calendar-recipient";
+                recipient.textContent = " — " + task.destinataire;
+                name.appendChild(recipient);
+            }
+            
             item.appendChild(name);
             if (occurrence.validated) {
                 const check = document.createElement("span");
