@@ -7460,3 +7460,106 @@ html body .tasks-page-enfant .tasks-calendar-shell {
         width: 100% !important;
     }
 }
+/* ======================================================
+   TÂCHES — CORRECTION AFFICHAGE PC ET MOBILE
+   ADMINISTRATRICE ET MEMBRES ADULTES UNIQUEMENT
+   ====================================================== */
+
+/* PC — cases de la semaine plus hautes */
+@media (min-width: 769px) {
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-week-view .tasks-calendar-day {
+        min-height: 220px !important;
+        height: auto !important;
+    }
+}
+
+/* Boutons Modifier / Supprimer côte à côte */
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-calendar-actions {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    width: 100% !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-calendar-actions form {
+    display: inline-flex !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-calendar-actions button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    flex: 0 0 32px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 17px !important;
+    line-height: 1 !important;
+}
+
+/* MOBILE — texte sur toute la largeur, icônes en dessous */
+@media (max-width: 768px) {
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-calendar-item {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 4px !important;
+        padding: 4px !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-calendar-task-name {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        flex: 0 0 auto !important;
+        overflow-wrap: anywhere !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-calendar-actions {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        width: 100% !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-calendar-actions button {
+        width: 27px !important;
+        min-width: 27px !important;
+        max-width: 27px !important;
+        height: 27px !important;
+        min-height: 27px !important;
+        max-height: 27px !important;
+        flex: 0 0 27px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 15px !important;
+    }
+}
