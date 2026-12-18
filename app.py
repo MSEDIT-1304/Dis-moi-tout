@@ -7029,10 +7029,18 @@ def build_tasks_calendar(conn, rows, kind, user_id, family_id, range_start, rang
             })
         if not occurrences:
             continue
+        try:
+                jours_repetition = json.loads(row["jours_repetition"] or "[]")
+            except (TypeError, ValueError):
+                jours_repetition = []
         tasks.append({
             "id": row["id"],
             "titre": row["titre"],
             "description": row["description"] or "",
+            "date_echeance": row["date_echeance"] or "",
+            "date_debut_repetition": row["date_debut_repetition"] or row["date_echeance"] or "",
+            "frequence": (row["frequence"] or "none").strip(),
+            "jours_repetition": jours_repetition,
             "assignateur": "Moi" if is_assigner and row["assignateur_type"] == "admin" else task_person_name(conn, family_id, row["assignateur_type"], row["assignateur_id"], kind, user_id),
             "destinataire": task_person_name(conn, family_id, row["destinataire_type"], row["destinataire_id"], kind, user_id),
             "est_destinataire": is_recipient,
@@ -7081,24 +7089,138 @@ def taches_missions():
                 flash("Réalisation validée !")
             conn.close()
             return redirect(url_for("taches_missions"))
-
-        if action == "delete":
-            # Suppression historique conservée côté serveur pour compatibilité,
-            # mais aucun bouton de suppression n'est présenté dans l'interface.
+        if action in ("edit", "delete"):
             task_id = request.form.get("task_id", type=int)
+
+            # Une personne ne peut gérer que les tâches qu'elle a attribuées.
             task = conn.execute("""
-                SELECT id FROM taches
+                SELECT * FROM taches
                 WHERE id=? AND famille_id=?
                   AND assignateur_type=? AND assignateur_id=?
-                  AND terminee=1
             """, (task_id, family_id, kind, user_id)).fetchone()
-            if task:
-                conn.execute("DELETE FROM taches WHERE id=? AND famille_id=?", (task_id, family_id))
+
+            peut_gerer = task is not None
+
+            # Les enfants conservent strictement leurs règles actuelles.
+            if kind == "membre":
+                role_row = conn.execute("""
+                    SELECT role FROM membres
+                    WHERE id=? AND famille_id=?
+                """, (user_id, family_id)).fetchone()
+
+                peut_gerer = (
+                    peut_gerer
+                    and role_row is not None
+                    and role_row["role"] != "enfant"
+                )
+
+            # SUPPRIMER la mission et ses validations.
+            if action == "delete":
+                if peut_gerer:
+                    conn.execute(
+                        "DELETE FROM taches_validations WHERE task_id=?",
+                        (task_id,)
+                    )
+                    conn.execute("""
+                        DELETE FROM taches
+                        WHERE id=? AND famille_id=?
+                          AND assignateur_type=? AND assignateur_id=?
+                    """, (task_id, family_id, kind, user_id))
+                    conn.commit()
+                    flash("Mission supprimée.")
+                else:
+                    flash("Vous ne pouvez supprimer que les tâches que vous avez attribuées.")
+
+                conn.close()
+                return redirect(url_for("taches_missions"))
+
+            # MODIFIER la mission.
+            titre = (request.form.get("edit_titre") or "").strip()[:120]
+            description = (request.form.get("edit_description") or "").strip()[:1000]
+            frequence = (request.form.get("edit_frequency") or "none").strip()
+            date_saisie = (request.form.get("edit_date") or "").strip()
+
+            frequences_valides = ("none", "weekly", "biweekly", "monthly")
+            frequence_valide = frequence in frequences_valides
+
+            try:
+                date.fromisoformat(date_saisie)
+                date_valide = True
+            except (TypeError, ValueError):
+                date_valide = False
+
+            jours_valides = {
+                "lun", "mar", "mer", "jeu", "ven", "sam", "dim"
+            }
+            jours = [
+                j for j in request.form.getlist("edit_days")
+                if j in jours_valides
+            ]
+            jours_json = json.dumps(jours, ensure_ascii=False)
+
+            jours_valides_pour_frequence = (
+                frequence not in ("weekly", "biweekly") or bool(jours)
+            )
+
+            if (
+                peut_gerer
+                and titre
+                and date_valide
+                and frequence_valide
+                and jours_valides_pour_frequence
+            ):
+                ancienne_frequence = (task["frequence"] or "none").strip()
+                ancienne_date = (
+                    task["date_debut_repetition"]
+                    or task["date_echeance"]
+                    or ""
+                )
+
+                planning_modifie = (
+                    ancienne_date != date_saisie
+                    or ancienne_frequence != frequence
+                    or (task["jours_repetition"] or "[]") != jours_json
+                )
+
+                date_debut = (
+                    date_saisie if frequence != "none" else None
+                )
+
+                conn.execute("""
+                    UPDATE taches
+                    SET titre=?,
+                        description=?,
+                        date_echeance=?,
+                        frequence=?,
+                        jours_repetition=?,
+                        date_debut_repetition=?,
+                        terminee=CASE WHEN ? THEN 0 ELSE terminee END,
+                        completed_at=CASE WHEN ? THEN NULL ELSE completed_at END
+                    WHERE id=? AND famille_id=?
+                      AND assignateur_type=? AND assignateur_id=?
+                """, (
+                    titre,
+                    description,
+                    date_saisie,
+                    frequence,
+                    jours_json,
+                    date_debut,
+                    1 if planning_modifie else 0,
+                    1 if planning_modifie else 0,
+                    task_id,
+                    family_id,
+                    kind,
+                    user_id
+                ))
+
                 conn.commit()
-                flash("Mission supprimée de votre tableau.")
+                flash("Mission modifiée.")
+            else:
+                flash("Modification impossible. Vérifiez les informations saisies.")
+
             conn.close()
             return redirect(url_for("taches_missions"))
-
+        
         target_type = request.form.get("destinataire_type", "").strip()
         target_id = request.form.get("destinataire_id", type=int)
         target = None
