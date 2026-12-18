@@ -19,8 +19,8 @@
                     <h2 id="tasks-calendar-title"></h2>
                     <button type="button" id="tasks-calendar-next" aria-label="Mois suivant">›</button>
                     <div class="tasks-calendar-views">
-                        <button type="button" id="tasks-view-month" class="active">Mois</button>
-                        <button type="button" id="tasks-view-week">Semaine</button>
+                        <button type="button" id="tasks-view-month">Mois</button>
+                        <button type="button" id="tasks-view-week" class="active">Semaine</button>
                     </div>
                 </div>
                 <div id="tasks-calendar-weekdays" class="tasks-calendar-grid">
@@ -160,7 +160,7 @@
     const weekButton = document.getElementById("tasks-view-week");
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
     const currentKind = {{ current_kind|tojson }};
-    let view = "month";
+    let view = "week";
     let current = new Date();
     const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 
