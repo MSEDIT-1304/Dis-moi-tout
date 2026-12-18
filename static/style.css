@@ -7417,3 +7417,46 @@ html body .tasks-page-enfant .tasks-week-view .tasks-calendar-day {
         min-height: 120px !important;
     }
 }
+/* ======================================================
+   TÂCHES ENFANTS — CALENDRIER PLEINE LARGEUR
+   ====================================================== */
+
+html body .page-content:has(.tasks-page-enfant) {
+    width: 100% !important;
+    max-width: none !important;
+    padding-left: 24px !important;
+    padding-right: 24px !important;
+}
+
+html body .tasks-page-enfant {
+    width: 100% !important;
+    max-width: none !important;
+}
+
+html body .tasks-page-enfant .tasks-columns {
+    display: block !important;
+    width: 100% !important;
+}
+
+html body .tasks-page-enfant .tasks-board {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 auto 14px !important;
+}
+
+html body .tasks-page-enfant .tasks-calendar-shell {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 768px) {
+    html body .page-content:has(.tasks-page-enfant) {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+
+    html body .tasks-page-enfant .tasks-board {
+        width: 100% !important;
+    }
+}
