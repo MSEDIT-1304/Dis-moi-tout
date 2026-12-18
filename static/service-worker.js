@@ -83,6 +83,35 @@ self.addEventListener("push", (event) => {
 
         // La notification reste affichée même si le badge n'est pas pris en charge.
         await self.registration.showNotification(title, options);
+        // AJOUT : actualisation de l'agenda 15 secondes
+        // après une notification de nouvel événement uniquement.
+        if (data.type === "agenda_event") {
+            await new Promise(resolve => setTimeout(resolve, 15000));
+
+            const agendaWindows = await self.clients.matchAll({
+                type: "window",
+                includeUncontrolled: true
+            });
+
+            for (const client of agendaWindows) {
+                try {
+                    const clientUrl = new URL(client.url);
+
+                    if (
+                        clientUrl.origin === self.location.origin &&
+                        clientUrl.pathname === "/calendar" &&
+                        typeof client.navigate === "function"
+                    ) {
+                        await client.navigate(client.url);
+                    }
+                } catch (error) {
+                    console.warn(
+                        "Actualisation automatique de l'agenda impossible :",
+                        error
+                    );
+                }
+            }
+        }
     })());
 });
 
