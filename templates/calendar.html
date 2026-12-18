@@ -1095,7 +1095,81 @@ document.addEventListener("DOMContentLoaded", function () {
         return result;
     }
     viewSelect.value = {{ calendar_view|tojson }};
+    // Actualisation après réception d'un Push de nouvel événement.
+    const agendaPushRefreshStateKey = "dmt_agenda_push_refresh_state";
+    let agendaPushRefreshTimer = null;
 
+    // Restaurer la vue, l'agenda et la date après le rechargement.
+    try {
+        const savedAgendaState = sessionStorage.getItem(agendaPushRefreshStateKey);
+
+        if (savedAgendaState) {
+            sessionStorage.removeItem(agendaPushRefreshStateKey);
+
+            const saved = JSON.parse(savedAgendaState);
+
+            if (
+                saved.agenda === "perso" ||
+                (
+                    saved.agenda === "pro" &&
+                    Array.from(tabs).some(tab => tab.dataset.agenda === "pro")
+                )
+            ) {
+                activeAgenda = saved.agenda;
+            }
+
+            if (["day", "week", "month"].includes(saved.view)) {
+                viewSelect.value = saved.view;
+            }
+
+            if (
+                typeof saved.date === "string" &&
+                /^\d{4}-\d{2}-\d{2}$/.test(saved.date)
+            ) {
+                current = parseYmd(saved.date);
+                current.setHours(12, 0, 0, 0);
+            }
+        }
+    } catch (error) {
+        console.warn("Restauration de la vue agenda impossible :", error);
+    }
+
+    // Réception du signal envoyé par le service worker.
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.addEventListener("message", function(event) {
+
+            if (
+                !event.data ||
+                event.data.type !== "DISMOITOUT_SCHEDULE_AGENDA_REFRESH"
+            ) {
+                return;
+            }
+
+            // Un seul rechargement programmé à la fois.
+            if (agendaPushRefreshTimer !== null) {
+                return;
+            }
+
+            agendaPushRefreshTimer = window.setTimeout(function() {
+
+                try {
+                    sessionStorage.setItem(
+                        agendaPushRefreshStateKey,
+                        JSON.stringify({
+                            agenda: activeAgenda,
+                            view: viewSelect.value,
+                            date: ymd(current)
+                        })
+                    );
+                } catch (error) {
+                    console.warn("Sauvegarde temporaire de l'agenda impossible :", error);
+                }
+
+                window.location.reload();
+
+            }, 15000);
+        });
+    }
     function syncReturnState() {
         const view = viewSelect.value;
         ["add-return-view", "voice-return-view", "edit-return-view", "delete-return-view"].forEach(id => {
