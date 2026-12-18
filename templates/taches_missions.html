@@ -90,6 +90,62 @@
         </section>
         {% endif %}
     </div>
+
+    {% if current_kind == 'admin' or (current_kind == 'membre' and current_role != 'enfant') %}
+    <dialog id="tasks-edit-dialog" class="tasks-edit-dialog"
+            aria-labelledby="tasks-edit-heading">
+        <form method="POST" class="tasks-edit-form" id="tasks-edit-dialog-form">
+            <h2 id="tasks-edit-heading">Modifier la tâche</h2>
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="task_id" id="tasks-edit-id">
+
+            <div class="tasks-edit-field">
+                <label for="tasks-edit-title">Mission</label>
+                <input type="text" name="edit_titre" id="tasks-edit-title"
+                       maxlength="120" required>
+            </div>
+
+            <div class="tasks-edit-field">
+                <label for="tasks-edit-description">Précisions</label>
+                <textarea name="edit_description" id="tasks-edit-description"
+                          rows="2" maxlength="1000"></textarea>
+            </div>
+
+            <div class="tasks-edit-field">
+                <label for="tasks-edit-date">Date de début / première réalisation</label>
+                <input type="date" name="edit_date" id="tasks-edit-date" required>
+            </div>
+
+            <div class="tasks-edit-field">
+                <label for="tasks-edit-frequency">Répétition</label>
+                <select name="edit_frequency" id="tasks-edit-frequency">
+                    <option value="none">Une seule fois</option>
+                    <option value="weekly">Toutes les semaines</option>
+                    <option value="biweekly">Une semaine sur deux</option>
+                    <option value="monthly">1 fois par mois</option>
+                </select>
+            </div>
+
+            <div class="tasks-edit-field">
+                <span class="tasks-edit-label">Jours de répétition</span>
+                <div class="tasks-edit-days" id="tasks-edit-days">
+                    <label><input type="checkbox" name="edit_days" value="lun"> Lun.</label>
+                    <label><input type="checkbox" name="edit_days" value="mar"> Mar.</label>
+                    <label><input type="checkbox" name="edit_days" value="mer"> Mer.</label>
+                    <label><input type="checkbox" name="edit_days" value="jeu"> Jeu.</label>
+                    <label><input type="checkbox" name="edit_days" value="ven"> Ven.</label>
+                    <label><input type="checkbox" name="edit_days" value="sam"> Sam.</label>
+                    <label><input type="checkbox" name="edit_days" value="dim"> Dim.</label>
+                </div>
+            </div>
+
+            <div class="tasks-edit-actions">
+                <button type="submit">Enregistrer</button>
+                <button type="button" id="tasks-edit-cancel">Annuler</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
 </div>
 
 <script>
@@ -161,6 +217,51 @@
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
     const currentKind = {{ current_kind|tojson }};
     const currentRole = {{ (current_role or "")|tojson }};
+    const editDialog = document.getElementById("tasks-edit-dialog");
+    const editDialogForm = document.getElementById("tasks-edit-dialog-form");
+    const editTaskId = document.getElementById("tasks-edit-id");
+    const editTitle = document.getElementById("tasks-edit-title");
+    const editDescription = document.getElementById("tasks-edit-description");
+    const editDate = document.getElementById("tasks-edit-date");
+    const editFrequency = document.getElementById("tasks-edit-frequency");
+    const editDays = editDialog
+        ? editDialog.querySelectorAll('input[name="edit_days"]')
+        : [];
+    const editCancel = document.getElementById("tasks-edit-cancel");
+
+    function openEditDialog(task) {
+        if (!editDialog || !editDialogForm) return;
+
+        editTaskId.value = task.id;
+        editTitle.value = task.titre || "";
+        editDescription.value = task.description || "";
+        editDate.value = task.date_debut_repetition || task.date_echeance || "";
+        editFrequency.value = task.frequence || "none";
+
+        const selectedDays = Array.isArray(task.jours_repetition)
+            ? task.jours_repetition
+            : [];
+        editDays.forEach(checkbox => {
+            checkbox.checked = selectedDays.includes(checkbox.value);
+        });
+
+        if (typeof editDialog.showModal === "function") {
+            editDialog.showModal();
+        } else {
+            editDialog.setAttribute("open", "");
+        }
+    }
+
+    if (editCancel && editDialog) {
+        editCancel.addEventListener("click", function () {
+            if (typeof editDialog.close === "function") {
+                editDialog.close();
+            } else {
+                editDialog.removeAttribute("open");
+            }
+        });
+    }
+
     let view = "week";
     let current = new Date();
     const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -203,7 +304,8 @@
 
             item.appendChild(name);
 
-            // MODIFIER / SUPPRIMER : uniquement ses propres missions.
+            // Actions réservées à l'administratrice et aux membres adultes.
+            // Les enfants n'ont aucun bouton Modifier/Supprimer ni formulaire.
             if (!isChild && task.est_assignateur) {
                 const actions = document.createElement("div");
                 actions.className = "tasks-calendar-actions";
@@ -213,6 +315,9 @@
                 editButton.textContent = "📝";
                 editButton.title = "Modifier";
                 editButton.setAttribute("aria-label", "Modifier cette tâche");
+                editButton.addEventListener("click", function () {
+                    openEditDialog(task);
+                });
 
                 const deleteForm = document.createElement("form");
                 deleteForm.method = "POST";
@@ -235,8 +340,7 @@
                 deleteButton.setAttribute("aria-label", "Supprimer cette tâche");
 
                 deleteForm.append(deleteAction, deleteId, deleteButton);
-
-                deleteForm.addEventListener("submit", function(event) {
+                deleteForm.addEventListener("submit", function (event) {
                     if (!window.confirm("Supprimer cette mission et toutes ses répétitions ?")) {
                         event.preventDefault();
                     }
@@ -244,118 +348,6 @@
 
                 actions.append(editButton, deleteForm);
                 item.appendChild(actions);
-
-                // Formulaire de modification prérempli.
-                const editForm = document.createElement("form");
-                editForm.method = "POST";
-                editForm.className = "tasks-edit-form";
-                editForm.hidden = true;
-
-                function hiddenField(fieldName, value) {
-                    const input = document.createElement("input");
-                    input.type = "hidden";
-                    input.name = fieldName;
-                    input.value = value;
-                    editForm.appendChild(input);
-                }
-
-                hiddenField("action", "edit");
-                hiddenField("task_id", task.id);
-
-                function addEditField(labelText, control) {
-                    const label = document.createElement("label");
-                    label.appendChild(document.createTextNode(labelText));
-                    label.appendChild(control);
-                    editForm.appendChild(label);
-                }
-
-                const titleInput = document.createElement("input");
-                titleInput.type = "text";
-                titleInput.name = "edit_titre";
-                titleInput.maxLength = 120;
-                titleInput.required = true;
-                titleInput.value = task.titre || "";
-                addEditField("Mission", titleInput);
-
-                const descriptionInput = document.createElement("textarea");
-                descriptionInput.name = "edit_description";
-                descriptionInput.maxLength = 1000;
-                descriptionInput.rows = 2;
-                descriptionInput.value = task.description || "";
-                addEditField("Précisions", descriptionInput);
-
-                const dateInput = document.createElement("input");
-                dateInput.type = "date";
-                dateInput.name = "edit_date";
-                dateInput.required = true;
-                dateInput.value = task.date_debut_repetition || task.date_echeance || "";
-                addEditField("Date de début / première réalisation", dateInput);
-
-                const frequencySelect = document.createElement("select");
-                frequencySelect.name = "edit_frequency";
-
-                [
-                    ["none", "Une seule fois"],
-                    ["weekly", "Toutes les semaines"],
-                    ["biweekly", "Une semaine sur deux"],
-                    ["monthly", "1 fois par mois"]
-                ].forEach(([value, label]) => {
-                    const option = document.createElement("option");
-                    option.value = value;
-                    option.textContent = label;
-                    frequencySelect.appendChild(option);
-                });
-
-                frequencySelect.value = task.frequence || "none";
-                addEditField("Répétition", frequencySelect);
-
-                const daysContainerEdit = document.createElement("div");
-                daysContainerEdit.className = "tasks-edit-days";
-
-                const selectedDays = Array.isArray(task.jours_repetition)
-                    ? task.jours_repetition
-                    : [];
-
-                [
-                    ["lun", "Lun."],
-                    ["mar", "Mar."],
-                    ["mer", "Mer."],
-                    ["jeu", "Jeu."],
-                    ["ven", "Ven."],
-                    ["sam", "Sam."],
-                    ["dim", "Dim."]
-                ].forEach(([value, labelText]) => {
-                    const label = document.createElement("label");
-                    const checkbox = document.createElement("input");
-
-                    checkbox.type = "checkbox";
-                    checkbox.name = "edit_days";
-                    checkbox.value = value;
-                    checkbox.checked = selectedDays.includes(value);
-
-                    label.append(checkbox, document.createTextNode(" " + labelText));
-                    daysContainerEdit.appendChild(label);
-                });
-
-                addEditField("Jours de répétition", daysContainerEdit);
-
-                const saveButton = document.createElement("button");
-                saveButton.type = "submit";
-                saveButton.textContent = "Enregistrer";
-
-                const cancelButton = document.createElement("button");
-                cancelButton.type = "button";
-                cancelButton.textContent = "Annuler";
-                cancelButton.addEventListener("click", function() {
-                    editForm.hidden = true;
-                });
-
-                editForm.append(saveButton, cancelButton);
-                item.appendChild(editForm);
-
-                editButton.addEventListener("click", function() {
-                    editForm.hidden = !editForm.hidden;
-                });
             }
 
             if (occurrence.validated) {
@@ -430,8 +422,8 @@
         }
     }
     async function refresh(start, end) {
-        // Ne pas fermer le formulaire pendant que l'utilisateur modifie une tâche.
-        if (daysContainer.querySelector(".tasks-edit-form:not([hidden])")) return;
+        // Suspendre l'actualisation pendant que la fenêtre de modification est ouverte.
+        if (editDialog && editDialog.open) return;
         
         try {
             const url = `${refreshUrl}?start=${dateKey(start)}&end=${dateKey(end)}`;
