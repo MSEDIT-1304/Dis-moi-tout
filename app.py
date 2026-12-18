@@ -7030,9 +7030,9 @@ def build_tasks_calendar(conn, rows, kind, user_id, family_id, range_start, rang
         if not occurrences:
             continue
         try:
-                jours_repetition = json.loads(row["jours_repetition"] or "[]")
-            except (TypeError, ValueError):
-                jours_repetition = []
+            jours_repetition = json.loads(row["jours_repetition"] or "[]")
+        except (TypeError, ValueError):
+            jours_repetition = []
         tasks.append({
             "id": row["id"],
             "titre": row["titre"],
