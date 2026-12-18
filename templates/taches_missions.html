@@ -38,6 +38,9 @@
 
         {% if recipients %}
         <section class="tasks-card tasks-assignment">
+            <button type="button" class="tasks-assignment-toggle" id="tasks-assignment-toggle"
+                    aria-expanded="false" aria-controls="tasks-assignment-panel">+ Ajouter une tâche</button>
+            <div id="tasks-assignment-panel" hidden>
             <h2>Attribuer une mission</h2>
             <form method="POST" class="tasks-form" id="tasks-assignment-form">
                 <input type="hidden" name="action" value="create">
@@ -83,6 +86,7 @@
                 <button type="button" id="add-task-entry">+ Ajouter une tâche</button>
                 <button type="submit">Enregistrer les tâches</button>
             </form>
+            </div>
         </section>
         {% endif %}
     </div>
@@ -90,6 +94,17 @@
 
 <script>
 (function () {
+    const assignmentToggle = document.getElementById("tasks-assignment-toggle");
+    const assignmentPanel = document.getElementById("tasks-assignment-panel");
+    if (assignmentToggle && assignmentPanel) {
+        assignmentToggle.addEventListener("click", function () {
+            const open = assignmentPanel.hidden;
+            assignmentPanel.hidden = !open;
+            assignmentToggle.setAttribute("aria-expanded", String(open));
+            assignmentToggle.textContent = open ? "Fermer le formulaire" : "+ Ajouter une tâche";
+        });
+    }
+
     const select = document.getElementById("task-recipient");
     const type = document.getElementById("task-recipient-type");
     if (select && type) {
@@ -144,6 +159,7 @@
     const monthButton = document.getElementById("tasks-view-month");
     const weekButton = document.getElementById("tasks-view-week");
     const refreshUrl = "{{ url_for('taches_actualiser') }}";
+    const currentKind = {{ current_kind|tojson }};
     let view = "month";
     let current = new Date();
     const monthNames = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
@@ -162,6 +178,9 @@
         tasks.forEach(task => {
             const occurrence = (task.occurrences || []).find(item => item.date === key);
             if (!occurrence) return;
+            // Dans le calendrier admin, une réalisation validée n'est plus affichée.
+            // Le calendrier de l'enfant conserve son V vert.
+            if (currentKind === "admin" && occurrence.validated) return;
             const item = document.createElement("div");
             item.className = "tasks-calendar-item" + (occurrence.validated ? " is-validated" : "");
             const name = document.createElement("span");
