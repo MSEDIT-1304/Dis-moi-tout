@@ -7563,3 +7563,137 @@ html body .tasks-page:not(.tasks-page-enfant)
         font-size: 15px !important;
     }
 }
+/* ======================================================
+   TÂCHES — CASES MOBILES PLUS LONGUES
+   ET FORMULAIRE DE MODIFICATION SÉPARÉ
+   ADULTES ET ADMIN UNIQUEMENT
+   ====================================================== */
+
+/* MOBILE — cases plus hautes pour plusieurs tâches */
+@media (max-width: 768px) {
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-calendar-day {
+        min-height: 135px !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-week-view .tasks-calendar-day {
+        min-height: 190px !important;
+        height: auto !important;
+    }
+}
+
+/* FORMULAIRE MODIFIER — fenêtre indépendante */
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-dialog {
+    width: min(94vw, 560px) !important;
+    max-width: 560px !important;
+    max-height: 88vh !important;
+    padding: 0 !important;
+    margin: auto !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: #FFFFFF !important;
+    color: #244967 !important;
+    box-shadow: 0 8px 35px rgba(0,0,0,0.25) !important;
+    overflow-y: auto !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-dialog::backdrop {
+    background: rgba(0,0,0,0.50);
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-form {
+    display: block !important;
+    width: 100% !important;
+    padding: 20px !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    color: #244967 !important;
+    border-radius: 14px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-form h2 {
+    color: #244967 !important;
+    margin: 0 0 15px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-field {
+    margin-bottom: 12px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-field > label,
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-label {
+    display: block !important;
+    color: #244967 !important;
+    font-weight: bold !important;
+    margin-bottom: 5px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-form input:not([type="checkbox"]),
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-form textarea,
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-form select {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 4px 0 !important;
+    padding: 9px !important;
+    min-height: 38px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-days {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px 14px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-days label {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: auto !important;
+    margin: 0 !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-days input[type="checkbox"] {
+    width: 16px !important;
+    height: 16px !important;
+    min-height: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+    margin-top: 16px !important;
+}
+
+html body .tasks-page:not(.tasks-page-enfant)
+.tasks-edit-actions button {
+    margin: 0 !important;
+    padding: 9px 16px !important;
+}
+
+@media (max-width: 768px) {
+    html body .tasks-page:not(.tasks-page-enfant)
+    .tasks-edit-form {
+        padding: 14px !important;
+    }
+}
