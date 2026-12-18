@@ -7379,3 +7379,41 @@ html body .tasks-page:not(.tasks-page-enfant) #tasks-assignment-panel {
         min-height: 120px !important;
     }
 }
+/* ======================================================
+   TÂCHES — CALENDRIER ENFANTS
+   MÊMES DIMENSIONS QUE LES AUTRES CALENDRIERS
+   ====================================================== */
+
+html body .tasks-page-enfant .tasks-calendar-day {
+    min-height: 112px !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 7px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+}
+
+/* Plusieurs tâches dans une même date */
+html body .tasks-page-enfant .tasks-calendar-item {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
+}
+
+/* Vue semaine */
+html body .tasks-page-enfant .tasks-week-view .tasks-calendar-day {
+    min-height: 160px !important;
+}
+
+/* MOBILE */
+@media (max-width: 768px) {
+    html body .tasks-page-enfant .tasks-calendar-day {
+        min-height: 88px !important;
+        padding: 5px !important;
+    }
+
+    html body .tasks-page-enfant .tasks-week-view .tasks-calendar-day {
+        min-height: 120px !important;
+    }
+}
