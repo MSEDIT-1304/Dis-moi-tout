@@ -4797,7 +4797,127 @@ def send_agenda_reminder_push(conn, notification):
     conn.commit()
     return sent
 
+def send_agenda_event_push(
+    conn, famille_id, recipient_type, recipient_id, titre, en_attente=False
+):
+    """Envoie une notification immédiate pour un nouvel événement d'agenda."""
+    public_key = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+    private_key = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
 
+    if not public_key or not private_key:
+        app.logger.warning("AGENDA_EVENT_PUSH: clés VAPID absentes.")
+        return 0
+
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        app.logger.exception("AGENDA_EVENT_PUSH: dépendance pywebpush absente.")
+        return 0
+
+    devices = conn.execute("""
+        SELECT id, subscription_json
+        FROM push_subscriptions
+        WHERE famille_id = ?
+          AND user_type = ?
+          AND user_id = ?
+        ORDER BY id
+    """, (famille_id, recipient_type, recipient_id)).fetchall()
+
+    if not devices:
+        app.logger.info(
+            "AGENDA_EVENT_PUSH: aucun appareil enregistré pour %s:%s.",
+            recipient_type, recipient_id
+        )
+        return 0
+
+    sent = 0
+    abonnements_supprimes = False
+
+    for device in devices:
+        key_path = None
+
+        try:
+            private_key_pem = private_key.replace("\\n", "\n").strip()
+
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                suffix=".pem",
+                prefix="dismoitout-event-vapid-",
+                delete=False
+            ) as key_file:
+                key_file.write(private_key_pem)
+                key_path = key_file.name
+
+            payload = json.dumps({
+                "type": "agenda_event",
+                "title": (
+                    "Nouvelle proposition d'événement"
+                    if en_attente
+                    else "Nouvel événement dans votre agenda"
+                ),
+                "body": (
+                    f"Une proposition d'événement vous attend : {titre}"
+                    if en_attente
+                    else f"Un nouvel événement a été ajouté à votre agenda : {titre}"
+                ),
+                "url": url_for("calendar", _external=False)
+            }, ensure_ascii=False)
+
+            webpush(
+                subscription_info=json.loads(device["subscription_json"]),
+                data=payload,
+                vapid_private_key=key_path,
+                vapid_claims={
+                    "sub": os.environ.get(
+                        "VAPID_SUBJECT",
+                        "mailto:contact@dismoi-tout.fr"
+                    ).strip()
+                }
+            )
+
+            sent += 1
+
+        except WebPushException as exc:
+            status_code = getattr(
+                getattr(exc, "response", None), "status_code", None
+            )
+            app.logger.warning(
+                "AGENDA_EVENT_PUSH: échec appareil=%s HTTP=%s erreur=%s",
+                device["id"], status_code, exc
+            )
+
+            if status_code in (404, 410):
+                conn.execute(
+                    "DELETE FROM push_subscriptions WHERE id = ?",
+                    (device["id"],)
+                )
+                abonnements_supprimes = True
+
+        except Exception:
+            app.logger.exception(
+                "AGENDA_EVENT_PUSH: erreur appareil=%s",
+                device["id"]
+            )
+
+        finally:
+            if key_path and os.path.exists(key_path):
+                try:
+                    os.remove(key_path)
+                except OSError:
+                    app.logger.warning(
+                        "AGENDA_EVENT_PUSH: fichier temporaire VAPID non supprimé."
+                    )
+
+    if abonnements_supprimes:
+        conn.commit()
+
+    app.logger.info(
+        "AGENDA_EVENT_PUSH: %s notification(s) envoyée(s) à %s:%s.",
+        sent, recipient_type, recipient_id
+    )
+
+    return sent
 def send_message_push_notifications(conn, conversation_id, sender_identity):
     """Notifie uniquement les participants de la conversation, sauf l'expéditeur."""
     public_key = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
@@ -6085,6 +6205,33 @@ def add_event():
             nombre_attente += 1
 
     conn.commit()
+    # Notification immédiate aux destinataires externes de l'événement.
+    for type_cible, destinataire_id, _, _ in cibles:
+
+        est_destinataire_auteur = (
+            (est_admin and type_cible == "admin")
+            or (
+                not est_admin
+                and type_cible == "membre"
+                and destinataire_id == auteur_membre_id
+            )
+        )
+
+        if est_destinataire_auteur:
+            continue
+
+        push_recipient_id = (
+            admin_id if type_cible == "admin" else destinataire_id
+        )
+
+        send_agenda_event_push(
+            conn,
+            famille_id,
+            type_cible,
+            push_recipient_id,
+            titre,
+            en_attente=not est_admin
+        )
     conn.close()
     if est_admin:
         flash("Événement ajouté dans tous les agendas sélectionnés.")
