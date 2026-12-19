@@ -115,6 +115,17 @@ html body .messaging-wrap .message:has(> .message-content > strong) .reply-messa
     }
 }
 
+/* SAISIE MESSAGERIE - AGRANDISSEMENT AUTOMATIQUE */
+.conversation-box .send-form textarea[name="contenu"] {
+    min-height: 58px;
+    max-height: 180px;
+    height: auto;
+    resize: none;
+    overflow-y: hidden;
+    box-sizing: border-box;
+    line-height: 1.45;
+}
+
 </style>
 <div class="messaging-wrap">
   <section class="messaging-panel">
@@ -254,6 +265,26 @@ html body .messaging-wrap .message:has(> .message-content > strong) .reply-messa
  const replyText=document.getElementById('reply-composer-text');
  const cancelReply=document.getElementById('cancel-reply');
  const textarea=form ? form.querySelector('textarea[name="contenu"]') : null;
+
+  // Agrandir automatiquement la zone de saisie comme WhatsApp.
+  function autoResizeMessageTextarea() {
+    if (!textarea) return;
+
+    textarea.style.height = 'auto';
+
+    const maxHeight = 180;
+    const newHeight = Math.min(textarea.scrollHeight + 2, maxHeight);
+
+    textarea.style.height = newHeight + 'px';
+    textarea.style.overflowY =
+      textarea.scrollHeight + 2 > maxHeight ? 'auto' : 'hidden';
+  }
+
+  if (textarea) {
+    textarea.addEventListener('input', autoResizeMessageTextarea);
+    autoResizeMessageTextarea();
+  }
+
 
  function clearReply(){
    if(replyInput) replyInput.value='';
