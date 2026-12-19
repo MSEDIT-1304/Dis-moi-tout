@@ -7697,3 +7697,20 @@ html body .tasks-page:not(.tasks-page-enfant)
         padding: 14px !important;
     }
 }
+
+/* ==================================================
+   MESSAGERIE - AGRANDISSEMENT AUTOMATIQUE DE LA SAISIE
+   ================================================== */
+
+#message-input,
+#message-form textarea,
+.message-input textarea,
+.chat-input textarea {
+    min-height: 48px;
+    max-height: 180px;
+    height: auto;
+    resize: none;
+    overflow-y: auto;
+    box-sizing: border-box;
+    line-height: 1.4;
+}
