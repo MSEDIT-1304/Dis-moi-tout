@@ -118,7 +118,7 @@ html body .messaging-wrap .message:has(> .message-content > strong) .reply-messa
 /* SAISIE MESSAGERIE - AGRANDISSEMENT AUTOMATIQUE */
 .conversation-box .send-form textarea[name="contenu"] {
     min-height: 58px;
-    max-height: 380px;
+    max-height: 480px;
     height: auto;
     resize: none;
     overflow-y: hidden;
@@ -272,7 +272,7 @@ html body .messaging-wrap .message:has(> .message-content > strong) .reply-messa
 
     textarea.style.height = 'auto';
 
-    const maxHeight = 380;
+    const maxHeight = 480;
     const newHeight = Math.min(textarea.scrollHeight + 2, maxHeight);
 
     textarea.style.height = newHeight + 'px';
