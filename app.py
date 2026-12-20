@@ -2888,7 +2888,7 @@ def create_member(
     conn = get_connection()
     cursor = conn.cursor()
 
-    autorise = role == "conjoint"
+    autorise = role in ("conjoint", "enfant")
 
     cursor.execute(
         """
@@ -3160,14 +3160,13 @@ def add_member():
         return redirect(url_for("members"))
     acces_agenda_admin_pro = (
         request.form.get("partage_agenda_pro") == "oui"
-        and role == "conjoint"
+        and role in ("conjoint", "enfant")
     )
-
+    
     acces_agenda_admin_perso = (
         request.form.get("partage_agenda_perso") == "oui"
-        and role == "conjoint"
+        and role in ("conjoint", "enfant")
     )
-
     create_member(
         famille_id=famille_id,
         prenom=prenom,
@@ -3265,10 +3264,12 @@ def edit_member_route(membre_id):
     # Même règle que lors de l'ajout : les accès PRO/PERSO
     # ne sont accordés qu'à un membre de catégorie « conjoint ».
     acces_agenda_admin_pro = (
-        1 if request.form.get("partage_agenda_pro") == "oui" and role == "conjoint" else 0
+        1 if request.form.get("partage_agenda_pro") == "oui"
+        and role in ("conjoint", "enfant") else 0
     )
     acces_agenda_admin_perso = (
-        1 if request.form.get("partage_agenda_perso") == "oui" and role == "conjoint" else 0
+        1 if request.form.get("partage_agenda_perso") == "oui"
+        and role in ("conjoint", "enfant") else 0
     )
 
     if not prenom or not nom:
