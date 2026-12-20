@@ -7714,3 +7714,27 @@ html body .tasks-page:not(.tasks-page-enfant)
     box-sizing: border-box;
     line-height: 1.4;
 }
+
+/* IPAD ET IPHONE — CORRECTION DU CHAMP DATE DE NAISSANCE */
+@media (max-width: 1024px) {
+
+    html body .login-page .login-grid > .login-card:nth-child(2) form {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        overflow: hidden !important;
+    }
+
+    html body .login-page .login-grid > .login-card:nth-child(2) input[type="date"] {
+        display: block !important;
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        -webkit-appearance: auto !important;
+    }
+}
+
