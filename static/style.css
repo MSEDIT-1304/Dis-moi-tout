@@ -7716,34 +7716,30 @@ html body .tasks-page:not(.tasks-page-enfant)
 }
 /* ==================================================
    CONNEXION — CORRECTION IPAD ET IPHONE
+   Champ date de naissance sans débordement
    ================================================== */
 
 @media screen and (max-width: 1024px) {
 
-    /* Une seule colonne sur tablette et téléphone */
     html body .login-page .login-grid {
-        grid-template-columns: minmax(0, 1fr) !important;
-        width: 100% !important;
         min-width: 0 !important;
     }
 
-    /* Empêcher les cadres et formulaires de déborder */
     html body .login-page .login-card,
     html body .login-page .login-card form {
-        width: 100% !important;
-        max-width: 100% !important;
         min-width: 0 !important;
+        max-width: 100% !important;
         box-sizing: border-box !important;
     }
 
-    /* Champ date de naissance */
     html body .login-page #member-date-naissance {
         display: block !important;
         width: 100% !important;
-        max-width: 100% !important;
         min-width: 0 !important;
-        height: 44px !important;
+        max-width: 100% !important;
+        inline-size: 100% !important;
         box-sizing: border-box !important;
+        height: 44px !important;
         padding: 8px 10px !important;
         margin: 4px 0 10px !important;
         font-size: 16px !important;
@@ -7753,7 +7749,11 @@ html body .tasks-page:not(.tasks-page-enfant)
         -webkit-appearance: auto !important;
     }
 
-    /* Indicateur calendrier Safari */
+    html body .login-page #member-date-naissance::-webkit-date-and-time-value {
+        min-width: 0 !important;
+        text-align: left !important;
+    }
+
     html body .login-page #member-date-naissance::-webkit-calendar-picker-indicator {
         display: block !important;
         opacity: 1 !important;
