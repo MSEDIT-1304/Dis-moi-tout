@@ -7986,7 +7986,7 @@ def calendar():
 
         # Seul le conjoint actuel peut voir l'agenda de l'administratrice,
         # et uniquement si elle lui a accordé l'autorisation.
-        if ev_dict.get("concerne_admin") == 1 and membre["role"] == "conjoint":
+        if ev_dict.get("concerne_admin") == 1 and membre["role"] in ("conjoint", "enfant"):
             if (
                 owner_type == "admin_pro" and membre["acces_agenda_admin_pro"] == 1
             ) or (
