@@ -232,7 +232,7 @@
                             const estExConjoint = roleSelect.value === "ex-conjoint";
                             const gardeActive = estExConjoint && activerGardeEx.checked;
                             partageAgendas.style.display =
-                                ["conjoint", "ex-conjoint"].includes(roleSelect.value) ? "block" : "none";
+                                ["conjoint", "ex-conjoint", "enfant"].includes(roleSelect.value) ? "block" : "none";
                             nouveauExGarde.style.display = estExConjoint ? "block" : "none";
                             detailsGardeEx.hidden = !gardeActive;
                             const enfantSelectionne = enfantsGardeEx.some(champ => champ.checked);
@@ -566,7 +566,7 @@
 
                                             function actualiserOptionsMembre() {
                                                 partageAgendas.style.display =
-                                                    ["conjoint", "ex-conjoint"].includes(roleSelect.value) ? "block" : "none";
+                                                    ["conjoint", "ex-conjoint", "enfant"].includes(roleSelect.value) ? "block" : "none";
                                                 gardePartagee.style.display = roleSelect.value === "enfant" ? "block" : "none";
                                                 selectionExConjoint.style.display = roleSelect.value === "ex-conjoint" ? "block" : "none";
                                             }
