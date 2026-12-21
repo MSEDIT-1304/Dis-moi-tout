@@ -437,7 +437,7 @@ def login():
 
         flash("Compte introuvable.")
 
-        return redirect(url_for("login", abonnement="expire"))
+        return redirect(url_for("login"))
     if result == "trial_expired":
 
         flash(
@@ -2409,18 +2409,13 @@ def register():
 
         conn.close()
 
-        if verify_password(password, existe["password"]):
-            return redirect(TRIAL_LINK)
-
         flash(
-            "Cette adresse e-mail existe déjà. "
-            "Veuillez utiliser votre mot de passe initial."
+            "Ce compte existe déjà, veuillez vous connecter."
         )
 
         return redirect(
-            url_for("home")
+            url_for("login")
         )
-
 
     # ======================================================
     # CRÉATION DU COMPTE
