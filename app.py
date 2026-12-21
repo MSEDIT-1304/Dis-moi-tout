@@ -2464,8 +2464,8 @@ def register():
     # WEBHOOK MAKE
     # ======================================================
 
-    send_to_webhook(email)
-
+    # Envoi désactivé ici : ne pas créer de ligne
+    # avant la validation de l'essai Stripe.
     flash(
         "Compte créé avec succès."
     )
