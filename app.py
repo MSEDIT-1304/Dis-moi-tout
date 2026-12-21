@@ -2385,6 +2385,7 @@ def register():
 
         prochaine_date_garde = ""
 
+    
     # ======================================================
     # VÉRIFICATION E-MAIL
     # ======================================================
@@ -2395,9 +2396,9 @@ def register():
 
     cursor.execute(
         """
-        SELECT id
+        SELECT id, password
         FROM admin
-        WHERE email = ?
+        WHERE lower(email) = lower(?)
         """,
         (email,)
     )
@@ -2408,13 +2409,18 @@ def register():
 
         conn.close()
 
+        if verify_password(password, existe["password"]):
+            return redirect(TRIAL_LINK)
+
         flash(
-            "Cette adresse e-mail existe déjà."
+            "Cette adresse e-mail existe déjà. "
+            "Veuillez utiliser votre mot de passe initial."
         )
 
         return redirect(
             url_for("home")
         )
+
 
     # ======================================================
     # CRÉATION DU COMPTE
