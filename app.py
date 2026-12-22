@@ -2307,7 +2307,10 @@ if os.environ.get("ENABLE_AGENDA_REMINDER_WORKER", "").lower() in {"1", "true", 
 def register():
 
     if request.method == "GET":
-        return render_template("register.html")
+    return render_template(
+        "register.html",
+        inscription_stripe_en_attente=bool(session.get("pending_admin"))
+    )
 
     prenom = request.form.get(
         "prenom",
@@ -2492,8 +2495,6 @@ def register():
         "frequence_garde": frequence_garde,
         "prochaine_date_garde": prochaine_date_garde
     }
-
-    flash("Poursuivez votre inscription sur Stripe.")
 
     return redirect(TRIAL_LINK)
 
