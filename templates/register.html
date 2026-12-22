@@ -7,6 +7,9 @@
     <header class="register-header">
         <h1>Créer mon compte</h1>
         <p>Inscrivez-vous pour commencer à utiliser Dis-moi tout.</p>
+        {% if inscription_stripe_en_attente %}
+        <p class="register-trial">Poursuivez votre inscription sur Stripe.</p>
+        {% endif %}
         <p class="register-trial">15 jours d'essai gratuit</p>
     </header>
 
