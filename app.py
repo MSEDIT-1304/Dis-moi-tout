@@ -21,6 +21,7 @@ import json
 import sqlite3
 import pandas as pd
 import requests
+from html import escape as html_escape
 import bcrypt
 import secrets
 import base64
@@ -3067,7 +3068,98 @@ def admin_photo(requested_admin_id=None):
     response.headers["Cache-Control"] = "no-store, max-age=0"
     return response
 
+# ==========================================================
+# EMAIL DE BIENVENUE — BREVO
+# ==========================================================
 
+def envoyer_email_bienvenue(email_destinataire, prenom, admin_id):
+
+    api_key = os.environ.get("BREVO_API_KEY")
+    sender_email = os.environ.get("BREVO_SENDER_EMAIL")
+
+    if not api_key or not sender_email or not email_destinataire:
+        print("Brevo : configuration incomplète ou email absent.")
+        return False
+
+    conn = None
+
+    try:
+        conn = get_connection()
+        admin = conn.execute(
+            "SELECT prenom, nom FROM admin WHERE id = ?",
+            (admin_id,)
+        ).fetchone()
+
+        if not admin:
+            print("Brevo : administrateur introuvable.")
+            return False
+
+        nom_admin = f"{admin['prenom']} {admin['nom']}".strip()
+
+        prenom_html = html_escape(prenom)
+        nom_admin_html = html_escape(nom_admin)
+
+        html_content = f"""
+        <p>Bonjour {prenom_html},</p>
+
+        <p>Bienvenue sur Dis-moi tout !</p>
+
+        <p>{nom_admin_html} vous a ajouté(e) à ses membres.</p>
+
+        <p>Dis-moi tout est un espace pour communiquer tous ensemble,
+        partager des informations personnelles et organiser notre quotidien.</p>
+
+        <p>Pour commencer, cliquez sur le lien ci-dessous pour accéder
+        à l'application et la télécharger :</p>
+
+        <p><a href="https://dismoi-tout.fr">https://dismoi-tout.fr</a></p>
+
+        <p>Connectez-vous dans l'espace membre avec votre adresse e-mail
+        et choisissez votre mot de passe.</p>
+
+        <p>Au plaisir de vous retrouver sur Dis-moi tout !</p>
+
+        <p>À bientôt !</p>
+        """
+
+        reponse = requests.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={
+                "accept": "application/json",
+                "api-key": api_key,
+                "content-type": "application/json"
+            },
+            json={
+                "sender": {
+                    "name": "Dis-moi tout",
+                    "email": sender_email
+                },
+                "to": [
+                    {
+                        "email": email_destinataire,
+                        "name": prenom
+                    }
+                ],
+                "subject": "Bienvenue sur Dis-moi tout !",
+                "htmlContent": html_content
+            },
+            timeout=15
+        )
+
+        if reponse.status_code not in (200, 201, 202):
+            print("Brevo : erreur d'envoi", reponse.status_code, reponse.text)
+            return False
+
+        print("Brevo : email de bienvenue envoyé.")
+        return True
+
+    except Exception as erreur:
+        print("Brevo : erreur lors de l'envoi :", erreur)
+        return False
+
+    finally:
+        if conn:
+            conn.close()
 # ==========================================================
 # ROUTE AJOUT D'UN MEMBRE
 # ==========================================================
@@ -3274,7 +3366,13 @@ def add_member():
             create_shared_custody_events(
                 famille_id, prochaine_date_garde, frequence_garde, membre_id=enfant_id
             )
-
+    # Envoi du mail de bienvenue uniquement après l'ajout réussi.
+    if nouveau_membre_id and email:
+        envoyer_email_bienvenue(
+            email_destinataire=email,
+            prenom=prenom,
+            admin_id=session.get("admin_id")
+        )
     flash(
         "Membre ajouté avec succès. "
         "Il pourra choisir son mot de passe lors de sa première connexion."
