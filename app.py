@@ -2307,10 +2307,10 @@ if os.environ.get("ENABLE_AGENDA_REMINDER_WORKER", "").lower() in {"1", "true", 
 def register():
 
     if request.method == "GET":
-    return render_template(
-        "register.html",
-        inscription_stripe_en_attente=bool(session.get("pending_admin"))
-    )
+        return render_template(
+            "register.html",
+            inscription_stripe_en_attente=bool(session.get("pending_admin"))
+        )
 
     prenom = request.form.get(
         "prenom",
