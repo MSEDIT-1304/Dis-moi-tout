@@ -454,7 +454,6 @@ def login():
         return redirect(url_for("login", abonnement="expire"))
         
     conn = get_connection()
-
     cursor = conn.cursor()
 
     cursor.execute(
@@ -468,6 +467,66 @@ def login():
 
     admin = cursor.fetchone()
 
+    pending = session.get("pending_admin")
+
+    if pending and pending.get("email") == email:
+
+        if admin is None:
+
+            cursor.execute(
+                """
+                INSERT INTO admin
+                (
+                    nom, prenom, email, password, conjoint,
+                    garde_partagee, frequence_garde,
+                    prochaine_date_garde
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pending["nom"],
+                    pending["prenom"],
+                    email,
+                    pending["password"].encode("utf-8"),
+                    pending["conjoint"],
+                    pending["garde_partagee"],
+                    pending["frequence_garde"],
+                    pending["prochaine_date_garde"]
+                )
+            )
+
+        else:
+
+            cursor.execute(
+                """
+                UPDATE admin
+                SET nom = ?, prenom = ?, password = ?,
+                    conjoint = ?, garde_partagee = ?,
+                    frequence_garde = ?, prochaine_date_garde = ?
+                WHERE email = ?
+                """,
+                (
+                    pending["nom"],
+                    pending["prenom"],
+                    pending["password"].encode("utf-8"),
+                    pending["conjoint"],
+                    pending["garde_partagee"],
+                    pending["frequence_garde"],
+                    pending["prochaine_date_garde"],
+                    email
+                )
+            )
+
+        conn.commit()
+        session.pop("pending_admin", None)
+
+        cursor.execute(
+            "SELECT * FROM admin WHERE email = ?",
+            (email,)
+        )
+
+        admin = cursor.fetchone()
+
     conn.close()
 
     if admin is None:
@@ -475,7 +534,7 @@ def login():
         flash("Compte introuvable.")
 
         return redirect(url_for("home"))
-
+    
     if not verify_password(
         password,
         admin["password"]
@@ -503,7 +562,8 @@ def login():
         return redirect(url_for("calendar"))
 
     # Première connexion : l'administrateur doit encore créer sa famille.
-    return redirect(url_for("dashboard"))# ==========================================================
+    return redirect(url_for("dashboard"))
+# ==========================================================
 # DÉCONNEXION
 # ==========================================================
 
@@ -2405,7 +2465,7 @@ def register():
 
     existe = cursor.fetchone()
 
-    if existe:
+    if existe and check_login(email) != "error":
 
         conn.close()
 
@@ -2418,42 +2478,23 @@ def register():
         )
 
     # ======================================================
-    # CRÉATION DU COMPTE
+    # CONSERVATION TEMPORAIRE DES INFORMATIONS
     # ======================================================
 
-    hashed = hash_password(password)
+    session["pending_admin"] = {
+        "nom": nom,
+        "prenom": prenom,
+        "email": email,
+        "password": hash_password(password).decode("utf-8"),
+        "conjoint": 1 if conjoint == "oui" else 0,
+        "garde_partagee": 1 if garde_partagee == "oui" else 0,
+        "frequence_garde": frequence_garde,
+        "prochaine_date_garde": prochaine_date_garde
+    }
 
-    cursor.execute(
-        """
-        INSERT INTO admin
-        (
-            nom,
-            prenom,
-            email,
-            password,
-            conjoint,
-            garde_partagee,
-            frequence_garde,
-            prochaine_date_garde
-        )
-        VALUES
-        (?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            nom,
-            prenom,
-            email,
-            hashed,
-            1 if conjoint == "oui" else 0,
-            1 if garde_partagee == "oui" else 0,
-            frequence_garde,
-            prochaine_date_garde
-        )
-    )
+    flash("Poursuivez votre inscription sur Stripe.")
 
-    conn.commit()
-
-    conn.close()
+    return redirect(TRIAL_LINK)
 
     # ======================================================
     # WEBHOOK MAKE
