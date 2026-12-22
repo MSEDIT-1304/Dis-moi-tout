@@ -398,6 +398,74 @@ window.setInterval(verifySubscription, 5 * 60 * 1000);
             }
         });
     }
+
+    // AJOUT UNIQUEMENT iPhone / iPad : mémoriser le choix de l'utilisateur.
+    const isAppleTouchDevice =
+        /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+    const iosPushChoiceKey = "dis-moi-tout-ios-push-choice-v1";
+
+    if (isAppleTouchDevice && localStorage.getItem(iosPushChoiceKey) === "1") {
+        hidePushBanner();
+    }
+
+    if (pushButton && isAppleTouchDevice) {
+        pushButton.addEventListener("click", async function (event) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            if (localStorage.getItem(iosPushChoiceKey) === "1") {
+                hidePushBanner();
+                return;
+            }
+
+            pushButton.disabled = true;
+            if (pushStatus) pushStatus.textContent = "";
+
+            try {
+                if (
+                    !("serviceWorker" in navigator) ||
+                    !("PushManager" in window) ||
+                    !("Notification" in window)
+                ) {
+                    throw new Error("Les notifications ne sont pas disponibles sur cet appareil.");
+                }
+
+                // Ouvrir la fenêtre native iOS : Refuser / Autoriser.
+                const permission = await Notification.requestPermission();
+
+                // Dès le choix effectué, mémoriser et retirer le bandeau.
+                localStorage.setItem(iosPushChoiceKey, "1");
+                hidePushBanner();
+
+                // En cas de refus, ne rien activer et ne plus afficher le bandeau.
+                if (permission !== "granted") return;
+
+                const publicKey = await getVapidPublicKey();
+                const registration = await navigator.serviceWorker.ready;
+                let subscription = await registration.pushManager.getSubscription();
+
+                if (!subscription) {
+                    subscription = await registration.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(publicKey)
+                    });
+                }
+
+                await savePushSubscription(subscription);
+
+            } catch (error) {
+                if (pushStatus) {
+                    pushStatus.textContent = error.message || "Activation impossible.";
+                }
+                console.warn("Activation des notifications iPhone/iPad impossible :", error);
+            } finally {
+                pushButton.disabled = false;
+            }
+        }, true);
+    }
+
 })();
 </script>
 {% endif %}
