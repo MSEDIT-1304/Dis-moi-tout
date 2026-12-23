@@ -1420,6 +1420,8 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Cet événement est consultable, mais vous ne pouvez pas le modifier depuis cet agenda.");
             return;
         }
+        editEventForm.action = `/edit_event/${eventData.id}`;
+        deleteEventForm.action = `/delete_event/${eventData.id}`;
         // Aucune destination n'est cochée automatiquement dans Modifier.
         editEventForm.querySelectorAll('input[name="destinataire_ids"]').forEach(checkbox => {
             checkbox.checked = false;
@@ -1464,17 +1466,41 @@ document.addEventListener("DOMContentLoaded", function () {
         eventDialog.showModal();
     }
 
-    deleteEventButton.addEventListener("click",()=>{
+    deleteEventButton.addEventListener("click", () => {
         const scope = eventDialog.dataset.recurring === "1"
             ? document.getElementById("event-series-scope").value
             : "single";
+
+        const selected = Array.from(
+            editEventForm.querySelectorAll('input[name="destinataire_ids"]:checked')
+        );
+
+        if (selected.length === 0) {
+            alert("Coche au moins un agenda destinataire.");
+            return;
+        }
+
         document.getElementById("delete-series-scope").value = scope;
+
+        deleteEventForm.querySelectorAll('input[name="destinataire_ids"]').forEach(el => el.remove());
+
+        selected.forEach(checkbox => {
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = "destinataire_ids";
+            hidden.value = checkbox.value;
+            deleteEventForm.appendChild(hidden);
+        });
+
         const labels = {
             single: "cette occurrence uniquement",
             all: "toute la série",
             future: "cette occurrence et les suivantes"
         };
-        if (confirm("Supprimer " + labels[scope] + " ?")) deleteEventForm.submit();
+
+        if (confirm("Supprimer " + labels[scope] + " dans les agendas cochés ?")) {
+            deleteEventForm.submit();
+        }
     });
     document.getElementById("calendar-event-close").addEventListener("click",()=>eventDialog.close());
 
