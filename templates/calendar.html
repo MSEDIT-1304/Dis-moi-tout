@@ -204,7 +204,7 @@
                     {% for membre in membres %}
                         {% if est_admin or membre['id'] != membre_connecte_id %}
                         <label class="destinataire-option" data-destinataire-nom="{{ (membre['prenom'] or membre['pseudo'] or 'Membre')|lower }}">
-                            <input type="checkbox" name="destinataire_ids" value="{{ membre['id'] }}" {% if not est_admin and membre['id'] == membre_connecte_id %}checked{% endif %}>
+                            <input type="checkbox" name="destinataire_ids" value="{{ membre['id'] }}">
                             {{ membre['prenom'] or membre['pseudo'] or 'Membre' }}{% if not est_admin and membre['id'] == membre_connecte_id %} (moi){% endif %}
                         </label>
                         {% endif %}
@@ -1420,8 +1420,10 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Cet événement est consultable, mais vous ne pouvez pas le modifier depuis cet agenda.");
             return;
         }
-        editEventForm.action = `/edit_event/${eventData.id}`;
-        deleteEventForm.action = `/delete_event/${eventData.id}`;
+        // Aucune destination n'est cochée automatiquement dans Modifier.
+        editEventForm.querySelectorAll('input[name="destinataire_ids"]').forEach(checkbox => {
+            checkbox.checked = false;
+        });
         document.getElementById("event-edit-title").value = eventData.title || "";
         document.getElementById("event-edit-description").value = eventData.description || "";
         const editStartDate = document.getElementById("event-edit-date");
