@@ -42,7 +42,6 @@ from config import (
     DATABASE,
     SECRET_KEY
 )
-
 from google_calendar import (
     get_google_auth_url,
     get_google_token,
