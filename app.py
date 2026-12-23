@@ -42,6 +42,7 @@ from config import (
     DATABASE,
     SECRET_KEY
 )
+
 from google_calendar import (
     get_google_auth_url,
     get_google_token,
@@ -1707,9 +1708,7 @@ def init_database():
     "recurrence_index": "INTEGER DEFAULT 0",
     "recurrence_skips": "TEXT DEFAULT '[]'",
     "heure_fin": "TEXT",
-    "event_group_id": "TEXT",
-    "shared_event_id": "TEXT",
-    "shared_series_id": "TEXT"
+    "event_group_id": "TEXT"
     }
     for colonne, definition in colonnes_evenements_a_ajouter.items():
 
@@ -6133,9 +6132,8 @@ def _ensure_recurrence_occurrences(conn, famille_id):
                         created_by_admin_id, created_by_membre_id, statut_validation,
                         valide_par_admin_id, valide_par_membre_id, concerne_admin,
                         type_agenda, recurrence_rule, recurrence_end,
-                        recurrence_series_id, recurrence_index, recurrence_skips,
-                        shared_event_id, shared_series_id
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        recurrence_series_id, recurrence_index, recurrence_skips
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     master["famille_id"], master["membre_id"], master["titre"],
                     master["description"], nxt.isoformat(), master["heure"],
@@ -6144,8 +6142,7 @@ def _ensure_recurrence_occurrences(conn, famille_id):
                     master["created_by_membre_id"], master["statut_validation"],
                     master["valide_par_admin_id"], master["valide_par_membre_id"],
                     master["concerne_admin"], master["type_agenda"], rule,
-                    master["recurrence_end"], master["recurrence_series_id"], index, "[]",
-                    master["shared_event_id"], master["shared_series_id"]
+                    master["recurrence_end"], master["recurrence_series_id"], index, "[]"
                 ))
             current = nxt
 
@@ -6297,15 +6294,7 @@ def add_event():
         cibles.append(("admin", None, 1, f"admin_{agenda}"))
     for mid in membres_cibles:
         cibles.append(("membre", mid, 0, "membre_perso"))
-    # Identifiant commun à toutes les copies de cet événement.
-    shared_event_id = str(uuid.uuid4())
 
-    # Un identifiant commun par jour de départ de série,
-    # partagé entre tous les agendas destinataires.
-    shared_series_ids = {
-        jour: str(uuid.uuid4())
-        for jour in range((date_fin_obj - date_debut_obj).days + 1)
-    }
     for type_cible, destinataire_id, concerne_admin, type_agenda in cibles:
         # Identifiant distinct par agenda destinataire : les modifications
         # d'une période ne doivent jamais toucher les copies des autres membres.
@@ -6339,9 +6328,9 @@ def add_event():
                     created_by_membre_id, statut_validation, valide_par_admin_id,
                     valide_par_membre_id, concerne_admin, type_agenda,
                     recurrence_rule, recurrence_end, recurrence_series_id, recurrence_index, recurrence_skips,
-                    event_group_id, shared_event_id, shared_series_id
+                    event_group_id
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     famille_id, destinataire_id, titre, description, date_evenement, heure,
@@ -6349,9 +6338,7 @@ def add_event():
                     created_by_membre_id, statut, valide_admin,
                     valide_membre, concerne_admin, type_agenda,
                     recurrence_rule if recurrence_rule != "none" else None,
-                    recurrence_end, recurrence_series_id, 0, "[]", event_group_id,
-                    shared_event_id,
-                    shared_series_ids[jour_evenement] if recurrence_rule != "none" else None
+                    recurrence_end, recurrence_series_id, 0, "[]", event_group_id
                 )
             )
         if recurrence_series_id and statut == "accepte":
@@ -6679,6 +6666,8 @@ def edit_event(event_id):
         if series_id and int(evenement["recurrence_index"] or 0) == 0:
             _promote_recurrence_master(cursor, series_id, famille_id)
 
+    # Supprimer immédiatement les rappels des événements qui viennent d'être
+    # supprimés (y compris les occurrences d'une série), sans toucher aux autres.
     cleanup_agenda_notifications(conn)
     conn.commit()
     conn.close()
@@ -6787,169 +6776,38 @@ def delete_event(event_id):
 
     scope = request.form.get("series_scope", "single")
     series_id = evenement["recurrence_series_id"] if "recurrence_series_id" in evenement.keys() else None
-    shared_event_id = evenement["shared_event_id"] if "shared_event_id" in evenement.keys() else None
-    shared_series_id = evenement["shared_series_id"] if "shared_series_id" in evenement.keys() else None
-    occurrence_index = int(evenement["recurrence_index"] or 0)
-
-    # Suppression de l'événement complet dans tous les agendas concernés.
-    if shared_event_id and scope == "all":
-        cursor.execute(
-            "DELETE FROM evenements WHERE shared_event_id=? AND famille_id=?",
-            (shared_event_id, famille_id)
-        )
-
-    # Suppression d'un événement non répétitif dans tous les agendas concernés.
-    elif shared_event_id and not shared_series_id:
-        cursor.execute(
-            "DELETE FROM evenements WHERE shared_event_id=? AND famille_id=?",
-            (shared_event_id, famille_id)
-        )
-
-    # Suppression des occurrences futures dans toutes les copies de cette série.
-    elif shared_series_id and scope == "future":
-        series_rows = cursor.execute(
-            """SELECT DISTINCT recurrence_series_id
-               FROM evenements
-               WHERE shared_series_id=? AND famille_id=?
-                 AND recurrence_series_id IS NOT NULL""",
-            (shared_series_id, famille_id)
-        ).fetchall()
-
-        for row in series_rows:
-            current_series_id = row["recurrence_series_id"]
-
-            occurrence = cursor.execute(
-                """SELECT date FROM evenements
-                   WHERE recurrence_series_id=? AND famille_id=?
-                     AND recurrence_index=?""",
-                (current_series_id, famille_id, occurrence_index)
-            ).fetchone()
-
-            if occurrence:
-                previous_day = (
-                    __import__("datetime").date.fromisoformat(occurrence["date"])
-                    - timedelta(days=1)
-                ).isoformat()
-
-                cursor.execute(
-                    """UPDATE evenements SET recurrence_end=?
-                       WHERE recurrence_series_id=? AND famille_id=?
-                         AND COALESCE(recurrence_index,0)=0""",
-                    (previous_day, current_series_id, famille_id)
-                )
-
-            cursor.execute(
-                """DELETE FROM evenements
-                   WHERE recurrence_series_id=? AND famille_id=?
-                     AND recurrence_index>=?""",
-                (current_series_id, famille_id, occurrence_index)
-            )
-
-    # Suppression d'une seule occurrence dans toutes les copies de la série.
-    elif shared_series_id and series_id:
-        series_rows = cursor.execute(
-            """SELECT DISTINCT recurrence_series_id
-               FROM evenements
-               WHERE shared_series_id=? AND famille_id=?
-                 AND recurrence_series_id IS NOT NULL""",
-            (shared_series_id, famille_id)
-        ).fetchall()
-
-        for row in series_rows:
-            current_series_id = row["recurrence_series_id"]
-
-            master = cursor.execute(
-                """SELECT id, recurrence_skips
-                   FROM evenements
-                   WHERE recurrence_series_id=? AND famille_id=?
-                     AND COALESCE(recurrence_index,0)=0""",
-                (current_series_id, famille_id)
-            ).fetchone()
-
-            if master:
-                try:
-                    skips = set(json.loads(master["recurrence_skips"] or "[]"))
-                except (TypeError, ValueError):
-                    skips = set()
-
-                skips.add(occurrence_index)
-
-                cursor.execute(
-                    "UPDATE evenements SET recurrence_skips=? WHERE id=?",
-                    (json.dumps(sorted(skips)), master["id"])
-                )
-
-            cursor.execute(
-                """DELETE FROM evenements
-                   WHERE recurrence_series_id=? AND famille_id=?
-                     AND recurrence_index=?""",
-                (current_series_id, famille_id, occurrence_index)
-            )
-
-            if occurrence_index == 0:
-                _promote_recurrence_master(
-                    cursor, current_series_id, famille_id
-                )
-
-    # Ancien fonctionnement conservé pour les événements non reliés.
-    elif series_id and scope in {"all", "future"}:
+    if series_id and scope in {"all", "future"}:
         if scope == "future":
-            previous_day = (
-                __import__("datetime").date.fromisoformat(evenement["date"])
-                - timedelta(days=1)
-            ).isoformat()
-
+            previous_day = (__import__("datetime").date.fromisoformat(evenement["date"]) - timedelta(days=1)).isoformat()
             cursor.execute(
-                """UPDATE evenements SET recurrence_end=?
-                   WHERE recurrence_series_id=?
-                     AND COALESCE(recurrence_index,0)=0
-                     AND famille_id=?""",
+                "UPDATE evenements SET recurrence_end=? WHERE recurrence_series_id=? AND COALESCE(recurrence_index,0)=0 AND famille_id=?",
                 (previous_day, series_id, famille_id)
             )
-
             cursor.execute(
-                """DELETE FROM evenements
-                   WHERE recurrence_series_id=? AND famille_id=?
-                     AND date>=?""",
+                "DELETE FROM evenements WHERE recurrence_series_id=? AND famille_id=? AND date>=?",
                 (series_id, famille_id, evenement["date"])
             )
         else:
-            cursor.execute(
-                "DELETE FROM evenements WHERE recurrence_series_id=? AND famille_id=?",
-                (series_id, famille_id)
-            )
-
+            cursor.execute("DELETE FROM evenements WHERE recurrence_series_id=? AND famille_id=?",
+                           (series_id, famille_id))
     else:
         if series_id:
             master = cursor.execute(
-                """SELECT id, recurrence_skips
-                   FROM evenements
-                   WHERE recurrence_series_id=?
-                     AND COALESCE(recurrence_index,0)=0
-                     AND famille_id=?""",
+                "SELECT id, recurrence_skips FROM evenements WHERE recurrence_series_id=? AND COALESCE(recurrence_index,0)=0 AND famille_id=?",
                 (series_id, famille_id)
             ).fetchone()
-
             if master:
                 try:
                     skips = set(json.loads(master["recurrence_skips"] or "[]"))
                 except (TypeError, ValueError):
                     skips = set()
-
-                skips.add(occurrence_index)
-
-                cursor.execute(
-                    "UPDATE evenements SET recurrence_skips=? WHERE id=?",
-                    (json.dumps(sorted(skips)), master["id"])
-                )
-
-        cursor.execute(
-            "DELETE FROM evenements WHERE id=? AND famille_id=?",
-            (event_id, famille_id)
-        )
-
-        if series_id and occurrence_index == 0:
+                skips.add(int(evenement["recurrence_index"] or 0))
+                cursor.execute("UPDATE evenements SET recurrence_skips=? WHERE id=?",
+                               (json.dumps(sorted(skips)), master["id"]))
+        cursor.execute("DELETE FROM evenements WHERE id=? AND famille_id=?", (event_id, famille_id))
+        if series_id and int(evenement["recurrence_index"] or 0) == 0:
             _promote_recurrence_master(cursor, series_id, famille_id)
+
     conn.commit()
     conn.close()
 
