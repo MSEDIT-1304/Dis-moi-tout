@@ -6176,7 +6176,7 @@ def add_event():
     couleur = request.form.get("couleur_evenement", "#4f8fc9").strip()
     if couleur.lower() == "#d94f9b":
         couleur = "#A52D68"
-    if couleur.lower() not in {"#4f8fc9", "#a52d68", "#54a66b", "#e2a43b"}:
+    if couleur.lower() not in {"#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#f8c8dc", "#fff2b2", "#ffd1a6", "#d9c2f0", "#ccebd5"}:
         couleur = "#4f8fc9"
     if not titre or not date:
         flash("Veuillez saisir un titre et une date de début.")
@@ -6497,7 +6497,7 @@ def edit_event(event_id):
     couleur = couleur.lower()
     if couleur == "#d94f9b":
         couleur = "#a52d68"
-    couleurs_autorisees = {"#4f8fc9", "#a52d68", "#54a66b", "#e2a43b"}
+    couleurs_autorisees = {"#4f8fc9", "#a52d68", "#54a66b", "#e2a43b", "#f8c8dc", "#fff2b2", "#ffd1a6", "#d9c2f0", "#ccebd5"}
     ancienne_couleur = (evenement["calendrier"] or "#4f8fc9").lower()
     if ancienne_couleur == "#d94f9b":
         ancienne_couleur = "#a52d68"
