@@ -5265,7 +5265,13 @@ def push_unsubscribe():
     conn.close()
     return jsonify({"success": True})
 
+@app.route("/boite-mail")
+def boite_mail():
+    identity = current_messaging_identity()
+    if identity is None:
+        return redirect(url_for("login"))
 
+    return render_template("boite_mail.html")
 @app.route("/messagerie", methods=["GET", "POST"])
 def messagerie():
     identity = current_messaging_identity()
