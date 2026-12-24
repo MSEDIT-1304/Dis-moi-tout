@@ -7658,15 +7658,14 @@ html body .mail-page .mail-option span {
     }
 }
 
-/* MENU DEROULANT — CENTRAGE SUR LE BANDEAU PC ET MOBILE */
+/* MENU — POSITIONNEMENT SUR LE BANDEAU */
 
 html body #navigation-menu-button {
     position: absolute !important;
-    left: 50% !important;
+    left: 42% !important;
     transform: translateX(-50%) !important;
 }
 
 html body .site-header {
     position: relative !important;
 }
-
