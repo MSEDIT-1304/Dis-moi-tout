@@ -7667,8 +7667,8 @@ html body .mail-page .mail-option span {
 @media (min-width: 801px) {
     html body .site-header {
         position: relative !important;
-        min-height: 82px !important;
-        height: 82px !important;
+        min-height: 92px !important;
+        height: 92px !important;
     }
 
     html body .site-header .logo {
@@ -7700,7 +7700,7 @@ html body .mail-page .mail-option span {
 
     html body #navigation-menu-button {
         position: absolute !important;
-        top: calc(100% + 15px) !important;
+        top: calc(100% + 25px) !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         z-index: 20 !important;
