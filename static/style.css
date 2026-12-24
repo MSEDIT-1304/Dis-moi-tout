@@ -7659,17 +7659,21 @@ html body .mail-page .mail-option span {
 }
 
 
-/* MENU — POSITIONNEMENT PC ET MOBILE */
 
-/* PC : logo déplacé juste avant le bouton Menu */
+
+/* MENU — POSITION ET HAUTEUR DU BANDEAU */
+
+/* PC */
 @media (min-width: 801px) {
     html body .site-header {
         position: relative !important;
+        min-height: 82px !important;
+        height: 82px !important;
     }
 
     html body .site-header .logo {
         position: absolute !important;
-        left: calc(42% - 150px) !important;
+        left: calc(55% - 150px) !important;
         top: 50% !important;
         transform: translateY(-50%) !important;
         margin: 0 !important;
@@ -7677,23 +7681,26 @@ html body .mail-page .mail-option span {
 
     html body #navigation-menu-button {
         position: absolute !important;
-        left: 42% !important;
-        top: 50% !important;
+        left: 55% !important;
+        top: calc(50% + 7px) !important;
         transform: translate(-50%, -50%) !important;
     }
 }
 
-/* MOBILE : bouton Menu sous le bandeau rose */
+/* MOBILE */
 @media (max-width: 800px) {
     html body .site-header {
         position: relative !important;
-        margin-bottom: 52px !important;
+        min-height: 90px !important;
+        padding-top: 10px !important;
+        padding-bottom: 15px !important;
+        margin-bottom: 62px !important;
         overflow: visible !important;
     }
 
     html body #navigation-menu-button {
         position: absolute !important;
-        top: calc(100% + 8px) !important;
+        top: calc(100% + 15px) !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         z-index: 20 !important;
