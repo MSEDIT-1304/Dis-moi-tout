@@ -25,6 +25,104 @@
             width: 100%;
         }
         .navigation a.active { background: var(--fuchsia-profond, #A52D68) !important; color: #fff !important; }
+    
+        /* MENU DÉROULANT — styles limités à la navigation */
+        html body .site-header .navigation-menu-wrap {
+            order: 3 !important;
+            position: relative !important;
+            margin: 0 auto !important;
+            z-index: 10000 !important;
+        }
+
+        html body #navigation-menu-button {
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 112px !important;
+            min-width: 112px !important;
+            height: 36px !important;
+            min-height: 36px !important;
+            padding: 0 12px !important;
+            border: 0 !important;
+            border-radius: 999px !important;
+            background: #A52D68 !important;
+            color: #FFFFFF !important;
+            font-family: inherit !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            cursor: pointer !important;
+        }
+
+        html body #navigation-menu-button:hover {
+            background: #8B2457 !important;
+            color: #FFFFFF !important;
+        }
+
+        html body #main-navigation-dropdown[hidden] {
+            display: none !important;
+        }
+
+        html body #main-navigation-dropdown:not([hidden]) {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 4px !important;
+            position: absolute !important;
+            top: calc(100% + 8px) !important;
+            left: 0 !important;
+            width: 280px !important;
+            max-width: calc(100vw - 24px) !important;
+            max-height: calc(100vh - 150px) !important;
+            overflow-y: auto !important;
+            margin: 0 !important;
+            padding: 10px !important;
+            background: #F8E7EF !important;
+            border-radius: 12px !important;
+            box-shadow: 0 5px 18px rgba(50, 20, 35, 0.20) !important;
+            z-index: 10001 !important;
+        }
+
+        html body #main-navigation-dropdown a {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            min-height: 34px !important;
+            padding: 7px 12px !important;
+            border-radius: 8px !important;
+            background: transparent !important;
+            color: #111111 !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            text-align: left !important;
+            white-space: normal !important;
+        }
+
+        html body #main-navigation-dropdown a:hover,
+        html body #main-navigation-dropdown a.active {
+            background: rgba(165, 45, 104, 0.14) !important;
+            color: #111111 !important;
+        }
+
+        @media (max-width: 800px) {
+            html body .site-header .navigation-menu-wrap {
+                width: 100% !important;
+                display: flex !important;
+                justify-content: center !important;
+                margin-top: 3px !important;
+            }
+
+            html body #navigation-menu-button {
+                height: 42px !important;
+                min-height: 42px !important;
+            }
+
+            html body #main-navigation-dropdown:not([hidden]) {
+                left: 50% !important;
+                transform: translateX(-50%) !important;
+            }
+        }
+
     </style>
 </head>
     
@@ -39,26 +137,74 @@
 
         <div class="site-name">Dis-moi tout</div>
         {% if session.get("logged") and request.endpoint in ["calendar", "vacances_scolaires", "members", "profile", "add_event_page", "messagerie", "liste_courses", "taches_missions", "gestion_comptes", "gestion_comptes_pro", "gestion_comptes_acces", "donner_pseudo_aux_membres"] %}
-            <nav class="header-navigation{% if session.get('admin_logged') %} header-navigation-admin{% else %} header-navigation-member{% endif %}" aria-label="Navigation principale">
-                <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
-                <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
-                {% if session.get("admin_logged") %}
-                    <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
-                    <a href="{{ url_for('gestion_comptes_acces') if not session.get('gestion_comptes_authorized') else (url_for('gestion_comptes_pro') if request.endpoint == 'gestion_comptes_pro' else url_for('gestion_comptes')) }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro', 'gestion_comptes_acces'] else '' }}">Mes dépenses</a>
-                {% endif %}
-                <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
-                {% if not session.get("admin_logged") %}
-                    <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
-                {% endif %}
-                <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle;"></span></a>
-                <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses <span class="shopping-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;"></span></a>
-                <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
-                {% if session.get("admin_logged") %}
-                    <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
-                {% endif %}
-            </nav>
+            
+            <div class="navigation-menu-wrap">
+                <button type="button"
+                        id="navigation-menu-button"
+                        aria-expanded="false"
+                        aria-controls="main-navigation-dropdown">
+                    ☰ Menu
+                </button>
+
+                <nav id="main-navigation-dropdown"
+                     class="header-navigation header-navigation-dropdown{% if session.get('admin_logged') %} header-navigation-admin{% else %} header-navigation-member{% endif %}"
+                     aria-label="Navigation principale"
+                     hidden>
+                    <a href="{{ url_for('calendar') }}" class="{{ 'active' if request.endpoint == 'calendar' else '' }}">Calendrier</a>
+                    <a href="{{ url_for('vacances_scolaires') }}" class="{{ 'active' if request.endpoint == 'vacances_scolaires' else '' }}">Vacances scolaires</a>
+                    {% if session.get("admin_logged") %}
+                        <a href="{{ url_for('members') }}" class="{{ 'active' if request.endpoint == 'members' else '' }}">Gérer les membres</a>
+                        <a href="{{ url_for('gestion_comptes_acces') if not session.get('gestion_comptes_authorized') else (url_for('gestion_comptes_pro') if request.endpoint == 'gestion_comptes_pro' else url_for('gestion_comptes')) }}" class="{{ 'active' if request.endpoint in ['gestion_comptes', 'gestion_comptes_pro', 'gestion_comptes_acces'] else '' }}">Mes dépenses</a>
+                    {% endif %}
+                    <a href="{{ url_for('taches_missions') }}" class="{{ 'active' if request.endpoint == 'taches_missions' else '' }}">Tâches &amp; Missions <span class="task-unread-badge" style="display:none"></span></a>
+                    {% if not session.get("admin_logged") %}
+                        <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
+                    {% endif %}
+                    <a href="{{ url_for('messagerie') }}" class="{{ 'active' if request.endpoint == 'messagerie' else '' }}">Messagerie <span class="message-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;vertical-align:middle;"></span></a>
+                    <a href="{{ url_for('liste_courses') }}" class="{{ 'active' if request.endpoint == 'liste_courses' else '' }}">Liste des courses <span class="shopping-unread-badge" style="display:none;background:#A52D68;color:#fff;border-radius:50%;min-width:18px;height:18px;line-height:18px;text-align:center;font-size:11px;font-weight:700;margin-left:4px;"></span></a>
+                    <a href="{{ url_for('profile') }}" class="{{ 'active' if request.endpoint == 'profile' else '' }}">Profil</a>
+                    {% if session.get("admin_logged") %}
+                        <a href="{{ url_for('donner_pseudo_aux_membres') }}" class="{{ 'active' if request.endpoint == 'donner_pseudo_aux_membres' else '' }}">Donner un pseudo aux membres</a>
+                    {% endif %}
+                </nav>
+            </div>
+
         {% endif %}
     </header>
+
+    <script>
+    (function () {
+        const button = document.getElementById("navigation-menu-button");
+        const menu = document.getElementById("main-navigation-dropdown");
+
+        if (!button || !menu) return;
+
+        function closeMenu() {
+            menu.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+        }
+
+        button.addEventListener("click", function () {
+            const isOpen = !menu.hidden;
+            menu.hidden = isOpen;
+            button.setAttribute("aria-expanded", String(!isOpen));
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!menu.contains(event.target) && !button.contains(event.target)) {
+                closeMenu();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") closeMenu();
+        });
+
+        menu.addEventListener("click", function (event) {
+            if (event.target.closest("a")) closeMenu();
+        });
+    })();
+    </script>
 
     {% if session.get("logged") %}
         <section id="push-notification-banner" role="region" aria-label="Notifications"
