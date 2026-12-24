@@ -7700,7 +7700,7 @@ html body .mail-page .mail-option span {
 
     html body #navigation-menu-button {
         position: absolute !important;
-        top: calc(100% + 25px) !important;
+        top: calc(100% + 30px) !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         z-index: 20 !important;
