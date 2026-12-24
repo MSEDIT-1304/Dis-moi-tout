@@ -378,6 +378,10 @@ textarea {
         margin-top: 2px;
     }
 }
+html body .site-header .logo,
+html body .site-header .site-name {
+    transform: translateY(5px) !important;
+}
 /* =====================================
    PAGE CONNEXION — ABONNEMENTS ET BANDEAU
    ===================================== */
