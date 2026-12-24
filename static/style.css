@@ -7614,3 +7614,59 @@ html body #calendar-event-dialog .calendar-checkbox input[type="checkbox"] {
     padding: 0 !important;
 }
 
+/* ==========================================
+   MA BOITE MAIL — RECTANGLES ET TEXTES PLUS COMPACTS
+   PC ET MOBILE UNIQUEMENT
+   ========================================== */
+
+html body .mail-page .mail-options {
+    gap: 10px !important;
+}
+
+html body .mail-page .mail-option {
+    padding: 13px 16px !important;
+    gap: 4px !important;
+}
+
+html body .mail-page .mail-option strong {
+    font-size: 16px !important;
+}
+
+html body .mail-page .mail-option span {
+    font-size: 13px !important;
+}
+
+@media (max-width: 768px) {
+    html body .mail-page {
+        padding: 14px !important;
+    }
+
+    html body .mail-page .mail-options {
+        gap: 9px !important;
+    }
+
+    html body .mail-page .mail-option {
+        padding: 11px 13px !important;
+    }
+
+    html body .mail-page .mail-option strong {
+        font-size: 15px !important;
+    }
+
+    html body .mail-page .mail-option span {
+        font-size: 12px !important;
+    }
+}
+
+/* MENU DEROULANT — CENTRAGE SUR LE BANDEAU PC ET MOBILE */
+
+html body #navigation-menu-button {
+    position: absolute !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+}
+
+html body .site-header {
+    position: relative !important;
+}
+
