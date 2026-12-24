@@ -1,0 +1,86 @@
+
+{% extends "base.html" %}
+
+{% block title %}Ma boîte mail — Dis-moi tout{% endblock %}
+
+{% block content %}
+
+<div class="mail-page">
+    <h1>Ma boîte mail</h1>
+    <p>Choisissez votre messagerie :</p>
+
+    <div class="mail-options">
+
+        <a href="https://mail.google.com/"
+           target="_blank" rel="noopener noreferrer"
+           class="mail-option">
+            <strong>Gmail</strong>
+            <span>Ouvrir ma boîte Gmail</span>
+        </a>
+
+        <a href="https://outlook.live.com/mail/"
+           target="_blank" rel="noopener noreferrer"
+           class="mail-option">
+            <strong>Outlook / Hotmail</strong>
+            <span>Ouvrir ma boîte Outlook</span>
+        </a>
+
+        <a href="https://mail.yahoo.com/"
+           target="_blank" rel="noopener noreferrer"
+           class="mail-option">
+            <strong>Yahoo</strong>
+            <span>Ouvrir ma boîte Yahoo</span>
+        </a>
+
+    </div>
+</div>
+
+<style>
+.mail-page {
+    max-width: 700px;
+    margin: 25px auto;
+    padding: 20px;
+    text-align: center;
+}
+
+.mail-page h1 {
+    color: #A52D68;
+    margin-bottom: 12px;
+}
+
+.mail-options {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 25px;
+}
+
+.mail-option {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid #ead5e0;
+    border-radius: 12px;
+    background: #fff;
+    color: #294966;
+    text-decoration: none;
+    transition: background .2s, border-color .2s;
+}
+
+.mail-option:hover {
+    background: #fff4f8;
+    border-color: #A52D68;
+}
+
+.mail-option strong {
+    color: #A52D68;
+    font-size: 18px;
+}
+
+.mail-option span {
+    font-size: 14px;
+}
+</style>
+
+{% endblock %}
