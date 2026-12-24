@@ -7763,3 +7763,78 @@ html body .tasks-page:not(.tasks-page-enfant)
         visibility: visible !important;
     }
 }
+
+/* =====================================================
+   CALENDRIER — FORMULAIRE MODIFIER UN ÉVÉNEMENT
+   PC : textes, boutons et espaces réduits
+   MOBILE : espaces réduits uniquement
+   ===================================================== */
+
+/* PC UNIQUEMENT */
+@media (min-width: 769px) {
+
+    #calendar-event-dialog {
+        padding: 16px 20px !important;
+    }
+
+    #calendar-event-dialog h2 {
+        font-size: 20px !important;
+        margin: 0 0 6px !important;
+    }
+
+    #calendar-event-dialog label {
+        font-size: 13px !important;
+        margin: 7px 0 3px !important;
+        line-height: 1.2 !important;
+    }
+
+    #calendar-event-dialog input:not([type="checkbox"]),
+    #calendar-event-dialog select,
+    #calendar-event-dialog textarea {
+        font-size: 13px !important;
+        padding: 6px 9px !important;
+        margin: 2px 0 3px !important;
+    }
+
+    #calendar-event-dialog .calendar-event-dialog-actions {
+        gap: 6px !important;
+        margin-top: 10px !important;
+    }
+
+    #calendar-event-dialog .calendar-event-dialog-actions button {
+        font-size: 12px !important;
+        padding: 6px 10px !important;
+    }
+
+    #calendar-event-dialog .calendar-reminder-block,
+    #calendar-event-dialog #event-series-scope-container {
+        margin-top: 5px !important;
+    }
+}
+
+/* MOBILE : ESPACES UNIQUEMENT */
+@media (max-width: 768px) {
+
+    #calendar-event-dialog {
+        padding-top: 12px !important;
+        padding-bottom: 12px !important;
+    }
+
+    #calendar-event-dialog label {
+        margin-top: 7px !important;
+        margin-bottom: 3px !important;
+    }
+
+    #calendar-event-dialog input:not([type="checkbox"]),
+    #calendar-event-dialog select,
+    #calendar-event-dialog textarea {
+        margin-top: 2px !important;
+        margin-bottom: 3px !important;
+    }
+
+    #calendar-event-dialog .calendar-event-dialog-actions {
+        margin-top: 10px !important;
+        gap: 6px !important;
+    }
+}
+
